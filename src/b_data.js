@@ -1,10 +1,10 @@
 // ================= game data =================
 // Jets: each has 4 upgrade tracks (Armour, Shield, Engine, Reactor), 5 levels each
 const JETS = {
-  talon: { name: 'Talon', cls: 'Strike Fighter', model: 'Striker', tex: 'striker_blue', len: 4.6, hp: 100, sh: 60, spd: 1, bombs: 3, price: 0, lv: 1, perk: 'Balanced and forgiving.', tier: 1 },
-  hornet: { name: 'Hornet', cls: 'Interceptor', model: 'Bob', tex: 'bob_orange', len: 4.2, hp: 80, sh: 70, spd: 1.22, bombs: 3, price: 9000, lv: 4, perk: 'Fast. Roll recharges 30% quicker.', tier: 2, rollK: .7 },
-  rhino: { name: 'Rhino', cls: 'Heavy Striker', model: 'Spitfire', tex: 'spitfire_red', len: 5, hp: 165, sh: 90, spd: .88, bombs: 5, price: 16000, lv: 7, perk: 'Tough. +25% missile and rocket damage.', tier: 2, secK: 1.25 },
-  wraith: { name: 'Wraith', cls: 'Ace Fighter', model: 'Zenith', tex: 'zenith_red', len: 4.8, hp: 130, sh: 120, spd: 1.14, bombs: 4, price: 32000, lv: 11, perk: '+15% gun damage. Drive fills 25% faster.', tier: 3, priK: 1.15, odK: 1.25 },
+  talon: { name: 'Talon', cls: 'Strike Fighter', spr: 'f16', model: 'Striker', tex: 'striker_blue', len: 4.6, hp: 100, sh: 60, spd: 1, bombs: 3, price: 0, lv: 1, perk: 'Balanced and forgiving.', tier: 1 },
+  hornet: { name: 'Hornet', cls: 'Carrier Fighter', spr: 'fa18', model: 'Bob', tex: 'bob_orange', len: 4.2, hp: 80, sh: 70, spd: 1.22, bombs: 3, price: 9000, lv: 4, perk: 'Fast. Roll recharges 30% quicker.', tier: 2, rollK: .7 },
+  rhino: { name: 'Rhino', cls: 'Heavy Striker', spr: 'f15', model: 'Spitfire', tex: 'spitfire_red', len: 5, hp: 165, sh: 90, spd: .88, bombs: 5, price: 16000, lv: 7, perk: 'Tough. +25% missile and rocket damage.', tier: 2, secK: 1.25 },
+  wraith: { name: 'Wraith', cls: 'Stealth Ace', spr: 'f22', model: 'Zenith', tex: 'zenith_red', len: 4.8, hp: 130, sh: 120, spd: 1.14, bombs: 4, price: 32000, lv: 11, perk: '+15% gun damage. Drive fills 25% faster.', tier: 3, priK: 1.15, odK: 1.25 },
 };
 const JET_ORDER = ['talon', 'hornet', 'rhino', 'wraith'];
 const TRACKS = [
@@ -92,12 +92,12 @@ const MISSIONS = [
 
 // Enemy types. hp scales with mission difficulty
 const FOES = {
-  drone: { model: 'Bob', tex: 'bob_orange', len: 3.2, hp: 14, val: 40, xp: 6, r: 1.5 },
-  dart: { model: 'Dispatcher', tex: 'dispatcher_purple', len: 3.6, hp: 10, val: 45, xp: 6, r: 1.5 },
-  gunship: { model: 'Challenger', tex: 'challenger_green', len: 4.6, hp: 45, val: 110, xp: 14, r: 2 },
-  bomber: { model: 'Omen', tex: 'omen_orange', len: 6.2, hp: 120, val: 260, xp: 30, r: 2.8 },
-  disc: { model: 'Pancake', tex: 'pancake_orange', len: 5, hp: 80, val: 200, xp: 24, r: 2.4 },
-  ace: { model: 'Zenith', tex: 'zenith_red', len: 4.6, hp: 60, val: 180, xp: 22, r: 2 },
+  drone: { spr: 'mig15', model: 'Bob', tex: 'bob_orange', len: 3.2, hp: 14, val: 40, xp: 6, r: 1.5 },
+  dart: { spr: 'mig29', model: 'Dispatcher', tex: 'dispatcher_purple', len: 3.6, hp: 10, val: 45, xp: 6, r: 1.5 },
+  gunship: { spr: 'f4', model: 'Challenger', tex: 'challenger_green', len: 4.6, hp: 45, val: 110, xp: 14, r: 2 },
+  bomber: { spr: 'a10', model: 'Omen', tex: 'omen_orange', len: 6.2, hp: 120, val: 260, xp: 30, r: 2.8 },
+  disc: { spr: 'typhoon', model: 'Pancake', tex: 'pancake_orange', len: 5, hp: 80, val: 200, xp: 24, r: 2.4 },
+  ace: { spr: 'su27', model: 'Zenith', tex: 'zenith_red', len: 4.6, hp: 60, val: 180, xp: 22, r: 2 },
   heavy: { model: 'Insurgent', tex: 'insurgent_red', len: 8, hp: 420, val: 900, xp: 90, r: 3.8 },
 };
 const GROUNDS = {

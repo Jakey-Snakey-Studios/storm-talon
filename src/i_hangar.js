@@ -81,7 +81,7 @@ function buildHangar() {
     const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.SphereGeometry(.9, 12, 8), new THREE.MeshStandardMaterial({ color: 0xc8d2e0, roughness: .3, metalness: .7 })));
     const r = new THREE.Mesh(new THREE.TorusGeometry(1.3, .15, 6, 20), darkM); r.rotation.x = M.PI / 2; g.add(r);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(.3, 8, 6), glow(i === 1 ? 0xff7a3a : 0x47d7ff, 3)); eye.position.z = .8; g.add(eye);
-    S.add(g); drones.push({ g, a: i * 2.1, r: rnd(10, 13), y: rnd(6, 13), sp: rnd(.25, .4) * (i % 2 ? 1 : -1), weld: 0 });
+    g.visible = false; S.add(g); drones.push({ g, a: i * 2.1, r: rnd(10, 13), y: rnd(6, 13), sp: rnd(.25, .4) * (i % 2 ? 1 : -1), weld: 0 });
   }
   // sparks and floating dust (one points object each)
   const NS = 120, sparkG = new THREE.BufferGeometry(), sparkP = new Float32Array(NS * 3), sparkV = new Float32Array(NS * 3), sparkL = new Float32Array(NS);
@@ -142,9 +142,16 @@ function buildHangar() {
 function hgSetJet(k) {
   const H0 = buildHangar(); if (H0.shipK === k && H0.ship) return;
   if (H0.ship) H0.turn.remove(H0.ship);
-  const j = JETS[k], s = 14 / j.len, g = new THREE.Group(), m = jetMesh(k); m.scale.setScalar(s); g.add(m);
-  H0.flames = [];
-  for (const sx of [-1, 1]) { const f = new THREE.Sprite(H0.engMat); f.position.set(sx * 1.6, 0, -7.2); f.scale.setScalar(3); g.add(f); H0.flames.push(f) }
+  const j = JETS[k], s = 14 / j.len, g = new THREE.Group(); H0.flames = []; H0.hero = null;
+  const J = j.spr && JSPR[j.spr];
+  if (J && J.heroTex) {
+    // pre-rendered turntable (24 Cycles frames): dragging scrubs through them, so it turns like a model but at render quality
+    const t = J.heroTex.clone(); t.needsUpdate = true; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, alphaTest: .05, toneMapped: true }));
+    const sz = 14 * J.span * 1.05; sp.scale.set(sz, sz, 1); g.add(sp); H0.hero = t;
+  } else {
+    const m = jetMesh(k); m.scale.setScalar(s); g.add(m);
+    for (const sx of [-1, 1]) { const f = new THREE.Sprite(H0.engMat); f.position.set(sx * 1.6, 0, -7.2); f.scale.setScalar(3); g.add(f); H0.flames.push(f) }
+  }
   g.position.y = 7.5; g.rotation.y = H0.yaw; H0.turn.add(g); H0.ship = g; H0.shipK = k;
   $('hgName').textContent = j.name; $('hgCls').textContent = j.cls;
 }
@@ -161,7 +168,8 @@ function hangarTick(dt) {
   for (let i = 0; i < H0.dustP.length; i += 3) { H0.dustP[i + 1] += dt * .5; if (H0.dustP[i + 1] > H0.HT - 3) H0.dustP[i + 1] = 1 }
   H0.dustG.attributes.position.needsUpdate = true;
   const sh = H0.ship; if (!sh) return;
-  sh.position.y = 7.5 + M.sin(t * 1.1) * .35; sh.rotation.y = H0.yaw;
+  sh.position.y = 7.5 + M.sin(t * 1.1) * .35;
+  if (H0.hero) { const n = 24, i = ((M.round(-H0.yaw / TAU * n) + 9) % n + n) % n; H0.hero.offset.set((i % 6) / 6, 1 - (M.floor(i / 6) + 1) / 4); sh.rotation.y = 0 } else sh.rotation.y = H0.yaw;
   for (const f of H0.flames) f.scale.setScalar(2.4 * (1 + M.random() * .1));
   H0.eng.position.copy(sh.localToWorld(V3(0, 0, -7.8))); H0.eng.intensity = 12;
   for (const d of H0.drones) {

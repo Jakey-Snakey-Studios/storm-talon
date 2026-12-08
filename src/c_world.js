@@ -35,7 +35,7 @@ function skinShader(m, kind) {
       vec3 tSide = (texture2D(uSide, sP.zy).rgb * tW.x + texture2D(uSide, sP.xy).rgb * tW.z) / max(tW.x + tW.z, 1e-3) / uSideA;
       vec3 tD = mix(tSide, tTop, tW.y);
       float bl = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
-      diffuseColor.rgb = mix(vec3(bl), diffuseColor.rgb, uSat) * uTint * min(1., .3 / max(bl, .01));   // cap albedo: no glaring white plastic
+      diffuseColor.rgb = mix(vec3(bl), diffuseColor.rgb, uSat) * uTint * min(1., .24 / max(bl, .01));   // cap albedo: no glaring white plastic
       diffuseColor.rgb *= mix(vec3(1.), clamp(tD, 0., 2.2), uAmt);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 tn = texture2D(uTopN, sP.xz).xyz * 2. - 1.; normal = normalize(normal + vec3(tn.x, -tn.y, 0.) * uNs * tW.y); }`);
@@ -96,8 +96,8 @@ const TERR = { tA: { value: null }, tB: { value: null }, tC: { value: null }, nA
 const terrMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .96, metalness: 0, envMapIntensity: .25 });
 terrMat.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, TERR);
-  sh.vertexShader = 'attribute vec4 aW; attribute vec2 aT; varying vec4 vW; varying vec2 vT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = aW; vT = aT;');
-  sh.fragmentShader = `uniform sampler2D tA, tB, tC, nA, nB, nC; uniform vec3 aA, aB, aC; uniform float uCl, uClAmt; varying vec4 vW; varying vec2 vT;
+  sh.vertexShader = 'attribute vec4 aW; attribute vec2 aT; varying vec4 vW; varying vec2 vT; varying float vY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = aW; vT = aT; vY = position.y;');
+  sh.fragmentShader = `uniform sampler2D tA, tB, tC, nA, nB, nC; uniform vec3 aA, aB, aC; uniform float uCl, uClAmt; varying vec4 vW; varying vec2 vT; varying float vY;
   float th(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
   float tn2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x), mix(th(i+vec2(0,1)),th(i+vec2(1,1)),f.x), f.y); }
   float tfbm(vec2 p){ return tn2(p)*.5 + tn2(p*2.03+7.)*.3 + tn2(p*4.1+3.)*.2; }
@@ -112,7 +112,12 @@ terrMat.onBeforeCompile = sh => {
     tx = mix(vec3(1.), tx, 1.35);   // push the photo detail a little past 1:1 so it reads at phone scale
     diffuseColor.rgb *= max(tx, vec3(.2)) * mix(.72, 1.15, macro);
     float cl = smoothstep(.5, .72, tfbm(vT * .011 + vec2(uCl * .02, uCl * .006)));   // drifting cloud shadows
-    diffuseColor.rgb *= 1. - cl * uClAmt;`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    diffuseColor.rgb *= 1. - cl * uClAmt;
+    // surf: a broken white band where land meets sea, washing in and out
+    float sw = sin(uCl * 1.3 + tfbm(vT * .25) * 6.) * .5 + .5;
+    float band = smoothstep(-.55 - sw * .25, -.18, vY) * (1. - smoothstep(-.05, .12, vY));
+    float foam = band * smoothstep(.35, .7, tfbm(vT * 1.3 + vec2(uCl * .15, 0.)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .94, .95), foam * .75);`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
     { vec3 n1 = texture2D(nA, u1).xyz * vW.x + texture2D(nB, u1).xyz * vW.y + texture2D(nC, u1).xyz * vW.z;
       n1 = n1 * 2. - 1.; normal = normalize(normal + vec3(n1.x, n1.y, 0.) * 1.1); }`);
 };
@@ -125,14 +130,16 @@ function makeChunk() {
   const n = g.attributes.position.count;
   g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aW', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('aT', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
   const m = new THREE.Mesh(g, terrMat); m.matrixAutoUpdate = true; scene.add(m);
-  const trees = new THREE.InstancedMesh(TREE.tree_oak, TREE.mat, 70); trees.count = 0; scene.add(trees);
-  const trees2 = new THREE.InstancedMesh(TREE.tree_palm, TREE.mat, 40); trees2.count = 0; scene.add(trees2);
+  const tq = () => { const g = TREEQ.clone(); g.setAttribute('iV', new THREE.InstancedBufferAttribute(new Float32Array(70), 1)); return g };
+  const trees = new THREE.InstancedMesh(TSPR.broad ? tq() : TREE.tree_oak, TSPR.broad ? TSPR.broad.mat : TREE.mat, 70); trees.count = 0; scene.add(trees);
+  const trees2 = new THREE.InstancedMesh(TSPR.broad ? tq() : TREE.tree_palm, TSPR.broad ? TSPR.broad.mat : TREE.mat, 40); trees2.count = 0; scene.add(trees2);
+  if (TSPR.broad) for (const im of [trees, trees2]) im.customDepthMaterial = TSPR.broad.depth;
   const rocks = new THREE.InstancedMesh(ROCK.geo, ROCK.mat, 30); rocks.count = 0; scene.add(rocks);
   const RS = 41, rg = new THREE.BufferGeometry(), rp = new Float32Array(RS * 2 * 3), ru = new Float32Array(RS * 2 * 2), ri = [];
   for (let i = 0; i < RS - 1; i++) { const a = i * 2; ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
   rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.BufferAttribute(ru, 2)); rg.setIndex(ri);
   const road = new THREE.Mesh(rg, ROADMAT); road.renderOrder = 2; road.receiveShadow = true; scene.add(road);
-  m.receiveShadow = true; for (const im of [trees, trees2, rocks]) { im.castShadow = true; im.receiveShadow = true }
+  m.receiveShadow = true; for (const im of [trees, trees2, rocks]) { im.castShadow = true; im.receiveShadow = im === rocks }
   return { m, g, trees, trees2, rocks, road, t0: 0 };
 }
 const _mx = new THREE.Matrix4(), _q = new THREE.Quaternion(), _sv = V3(), _pv = V3(), _up = V3(0, 1, 0);
@@ -167,15 +174,18 @@ function buildChunk(ch, t0) {
   base.dispose(); P.needsUpdate = true; C.needsUpdate = true; AW.needsUpdate = true; AT.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
   // trees and rocks
   const r = RNG((t0 * 7 + W.seed * 991) | 0); let nt = 0, nt2 = 0, nr = 0; const set = TREE_SETS[W.biome];
-  ch.trees.geometry = TREE[set[0]]; ch.trees2.geometry = TREE[set[1]];
+  const spr = TSPR.broad && TSPRSET[W.biome];
+  if (spr) { for (const [im, k] of [[ch.trees, spr[0]], [ch.trees2, spr[1]]]) { im.material = TSPR[k].mat; im.customDepthMaterial = TSPR[k].depth } }
+  else { ch.trees.geometry = TREE[set[0]]; ch.trees2.geometry = TREE[set[1]] }
   for (let k = 0; k < 140 && nt < 70; k++) {
     const x = (r() - .5) * CW, lz = (r() - .5) * CL, t = t0 + CL / 2 - lz, h = H01(x, t);
     if (h < W.B.sea + .05 || h > .86 || M.abs(x - roadX(t)) < 3.5) continue;
     const dens = W.B.tree * (W.biome === 'coast' ? clamp((h - .52) * 5, 0, 1) : 1);
     if (r() > dens) continue;
     const s = .8 + r() * .6; _q.setFromAxisAngle(_up, r() * TAU);
-    _mx.compose(_pv.set(x, hY(h) - .1, lz), _q, _sv.set(s, s, s));
     const two = (W.biome === 'coast' ? h < .56 : r() < .4) && nt2 < 40, im = two ? ch.trees2 : ch.trees, j = two ? nt2++ : nt++;
+    if (spr) { const k = 3.6 * s; _mx.compose(_pv.set(x, hY(h) + 2.2 * s, lz), _q, _sv.set(k, k, k)); im.geometry.attributes.iV.setX(j, M.floor(r() * 6)) } // pre-rendered canopy, lifted so its shadow falls beside it
+    else _mx.compose(_pv.set(x, hY(h) - .1, lz), _q, _sv.set(s, s, s));
     im.setMatrixAt(j, _mx); const v = .85 + r() * .3; im.setColorAt(j, _c.setRGB(v, v, v));
   }
   for (let k = 0; k < 40 && nr < 30; k++) {
@@ -186,10 +196,23 @@ function buildChunk(ch, t0) {
     ch.rocks.setColorAt(nr, W.biome === 'arctic' ? _c.setRGB(1, 1.03, 1.08) : W.biome === 'desert' ? _c.setRGB(.75, .56, .42) : _c.setRGB(.8, .78, .74)); nr++;
   }
   ch.trees.count = nt; ch.trees2.count = nt2; ch.rocks.count = nr;
+  if (spr) for (const im of [ch.trees, ch.trees2]) im.geometry.attributes.iV.needsUpdate = true;
   for (const im of [ch.trees, ch.trees2, ch.rocks]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere() }
   if (W.onChunk) W.onChunk(t0);
 }
 const TREE = {}, ROCK = {};
+// pre-rendered tree canopies (Cycles, leaf clusters from ambientCG photos): 6 variants per set, one quad per tree
+const TSPR = {}, TSPRSET = { coast: ['broad', 'broad'], desert: ['dry', 'dry'], arctic: ['pine', 'pine'] };
+const TREEQ = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2);
+function treeVariant(m) { m.onBeforeCompile = sh => { sh.vertexShader = 'attribute float iV;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv.x = (uv.x + iV) / 6.;\n#endif') }; m.customProgramCacheKey = () => 'treev'; return m }
+async function loadTreeSprites() {
+  await Promise.all(['broad', 'dry', 'pine'].map(async k => {
+    const t = await texL.loadAsync('fx/trees/' + k + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const mat = treeVariant(new THREE.MeshBasicMaterial({ map: t, alphaTest: .45 }));
+    const depth = treeVariant(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .45 }));
+    TSPR[k] = { mat, depth };
+  }));
+}
 // trees and rocks: Kenney Nature Kit models, merged with their colours baked into the vertices
 const TREE_SETS = { coast: ['tree_oak', 'tree_palm'], desert: ['tree_palmTall', 'tree_fat'], arctic: ['tree_pineRoundA', 'tree_pineDefaultA'] };
 function bakeGeo(root, h, leaf, rock) {
@@ -218,17 +241,19 @@ const waterMat = new THREE.ShaderMaterial({
   void main(){ vec2 p = vec2(vW.x, mod(vW.y - uS, 4096.));
     // analytic sine-wave normals (no grid artefacts), slow colour variation from value noise
     vec2 g = vec2(0.);
-    g += vec2(.8, .6) * .9 * .10 * cos(dot(vec2(.8, .6), p) * .9 + uT * 1.3);
-    g += vec2(-.5, .87) * 1.7 * .06 * cos(dot(vec2(-.5, .87), p) * 1.7 + uT * 1.9);
-    g += vec2(.97, -.24) * 2.9 * .035 * cos(dot(vec2(.97, -.24), p) * 2.9 + uT * 2.6);
-    g += vec2(-.3, -.95) * 4.3 * .02 * cos(dot(vec2(-.3, -.95), p) * 4.3 + uT * 3.4);
+    // eight gentle swells with uneven directions, their strength drifting in broad patches (no visible grid or repeat)
+    vec2 q = p + vec2(n(p * .03 + 3.), n(p * .03 - 7.)) * 6.;
+    float calm = .55 + .45 * n(p * .025 + uT * .01);
+    for (int i = 0; i < 8; i++) { float fi = float(i), a = fi * 2.39996 + .7, k = .55 * pow(1.38, fi), amp = .085 / pow(1.5, fi);
+      vec2 d = vec2(cos(a), sin(a)); g += d * k * amp * cos(dot(d, q) * k + uT * (1. + fi * .37)); }
+    g *= calm;
     vec3 N = normalize(vec3(-g.x, 1., -g.y));
-    float w0 = n(p * .18 + uT * .05) * .6 + n(p * .5 - uT * .04) * .4;
+    float w0 = n(p * .06 + uT * .02) * .7 + n(p * .14 - uT * .02) * .3;
     vec3 L = normalize(vec3(-.42, .62, -.5)), V = vec3(0., 1., 0.), H = normalize(L + V);
     float spec = pow(max(dot(N, H), 0.), 140.) * .8 * smoothstep(.35, .75, n(p * .06 + uT * .02));
     float dif = clamp(dot(N, L), 0., 1.);
     vec3 c = mix(uDeep, uShal, w0 * .6) * (.7 + dif * .5) + vec3(1., .9, .75) * spec;
-    gl_FragColor = vec4(c, .76 + min(spec, .15));
+    gl_FragColor = vec4(c, .58 + min(spec, .15));   // lighter: the sea floor's depth colours show through, deep water stays dark
   }`
 });
 const water = new THREE.Mesh(new THREE.PlaneGeometry(CW, 240).rotateX(-PI / 2), waterMat); water.position.y = .04; water.renderOrder = 1; scene.add(water);

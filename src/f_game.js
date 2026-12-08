@@ -29,14 +29,14 @@ function populate(t0) {
   const want = M.round((3 + dK * 1.6) * (G.mode === 'gauntlet' ? M.min(2, 1 + G.t / 240) : 1));
   let placed = 0;
   for (let k = 0; k < 30 && placed < want; k++) {
-    const x = (r() - .5) * (PW + 20) / FIELD.k * .9, tz = t0 + r() * CL;
+    const x = (r() - .5) * (FIELD.vw + 20) / FIELD.k * .9, tz = t0 + r() * CL;
     if (isWater(x, tz)) {
-      if (M.abs(x) > PW / 2 / FIELD.k + 2) continue;
+      if (M.abs(x) > FIELD.vw / 2 / FIELD.k + 2) continue;
       if (!isWater(x, tz + 6) || !isWater(x, tz - 6)) continue;
       const q = r(); const type = q < .15 && dK > 1.2 ? 'cargo' : q < .5 ? 'gunboat' : 'boat';
       spawnGround(type, x, tz, { mv: type === 'boat' ? 3 : type === 'cargo' ? 1 : 1.8, dir: (r() < .5 ? 0 : PI) + rnd(-.4, .4) }); placed++;
     } else {
-      if (M.abs(x) > PW / 2 / FIELD.k + 4) continue;
+      if (M.abs(x) > FIELD.vw / 2 / FIELD.k + 4) continue;
       if (G.mis.obj.k === 'fuel' && r() < .3) { spawnGround('fuel', x, tz); placed++; continue }
       const q = r(); let type = q < .32 ? 'aa' : q < .5 ? 'tank' : q < .6 ? 'bunker' : q < .7 ? 'radar' : q < .82 ? 'fuel' : q < .9 ? 'depot' : 'quad';
       if (type === 'quad' && dK < 1.3) type = 'aa';
@@ -47,7 +47,7 @@ function populate(t0) {
   // a base: a few buildings grouped on flat land, guarded (Raptor's bases, silos and refineries)
   if (r() < .55 + dK * .1) {
     for (let k = 0; k < 10; k++) {
-      const cx = (r() - .5) * (PW - 6) / FIELD.k, ct = t0 + 6 + r() * (CL - 12);
+      const cx = (r() - .5) * (FIELD.vw - 6) / FIELD.k, ct = t0 + 6 + r() * (CL - 12);
       let ok = true; for (const [ox, ot] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, 0]]) if (isWater(cx + ox, ct + ot) || M.abs(cx + ox - roadX(ct + ot)) < 4) { ok = false; break }
       if (!ok) continue;
       const kind = pick(W.biome === 'desert' ? ['refinery', 'refinery', 'outpost', 'armor'] : W.biome === 'arctic' ? ['outpost', 'airbase', 'armor'] : ['airbase', 'outpost', 'refinery', 'armor']);
@@ -59,15 +59,15 @@ function populate(t0) {
       break;
     }
   }
-  if (r() < .25) { const x = (r() - .5) * (PW + 10) / FIELD.k, tz = t0 + r() * CL; if (!isWater(x, tz) && M.abs(x - roadX(tz)) > 4) spawnGround(W.biome === 'desert' ? 'silo' : 'wind', x, tz) }
+  if (r() < .25) { const x = (r() - .5) * (FIELD.vw + 10) / FIELD.k, tz = t0 + r() * CL; if (!isWater(x, tz) && M.abs(x - roadX(tz)) > 4) spawnGround(W.biome === 'desert' ? 'silo' : 'wind', x, tz) }
   // boat missions: make sure there are boats wherever there is open water
   if (G.mis.obj.k === 'boats') for (let k = 0, n = 0; k < 24 && n < 3; k++) {
-    const x = (r() - .5) * PW * .9 / FIELD.k, tz = t0 + r() * CL;
+    const x = (r() - .5) * FIELD.vw * .9 / FIELD.k, tz = t0 + r() * CL;
     if (isWater(x, tz) && isWater(x + 3, tz) && isWater(x - 3, tz)) { spawnGround(r() < .35 ? 'gunboat' : 'boat', x, tz, { mv: 2.2, dir: (r() < .5 ? 0 : PI) + rnd(-.5, .5) }); n++ }
   }
   // a convoy on the road
   if (B !== 'arctic' && r() < .4 + dK * .1) {
-    const tz = t0 + r() * CL, rx = roadX(tz); if (!isWater(rx, tz) && M.abs(rx) < PW / 2 / FIELD.k + 6) {
+    const tz = t0 + r() * CL, rx = roadX(tz); if (!isWater(rx, tz) && M.abs(rx) < FIELD.vw / 2 / FIELD.k + 6) {
       const dir = r() < .5 ? 0 : PI, n = 2 + M.floor(r() * 3);
       for (let i = 0; i < n; i++) { const tt = tz + i * 5 * (dir ? -1 : 1); if (isWater(roadX(tt), tt)) continue; spawnGround(i % 2 && dK > 1.4 ? 'tank' : 'truck', roadX(tt), tt, { mv: 2.2, dir }) }
     }
@@ -156,7 +156,7 @@ function spawnBoss(kind) {
   }
   B.hpMax = B.parts.reduce((a, p) => a + p.hpMax, 0) + B.core.hpMax;
   G.boss = B; G.bossDue = false;
-  $('boss').style.display = 'block'; $('bossN').textContent = B.name.toUpperCase();
+  $('boss').style.display = 'block'; $('bossN').textContent = B.name;
 }
 function bossTarget() { const B = G.boss; if (!B) return null; const p = B.parts.find(p => p.alive) || (B.core.alive && B.core.on ? B.core : null); return p }
 function updateBoss(dt) {

@@ -85,24 +85,39 @@ const SUN_OFF = { x: .9, z: .55 }; // where air units' shadows fall on the groun
 const PW = 32, AIR = 8;
 const FIELD = { w: PW, h: 60, hx: PW / 2, hz: 30, d: 80, k: 1, vw: 60, vh: 60, land: false };
 let PR = M.min(window.devicePixelRatio || 1, 2), PR_CAP = PR;
-function resize() {
+// Portrait or landscape: the camera height is chosen so the whole play width fits (portrait)
+// or at least 50 units of sky show (landscape). Rotating mid-mission glides the camera to the
+// new height over ~0.4 s instead of snapping, and the play field follows it frame by frame.
+let FIELD_T = null;
+function applyField(d) {
+  const a = camera.aspect, t = M.tan(camera.fov * PI / 360);
+  FIELD.d = d; FIELD.vh = 2 * d * t; FIELD.vw = FIELD.vh * a; FIELD.hx = FIELD.vw / 2 - .4; // full range: the play field is the whole visible width
+  FIELD.h = M.min(FIELD.vh, 96); FIELD.hz = FIELD.h / 2; FIELD.land = a > .9;
+  FIELD.k = d / (d + AIR); // ground point x maps to air-plane x*k (as seen by the camera)
+  camera.position.set(0, AIR + d, 0); camera.rotation.set(-PI / 2, 0, 0);
+  camera.far = d + 200; camera.updateProjectionMatrix(); fitShadow();
+}
+function resize(snap) {
   const w = window.innerWidth, h = window.innerHeight, a = w / h;
   renderer.setPixelRatio(PR); renderer.setSize(w, h, false);
   composer.setPixelRatio(PR); composer.setSize(w, h); bloom.resolution.set(w * PR / 2, h * PR / 2); GRADE.uAsp.value = a;
   camera.aspect = a;
   const t = M.tan(camera.fov * PI / 360);
   const dW = (PW / 2 + 1) / (t * a);       // whole width fits
-  const dH = 25 / t;                        // at least 50 units tall
-  const d = M.max(dW, dH);
-  FIELD.d = d; FIELD.vh = 2 * d * t; FIELD.vw = FIELD.vh * a;
-  FIELD.h = M.min(FIELD.vh, 96); FIELD.hz = FIELD.h / 2; FIELD.land = a > .9;
-  FIELD.k = d / (d + AIR); // ground point x maps to air-plane x*k (as seen by the camera)
-  camera.position.set(0, AIR + d, 0); camera.rotation.set(-PI / 2, 0, 0);
-  camera.far = d + 200; camera.updateProjectionMatrix(); fitShadow();
+  const dH = (a > 1.7 ? 22 : 25) / t;       // at least 50 units tall (44 on wide phones held sideways, so jets stay big)
+  FIELD_T = M.max(dW, dH);
+  let live = false; try { live = G.on && snap !== true } catch (e) { }
+  applyField(live ? FIELD.d : FIELD_T); // aspect changes now; in a mission the height glides in fieldTween
+  document.body.classList.toggle('port', a < .9); document.body.classList.toggle('land', a >= .9);
   if (window.onField) window.onField();
 }
-window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 200));
-if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+function fieldTween(dt) {
+  if (FIELD_T === null || M.abs(FIELD.d - FIELD_T) < .01) return;
+  applyField(FIELD.d + (FIELD_T - FIELD.d) * (1 - M.exp(-dt * 9)));
+  if (M.abs(FIELD.d - FIELD_T) < .05) applyField(FIELD_T);
+}
+window.addEventListener('resize', () => resize()); window.addEventListener('orientationchange', () => setTimeout(() => resize(), 200));
+if (window.visualViewport) visualViewport.addEventListener('resize', () => resize());
 
 // ================= loaders =================
 const gltfL = new GLTFLoader(), texL = new THREE.TextureLoader();
@@ -185,16 +200,18 @@ const KEY = {};
 let dragId = null, lastX = 0, lastY = 0, lastTap = 0;
 function pxToWorld() { return FIELD.vh / window.innerHeight } // world units per screen pixel at the air plane
 canvas.addEventListener('pointerdown', e => {
-  if (dragId !== null) return; dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY; IN.drag = true;
+  if (dragId !== null) return; dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY; IN.drag = true; touchRing(e, true);
   const now = performance.now(); if (e.pointerType !== 'mouse' && now - lastTap < 280) IN.roll = true; lastTap = now;
   try { canvas.setPointerCapture(e.pointerId) } catch (_) { }
 });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== dragId) return;
   const k = pxToWorld() * (S.set.sens || 1) * 1.15;
-  IN.dx += (e.clientX - lastX) * k; IN.dz += (e.clientY - lastY) * k; lastX = e.clientX; lastY = e.clientY;
+  IN.dx += (e.clientX - lastX) * k; IN.dz += (e.clientY - lastY) * k; lastX = e.clientX; lastY = e.clientY; touchRing(e, true);
 });
-const endDrag = e => { if (e.pointerId === dragId) { dragId = null; IN.drag = false } };
+const endDrag = e => { if (e.pointerId === dragId) { dragId = null; IN.drag = false; touchRing(e, false) } };
+// a soft ring where the finger is, so the player knows the drag registered (the jet moves relative to it, never under it)
+function touchRing(e, on) { const t = $('touch'); if (!t || e.pointerType === 'mouse') return; if (on) { t.style.left = e.clientX + 'px'; t.style.top = e.clientY + 'px' } t.classList.toggle('on', on) }
 canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
 window.addEventListener('keydown', e => {
   KEY[e.code] = true;

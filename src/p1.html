@@ -37,6 +37,8 @@ h1,h2,h3,.ru{font-family:'Audiowide',sans-serif;font-weight:400;margin:0;letter-
 /* ---------- loading ---------- */
 #load{z-index:60;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at 50% 55%,#253445,#0a0e13 70%);transition:opacity .4s}
 #load.off{opacity:0;pointer-events:none}
+#veil{position:fixed;inset:0;z-index:59;background:#06090d;opacity:0;pointer-events:none;transition:opacity .9s cubic-bezier(.4,0,.2,1)}
+#veil.on{opacity:1;transition:none}
 .logo{font:400 clamp(38px,9vw,86px) 'Audiowide';letter-spacing:.06em;line-height:.95;text-align:center;background:linear-gradient(180deg,#fff 10%,#ffd08a 55%,#f07a1a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 22px #ff8a2a55)}
 .logo small{display:block;font-size:.26em;letter-spacing:.5em;color:var(--cy);-webkit-text-fill-color:var(--cy);margin-top:10px}
 .bar{width:min(340px,70vw);height:8px;border-radius:9px;background:#ffffff14;overflow:hidden;border:1px solid #fff1}
@@ -86,6 +88,7 @@ h1,h2,h3,.ru{font-family:'Audiowide',sans-serif;font-weight:400;margin:0;letter-
 #hgView .nm{position:absolute;left:0;right:0;bottom:8px;text-align:center;pointer-events:none}
 #hgView .nm h3{font-size:clamp(20px,3vw,30px);text-shadow:0 2px 12px #000}
 #hgView .nm div{color:var(--mu);font-size:13px}
+.item .ic.jthumb{background-size:700% 100%;background-position:50% 50%;background-repeat:no-repeat}
 #hgView .drag{position:absolute;top:6px;left:0;right:0;text-align:center;font-size:12px;color:#fff6;pointer-events:none}
 .row{display:flex;align-items:center;gap:8px}
 .item{width:100%;display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:#ffffff08;border:1px solid #ffffff10;margin-bottom:6px;text-align:left}
@@ -177,6 +180,7 @@ input[type=text]{font:400 18px 'Audiowide';padding:10px 12px;border-radius:9px;b
 /* ---------- responsive ---------- */
 @media (max-width:820px){#hgWrap{display:block;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}#hgView{height:30vh;margin-bottom:10px}.pane{overflow:visible;margin-bottom:10px}#hgR{order:-1}.perkgrid{grid-template-columns:1fr 1fr 1fr;gap:6px}.perk{padding:7px 6px}.mcard{min-height:92px}}
 @media (max-height:520px) and (min-width:700px){#hgWrap{grid-template-columns:minmax(200px,260px) 1fr minmax(230px,300px)}.hdr{min-height:52px;padding-top:calc(6px + var(--st))}#title .menu{margin-top:6px;gap:6px}.btn{min-height:40px;padding:9px 18px}.logo{font-size:46px}.mcard{min-height:96px}.act{width:56px;height:56px}}
+@media (max-height:520px) and (min-width:600px){#hgWrap .pane{padding:7px 9px}#hgWrap .item{padding:5px 8px;margin-bottom:4px;gap:8px}#hgWrap .item .ic{width:30px;height:30px;flex-basis:30px;font-size:16px}#hgWrap .up{padding:4px 8px;margin-bottom:4px}#hgWrap .up .mu{display:none}#hgWrap .stat{margin:2px 0;font-size:12px}#hgWrap .sec{margin:2px 0 4px}#hgWrap .item .t>span{font-size:11px}#hgWrap .btn.sm{min-height:34px;padding:5px 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* ---------- Storm Talon theme (style guide 11): gunmetal plates, 45° clipped corners, amber hairlines ---------- */
 :root{--bg:#0b0f13;--gm:#12171c;--gm2:#1b232b;--am:#ffb000;--am2:#ff8a00;--ln:rgba(255,176,0,.32);--cy:#7fd4ff;--mu:#8e99a4;--cut:10px}
@@ -211,13 +215,50 @@ input[type=text]{font:400 18px 'Audiowide';padding:10px 12px;border-radius:9px;b
 .bar{border-radius:0;height:6px}.bar i{background:linear-gradient(90deg,#f08c00,#ffd27a)}
 .stat .sb,.stat .sb i,.pips i,.xpbar{border-radius:0}
 .stat .sb i{background:linear-gradient(90deg,#f08c00,#ffcf5a)}
+/* ---------- controls and displays pass (Dec 8, 2026) ---------- */
+#hud .tl{gap:5px;padding:8px 10px 9px;width:min(250px,46vw)}
+.gauge{display:grid;grid-template-columns:46px 1fr 30px;align-items:center;gap:7px;font:700 13px 'Rajdhani';letter-spacing:.02em}
+.gauge .gl{color:#d7dde3}
+.gauge b{font:700 13px 'Rajdhani';text-align:right;font-variant-numeric:tabular-nums;color:#fff}
+.gauge .g{height:8px;background:#ffffff14}
+.gauge .g::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#0b0f13cc calc(10% - 1px) 10%)}
+#obj{font:600 13px 'Rajdhani';color:#ffe2b0;margin-top:2px}
+#score,#hud .crd{font-variant-numeric:tabular-nums}
+#combo{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font:400 15px 'Audiowide'}
+#combo i{display:block;width:86px;height:3px;background:#ffffff1c}#combo u{display:block;height:100%;background:var(--am);transform-origin:right}
+#side{font:700 13px 'Rajdhani';letter-spacing:.04em}
+#boss .n{font:400 14px 'Audiowide';letter-spacing:.04em}
+#acts{gap:12px}
+.act{width:70px;height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#ffd27a;overflow:hidden}
+.act .ic{width:28px;height:28px;font-size:0;z-index:1}.act .ic svg{width:100%;height:100%;display:block}
+.act .lb{position:static;font:700 13px 'Rajdhani';letter-spacing:.04em;color:#e8edf2;z-index:1}
+.act .cd{inset:0;transform:none!important;background:conic-gradient(#000a calc(var(--cd,0) * 1turn),transparent 0);z-index:0}
+.act .n{top:4px;right:8px;font:700 14px 'Rajdhani';color:#fff;background:#f08c00;min-width:18px;height:18px;line-height:18px;text-align:center;padding:0 4px;z-index:2}
+.act.rdy{color:#fff06a}.act.dim{opacity:.4}
+.act:active{transform:scale(.94)}
+#hud.lefty #acts{right:auto;left:calc(12px + var(--sl));align-items:flex-start}
+#hud.lefty #side{left:auto;right:calc(12px + var(--sr))}
+#pauseB{top:calc(124px + var(--st))!important}
+@media (max-width:500px){.act{width:58px;height:58px}}
+@media (max-height:520px){#hud .tl{transform:scale(.82);transform-origin:0 0}#hud .tr{transform:scale(.82);transform-origin:100% 0}}
+@media (max-width:620px){#boss{top:calc(118px + var(--st));width:min(64vw,320px)}}
+.armseg{display:flex;margin:0 0 10px}.armseg button{flex:1;min-height:44px;font:700 14px 'Rajdhani';letter-spacing:.02em}
+
+#touch{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid #ffd27a66;box-shadow:0 0 14px #ffb00033;opacity:0;transition:opacity .25s;pointer-events:none}
+#touch.on{opacity:1;transition:opacity .08s}
+#title .menu{gap:12px}#title .btn{min-height:50px;font-size:15px}#title .btn.sm{min-height:46px;font-size:14px}
+#title .ver{font-size:13px}
+.btn,.sec{text-transform:none}.btn{letter-spacing:.06em}.sec{letter-spacing:.06em;font-size:13px}
+.logo small{font-size:max(15px,.22em);letter-spacing:.32em}
+@media (max-height:520px) and (min-width:700px){.act{width:62px;height:62px}#title .btn{min-height:46px}}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 
+<div id="veil"></div>
 <div id="load" class="scr on">
-  <div class="logo">STORM TALON<small>AIR STRIKE COMMAND</small></div>
+  <div class="logo">STORM TALON<small>Air Strike Command</small></div>
   <div id="ldMode"></div>
   <div id="ldPic"></div>
   <div class="bar"><i id="ldBar"></i></div>
@@ -226,14 +267,14 @@ input[type=text]{font:400 18px 'Audiowide';padding:10px 12px;border-radius:9px;b
 
 <div id="title" class="scr">
   <div class="who"><span class="chip" id="tPilot">Pilot</span><span class="chip cr" id="tCred">0</span></div>
-  <div class="logo">STORM TALON<small>AIR STRIKE COMMAND</small></div>
+  <div class="logo">STORM TALON<small>Air Strike Command</small></div>
   <div class="menu">
     <button class="btn pri" data-go="ops">Operations</button>
     <button class="btn" data-go="hangar">Hangar</button>
     <button class="btn" data-go="settings">Settings</button>
     <button class="btn sm" data-go="credits" style="opacity:.8">Credits</button>
   </div>
-  <div class="ver">v1.0 · Drag to fly, the guns fire on their own</div>
+  <div class="ver">v1.1 · Drag anywhere to fly · the guns fire on their own</div>
 </div>
 
 <div id="ops" class="scr full">
@@ -257,19 +298,20 @@ input[type=text]{font:400 18px 'Audiowide';padding:10px 12px;border-radius:9px;b
 
 <div id="hud" class="scr">
   <div class="tl">
-    <div class="gauge"><span style="width:44px">HULL</span><div class="g"><i id="hpI"></i></div></div>
-    <div class="gauge"><span style="width:44px">SHIELD</span><div class="g"><i id="shI"></i></div></div>
-    <div class="gauge"><span style="width:44px">DRIVE</span><div class="g"><i id="odI"></i></div></div>
+    <div class="gauge"><span class="gl">Hull</span><div class="g"><i id="hpI"></i></div><b id="hpN">100</b></div>
+    <div class="gauge"><span class="gl">Shield</span><div class="g"><i id="shI"></i></div><b id="shN">100</b></div>
+    <div class="gauge"><span class="gl">Drive</span><div class="g"><i id="odI"></i></div><b id="odN">0</b></div>
     <div id="obj"></div>
   </div>
-  <div class="tr"><div id="score">0</div><div class="crd chip cr" id="hudCr">0</div><div id="combo">x1</div></div>
+  <div class="tr"><div id="score">0</div><div class="crd chip cr" id="hudCr">0</div><div id="combo"><span id="comboT">x1</span><i><u id="comboBar"></u></i></div></div>
+  <div id="touch"></div>
   <button id="pauseB" aria-label="Pause">❚❚</button>
   <div id="boss"><div class="n" id="bossN">BOSS</div><div class="g"><i id="bossI"></i></div></div>
   <div id="side"></div>
   <div id="acts">
-    <button class="act" id="aOd"><span class="ic">⚡</span><span class="lb">DRIVE</span><span class="cd"></span></button>
-    <button class="act" id="aRoll"><span class="ic">⟲</span><span class="lb">ROLL</span><span class="cd"></span></button>
-    <button class="act" id="aBomb"><span class="ic">✸</span><span class="lb">BOMB</span><span class="n" id="bombN">3</span><span class="cd"></span></button>
+    <button class="act" id="aOd" aria-label="Drive"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9 22l10-12.5h-6.6z" fill="currentColor"/></svg></span><span class="lb">Drive</span></button>
+    <button class="act" id="aRoll" aria-label="Roll"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14.2-5"/><path d="M18.6 2.8v4.6h-4.6"/><path d="M20 12a8 8 0 0 1-14.2 5"/><path d="M5.4 21.2v-4.6h4.6"/></svg></span><span class="lb">Roll</span></button>
+    <button class="act" id="aBomb" aria-label="Mega Bomb"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7" fill="currentColor"/><path d="M15.5 8.5 18 6M18 3v2M21 6h-2M20.2 3.8l-1.4 1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><span class="lb">Bomb</span><span class="n" id="bombN">3</span></button>
   </div>
   <div id="msg"></div>
   <div id="hint"></div>

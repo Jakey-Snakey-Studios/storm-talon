@@ -20,7 +20,7 @@ function adaptQuality(dt) {
 function titleScene() {
   G.on = false; clearEnemies(); clearFx(); PICKS.length = 0; TIMERS.length = 0;
   if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null } G.boss = null; $('boss').style.display = 'none';
-  W.spd = 7; W.seaT = 1e9; W.bias = 0; W.landT = 1e9; resetWorld(['coast', 'desert', 'arctic'][M.min(2, M.max(0, ...Object.keys(S.prog).map(Number).filter(k => unlockedSec(k))))] || 'coast', 5, 0);
+  W.spd = 7; W.seaT = 1e9; W.bias = .04; W.landT = 1e9; // a little more land under the title resetWorld(['coast', 'desert', 'arctic'][M.min(2, M.max(0, ...Object.keys(S.prog).map(Number).filter(k => unlockedSec(k))))] || 'coast', 5, 0);
   spawnPlayer(); P.z = FIELD.hz * .62; P.inv = 0;
 }
 function idle(dt) {
@@ -56,6 +56,7 @@ function frame(now) {
   if (SCREEN === 'ops' && !G.on) { if (opsDrawn++ > 2) return } else opsDrawn = 0; // menu covers the world: stop drawing it
   if (G.on && !G.paused && !G.hold) step(dt);
   else if (!G.on && SCREEN !== 'load') idle(dt);
+  fieldTween(dt);
   if (!G.paused) applyShake(dt);
   renderMain();
   adaptQuality(dt);
@@ -64,7 +65,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && G.o
 
 // ================= boot =================
 async function boot() {
-  applyQuality();
+  applyQuality(); applyHand();
   const bar = $('ldBar'), setP = p => bar.style.width = (p * 100) + '%';
   $('ldTip').textContent = pick(TIPS);
   const ships = ['Striker', 'Bob', 'Spitfire', 'Zenith', 'Dispatcher', 'Challenger', 'Omen', 'Pancake', 'Insurgent', 'Imperial'];
@@ -83,6 +84,9 @@ async function boot() {
     ...['sunset', 'sky'].map(n => () => loadEnv(n)),
     ...['click', 'cannon', 'gun', 'hit', 'carboom', 'nuke', 'mega', 'laser', 'boom', 'bigboom', 'pickup', 'shield', 'hull', 'missile', 'elaser', 'uiswoosh', 'boost', 'alarm', 'alert', 'beep'].map(n => () => loadSfx(n)),
   ];
+  jobs.push(() => loadJetSprites().catch(e => console.warn('jet sprites', e)));
+  jobs.push(() => loadTreeSprites().catch(e => console.warn('tree sprites', e)));
+  jobs.push(() => loadPropSprites().catch(e => console.warn('prop sprites', e)));
   let n = 0; await Promise.all(jobs.map(j => j().then(() => setP(.05 + ++n / jobs.length * .85))));
   for (const k of ['turret_Laser_Doble', 'turret_Laser_Quad']) MODELS[k].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.metalness = .6; o.material.roughness = .45 } });
   prepProps(); initFx(); initClouds();
@@ -90,7 +94,7 @@ async function boot() {
   renderer.compile(scene, camera); for (let i = 0; i < 3; i++) { updateWorld(1 / 60); renderMain(); await new Promise(r => requestAnimationFrame(r)) }
   setP(1);
   await new Promise(r => setTimeout(r, 250));
-  $('load').classList.add('off'); setTimeout(() => { $('load').classList.remove('on') }, 420);
+  unveil($('load'));
   show('title');
   if (!S.name) setTimeout(() => $('namer').classList.add('on'), 400);
   lastT = performance.now(); requestAnimationFrame(frame);

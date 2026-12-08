@@ -25,6 +25,57 @@ function shipMat(tex) {
   return SHIPMAT[tex] = m;
 }
 const FLASHMAT = new THREE.MeshBasicMaterial({ color: 0xffffff });
+// ================= pre-rendered jets =================
+// Raptor's trick done with Cycles: each jet is rendered offline (smoothed, bevelled, painted, lit by the game's sun)
+// into 7 bank frames; in game it is one flat quad that casts a real shadow and swaps frames as it banks.
+const JSPR = {};
+async function loadJetSprites() {
+  const meta = await (await fetch('fx/jets/jets.json')).json();
+  await Promise.all(Object.keys(meta).map(async k => {
+    const t = await texL.loadAsync('fx/jets/' + k + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.repeat.set(1 / 7, 1);
+    JSPR[k] = { tex: t, span: meta[k].span, hero: !!meta[k].hero };
+    if (meta[k].hero) { const h = await texL.loadAsync('fx/jets/' + k + '_hero.webp'); h.colorSpace = THREE.SRGBColorSpace; h.repeat.set(1 / 6, 1 / 4); JSPR[k].heroTex = h }
+  }));
+}
+// pre-rendered ground and sea units: hull strip [coast, desert, arctic] (+ turret strip for tanks), one quad each
+const PSPR = {}, PVARS = ['coast', 'desert', 'arctic'];
+async function loadPropSprites() {
+  const meta = await (await fetch('fx/props/props.json')).json();
+  await Promise.all(Object.keys(meta).map(async k => {
+    const ld = async n => { const t = await texL.loadAsync('fx/props/' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t };
+    const n = meta[k].n || 1, hull = await ld(k); hull.repeat.set(1 / n, 1);
+    PSPR[k] = { hull, n, turret: meta[k].turret, tt: meta[k].turret ? await ld(k + '_t') : null };
+    if (PSPR[k].tt) PSPR[k].tt.repeat.set(1 / n, 1);
+  }));
+}
+function spriteQuad(tex, size, y, vi, n) {
+  const t = tex.clone(); t.needsUpdate = true; t.offset.x = vi / n;
+  const geo = new THREE.PlaneGeometry(size, size).rotateX(-PI / 2);
+  const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .35 }), m = new THREE.Mesh(geo, mat);
+  m.position.y = y; m.castShadow = true; m.userData.flashMat = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .35, color: new THREE.Color(2.6, 2.6, 2.6) });
+  return m;
+}
+function spriteProp(key, len, h = 1) {
+  const S0 = PSPR[key], size = len * 1.08, vi = S0.n > 1 ? M.max(0, PVARS.indexOf(W.biome)) : 0, g = new THREE.Group();
+  g.add(spriteQuad(S0.hull, size, h * .9, vi, S0.n));
+  let top = null;
+  if (S0.tt) { top = new THREE.Group(); top.name = 'turret'; top.position.set(S0.turret[0] * size, 0, S0.turret[1] * size); top.add(spriteQuad(S0.tt, size, h * 1.5, vi, S0.n)); g.add(top) }
+  g.userData.spr = true; return g;
+}
+const BANK_MAX = M.sin(40 * PI / 180);
+function spriteJet(key, len) {
+  const J = JSPR[key], size = len * J.span;
+  const geo = new THREE.PlaneGeometry(size, size).rotateX(-PI / 2).rotateY(PI); // nose toward +z, like the 3D ship models
+  const tex = J.tex.clone(); tex.needsUpdate = true;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .35 });
+  const m = new THREE.Mesh(geo, mat); m.castShadow = true;
+  m.userData.flashMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .35, color: new THREE.Color(2.6, 2.6, 2.6) });
+  const inner = new THREE.Group(); inner.add(m); inner.userData.spr = true;
+  // banking: catch rotation.z and show the matching rendered bank frame instead of tilting a flat card
+  const setBank = b => { const s = M.sin(b), f = clamp(M.round(3 - s / BANK_MAX * 3), 0, 6); tex.offset.x = f / 7; m.scale.x = M.abs(b) > 1.2 ? M.max(.25, M.abs(M.cos(b))) : 1 };
+  inner.rotation._onChange(() => { const b = inner.rotation._z; if (b !== 0) { inner.rotation._z = 0; setBank(b) } inner.quaternion.setFromEuler(inner.rotation, false) });
+  setBank(0); return inner;
+}
 const PROTO = {};
 // a ship model centred, nose along +z, length = len
 function shipProto(model, len) {
@@ -61,7 +112,9 @@ function camoMat(name, old) {
   return CAMOMAT[k] = new THREE.MeshStandardMaterial({ color: col, roughness: .72, metalness: .25, envMapIntensity: .8, flatShading: false });
 }
 function gmodel(type) {
-  const [name, len] = pick(GMOD[type]); const p = propProto('g_' + name, len); const g = p.g.clone(true);
+  const [name, len] = pick(GMOD[type]);
+  if (PSPR[name]) return spriteProp(name, len);
+  const p = propProto('g_' + name, len); const g = p.g.clone(true);
   if (type === 'tank') g.traverse(o => { if (o.isMesh) o.material = camoMat(o.material.name, o.material) });
   return skinModel(g, SKINKIND[type] || 'bld');
 }
@@ -73,9 +126,10 @@ function buildGround(type) {
     const pad = skinModel(propProto(type === 'aa' ? 'g_kk_landingpad_small' : 'g_kk_landingpad_large', type === 'aa' ? 3.6 : 4.4).g.clone(true), 'pad'); g.add(pad);
     const p = propProto(type === 'aa' ? 'turret_Laser_Doble' : 'turret_Laser_Quad', type === 'aa' ? 2.4 : 2.8, 'y');
     top = p.g.clone(true); top.position.y = .7; top.traverse(o => { if (o.isMesh) o.castShadow = true }); g.add(top);
-  } else if (type === 'boat') { g.add(skinModel(propProto('boat_speed', 3.6).g.clone(true), 'ship')) }
-  else if (type === 'gunboat') { g.add(skinModel(propProto('boat_tug', 5).g.clone(true), 'ship')) }
-  else if (type === 'cargo') { g.add(skinModel(propProto('ship_cargo', 10).g.clone(true), 'ship')) }
+  } else if (type === 'boat' || type === 'gunboat' || type === 'cargo') {
+    const [k, len] = type === 'boat' ? ['boat_speed', 3.6] : type === 'gunboat' ? ['boat_tug', 5] : ['ship_cargo', 10];
+    g.add(PSPR[k] ? spriteProp(k, len, .7) : skinModel(propProto(k, len).g.clone(true), 'ship'));
+  }
   else {
     const m = gmodel(type); g.add(m);
     if (type === 'tank') top = m.getObjectByName('turret');
@@ -100,26 +154,29 @@ function calcStats() {
     p: S.eq.p, pl: lvOf(S.eq.p), s: S.eq.s, sl: S.eq.s ? lvOf(S.eq.s) : 0, u: S.eq.u, ul: S.eq.u ? lvOf(S.eq.u) : 0,
   };
 }
-function jetMesh(key) { const j = JETS[key]; return shipMesh(j.model, j.len, j.tex) }
+function jetMesh(key) { const j = JETS[key]; return j.spr && JSPR[j.spr] ? spriteJet(j.spr, j.len) : shipMesh(j.model, j.len, j.tex) }
 function spawnPlayer() {
   if (P.m) scene.remove(P.m);
   P.st = calcStats(); const st = P.st;
   P.m = new THREE.Group(); const body = jetMesh(S.jet); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
   P.mats = []; body.traverse(o => { if (o.isMesh) P.mats.push([o, o.material]) });
-  P.x = 0; P.z = FIELD.hz * .55; P.vx = P.vz = 0; P.hpMax = P.hp = st.hp; P.shMax = P.sh = st.sh; P.shT = 0; P.roll = 0; P.rollCd = 0; P.rollMax = st.roll; P.od = 0; P.odT = 0;
+  P.x = 0; P.z = FIELD.hz * .55; P.tx = P.x; P.tz = P.z; P.vx = P.vz = 0; P.hpMax = P.hp = st.hp; P.shMax = P.sh = st.sh; P.shT = 0; P.roll = 0; P.rollCd = 0; P.rollMax = st.roll; P.od = 0; P.odT = 0;
   P.bombMax = st.bombs; P.bombs = M.min(S.bombs, st.bombs); P.alive = true; P.inv = 1.5; P.fireT = P.secT = 0; P.pow = 0; P.barrier = 0; P.barT = 3; P.bank = 0; P.flashT = 0;
   for (const d of P.drones) scene.remove(d.m); P.drones = [];
-  if (st.u === 'drones') for (const s of [-1, 1]) { const m = shipMesh('Dispatcher', 1.9, 'dispatcher_purple'); m.rotation.y = PI; scene.add(m); P.drones.push({ m, s, x: P.x + s * 3, z: P.z + 1.5, t: 0 }) }
+  if (st.u === 'drones') for (const s of [-1, 1]) { const m = JSPR.t38 ? spriteJet('t38', 2.3) : shipMesh('Dispatcher', 1.9, 'dispatcher_purple'); m.rotation.y = PI; scene.add(m); P.drones.push({ m, s, x: P.x + s * 3, z: P.z + 1.5, t: 0 }) }
   P.m.position.set(P.x, AIR, P.z);
 }
-function playerFlash(on) { if (!P.mats) return; for (const [o, m] of P.mats) o.material = on ? FLASHMAT : m }
+function playerFlash(on) { if (!P.mats) return; for (const [o, m] of P.mats) o.material = on ? (o.userData.flashMat || FLASHMAT) : m }
 
 // ================= shots =================
-const PCOL = { vulcan: [1, .85, .35], laser: [.4, .9, 1], scatter: [1, .55, .25], plasma: [.75, .45, 1], drone: [.6, 1, .6], rocket: [1, .6, .3], homing: [1, .9, .7] };
+// player fire: gold tracers (Sky Force / Raptor cannon streams), violet-white beams, plasma bolts; never pink or cyan
+const PCOL = { vulcan: [1, .62, .16], laser: [.78, .62, 1], scatter: [1, .55, .2], plasma: [.8, .42, 1], drone: [.75, 1, .4], rocket: [1, .85, .55], homing: [1, .9, .65] };
+const PVIS = { vulcan: [2, 1.9, .14], laser: [3, 1.1, .3], scatter: [2, 1.1, .3], plasma: [0, .75, .8], drone: [2, 1.1, .2], rocket: [2, .55, .5], homing: [2, .5, .5] }; // [bullet cell, length k, width]
 function pShot(x, z, ang, spd, dmg, o = {}) {
   const c = PCOL[o.w] || PCOL.vulcan, s = o.s || 1;
   const vx = M.sin(ang) * spd, vz = -M.cos(ang) * spd;
-  return PSH.add({ x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s, s1: (o.len || 1.6) * s, sx: 1, f0: o.f ?? SH.vulcan, r: 1, g: 1, b: 1, a0: 1, a1: 1, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0 });
+  const v = PVIS[o.w] || PVIS.vulcan;
+  return PSH.add({ x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s * v[1], s1: (o.len || 1.6) * s * v[1], sx: v[2], f0: o.kind === 'bomb' ? 0 : v[0], r: c[0], g: c[1], b: c[2], a0: 1, a1: 1, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0 });
 }
 function fireWeapons(dt) {
   const st = P.st, od = P.odT > 0, rofK = st.rof * (od ? 2 : 1), dK = st.pdmg * (od ? 1.3 : 1);
@@ -163,11 +220,19 @@ function fireWeapons(dt) {
 function updatePlayer(dt) {
   const st = P.st; if (!P.alive) return;
   // movement: finger delta (relative) or keys/stick
-  let tx = P.x + IN.dx, tz = P.z + IN.dz; IN.dx = IN.dz = 0;
-  if (IN.kx || IN.kz) { tx += IN.kx * st.spd * dt; tz += IN.kz * st.spd * dt }
-  if (P.roll > 0) tx += P.rollDir * 26 * dt;
-  const maxStep = st.spd * 2.6 * dt; let dx = tx - P.x, dz = tz - P.z; const dl = M.hypot(dx, dz); if (dl > maxStep) { dx *= maxStep / dl; dz *= maxStep / dl }
-  const ox = P.x; P.x = clamp(P.x + dx, -FIELD.hx + 1.6, FIELD.hx - 1.6); P.z = clamp(P.z + dz, -FIELD.hz + 4, FIELD.hz - 2.5);
+  // smooth flight: the finger moves a target, the jet glides after it (critically damped, a little weight, never snaps)
+  if (P.tx === undefined) { P.tx = P.x; P.tz = P.z }
+  P.tx += IN.dx; P.tz += IN.dz; IN.dx = IN.dz = 0;
+  if (IN.kx || IN.kz) { P.tx += IN.kx * st.spd * dt; P.tz += IN.kz * st.spd * dt }
+  if (P.roll > 0) P.tx += P.rollDir * 26 * dt;
+  const edX = FIELD.hx - 1.2, ez0 = -FIELD.hz + 3, ez1 = FIELD.hz - 2.2;
+  P.tx = clamp(P.tx, -edX - .6, edX + .6); P.tz = clamp(P.tz, ez0 - .6, ez1 + .6);
+  const follow = 1 - M.exp(-dt * 20), maxStep = st.spd * 3 * dt;
+  let dx = (P.tx - P.x) * follow, dz = (P.tz - P.z) * follow; const dl = M.hypot(dx, dz); if (dl > maxStep) { dx *= maxStep / dl; dz *= maxStep / dl }
+  const ox = P.x; P.x += dx; P.z += dz;
+  // soft cushion at the edges instead of a wall
+  const cush = (v, a, b) => v < a ? lerp(v, a, M.min(1, dt * 14)) : v > b ? lerp(v, b, M.min(1, dt * 14)) : v;
+  P.x = cush(P.x, -edX, edX); P.z = cush(P.z, ez0, ez1);
   P.vx = (P.x - ox) / M.max(dt, 1e-3);
   P.bank = lerp(P.bank, clamp(-P.vx / 30, -.7, .7), M.min(1, dt * 10));
   // roll (dodge)
@@ -177,7 +242,8 @@ function updatePlayer(dt) {
   const spin = P.roll > 0 ? (1 - P.roll / .55) * TAU * P.rollDir : 0;
   P.m.position.set(P.x, AIR, P.z); P.body.rotation.z = -(P.bank + spin);
   P.inv = M.max(0, P.inv - dt); P.flashT -= dt; if (P.flashT <= 0 && P.flashing) { P.flashing = false; playerFlash(false) }
-  P.m.visible = !(P.inv > 0 && P.roll <= 0 && M.floor(P.inv * 14) % 2);
+  P.m.visible = true; // no blinking: a soft shield bubble shows the safe time instead
+  if (P.inv > .05 && P.roll <= 0) FXA.once({ x: P.x, y: AIR + .9, z: P.z, s: 5.2 + M.sin(G.t * 9) * .15, f: PX.ring2[0], r: .55, g: .8, b: 1, a: M.min(.5, P.inv * .6) });
   // shield recharge, nanites
   P.shT -= dt; if (P.shT <= 0 && P.sh < P.shMax) P.sh = M.min(P.shMax, P.sh + st.shRate * dt);
   if (st.u === 'nanites' && P.hp < P.hpMax) P.hp = M.min(P.hpMax, P.hp + (.45 + st.ul * .3) * dt);
@@ -237,7 +303,7 @@ const ENEMIES = [];
 function onScreen(e) { return e.sz > -FIELD.hz - 2 && e.sz < FIELD.hz + 2 && M.abs(e.sx) < FIELD.vw / 2 }
 function spawnAir(type, x, z, path, o = {}) {
   const f = FOES[type], dK = G.diff;
-  const m = shipMesh(f.model, f.len, f.tex); scene.add(m);
+  const m = f.spr && JSPR[f.spr] ? spriteJet(f.spr, f.len) : shipMesh(f.model, f.len, f.tex); scene.add(m);
   const mats = []; m.traverse(c => { if (c.isMesh) mats.push([c, c.material]) });
   const hp = f.hp * (.75 + dK * .35) * (o.hpK || 1);
   const e = { air: true, type, f, m, mats, x, z, y: AIR + .4, sx: x, sz: z, vx: 0, vz: 0, hp, hpMax: hp, r: f.r, t: 0, fireT: rnd(.6, 1.6) / M.sqrt(dK), alive: true, path, o, bank: 0, flashT: 0, val: f.val, xp: f.xp, ph: 0, ang: 0 };
@@ -253,12 +319,16 @@ function spawnGround(type, x, tz, o = {}) {
 }
 function removeEnemy(e) { e.alive = false; scene.remove(e.m) }
 function clearEnemies() { for (const e of ENEMIES) scene.remove(e.m); ENEMIES.length = 0 }
+// enemy shot shapes (Cave / modern danmaku): round orbs for slow spreads, rice grains and needles that point where they fly,
+// a white-hot core, a hot pink or cyan halo (style guide: only enemy fire uses those two colours)
+const ESHAPE = [[0, 1.25, 1], [0, 1.85, 1], [1, 2.1, .42], [1, 1.5, .62], [1, 1.5, .62], [1, 2.1, .42], [0, 1.25, 1], [0, 1.85, 1], [1, 1.5, .62]]; // [bullet cell, size, width]
+const ECYAN = [0, 0, 1, 1, 0, 0, 1, 1, 0];
 function eShot(x, z, ang, spd, f = 0, s = 1.1, o = {}) {
   const vx = M.sin(ang) * spd, vz = M.cos(ang) * spd; spd *= G.bspd;
-  const cell = [SH.eOrb, SH.eX, SH.bX, SH.eGreen, SH.eBolt, SH.eRed[1], SH.eGreen, SH.bX, SH.eBolt][f] ?? SH.eOrb, spin = cell === SH.eX || cell === SH.bX;
-  if (M.random() < .5) muzzle(x, AIR + .7, z, M.atan2(vx, -vz), .8, 1, .45, .3);
-  const cyan = cell === SH.eGreen || cell === SH.bX, tc = cyan ? [.35, .95, 1] : [1, .3, .72]; // style guide: enemy fire is hot pink or cyan, nothing else is
-  return ESH.add({ x, y: AIR + .6, z, vx: M.sin(ang) * spd, vz: M.cos(ang) * spd, rot: M.atan2(vx, -vz), vr: spin ? 8 : 0, life: o.life || 9, s0: s * (spin ? 1.6 : 1.9), s1: s * (spin ? 1.6 : 1.9), f0: cell, sx: 1, a0: 1, a1: 1, r: tc[0], g: tc[1], b: tc[2], hr: s * .26, dmg: o.dmg || 10, gr: 0, acc: o.acc || 0 });
+  const sh = ESHAPE[f] || ESHAPE[0], tc = ECYAN[f] ? [.25, .9, 1] : [1, .22, .62], k = s / 1.1;
+  if (M.random() < .5) muzzle(x, AIR + .7, z, M.atan2(vx, -vz), .7, tc[0], tc[1], tc[2]);
+  return ESH.add({ x, y: AIR + .6, z, vx: M.sin(ang) * spd, vz: M.cos(ang) * spd, rot: M.atan2(vx, -vz), vr: 0, life: o.life || 9, s0: sh[1] * k, s1: sh[1] * k, f0: sh[0], sx: sh[2], a0: 1, a1: 1,
+    r: tc[0], g: tc[1], b: tc[2], hc: tc, hr: s * .26, dmg: o.dmg || 10, gr: 0, acc: o.acc || 0 });
 }
 const aimAt = (x, z) => M.atan2(P.x - x, P.z - z);
 function fan(x, z, n, spread, spd, f, s, base) { const a0 = base ?? aimAt(x, z); for (let i = 0; i < n; i++) eShot(x, z, a0 + (n > 1 ? -spread / 2 + spread * i / (n - 1) : 0), spd, f, s) }
@@ -328,7 +398,7 @@ const TIMERS = [];
 function setTimeoutG(f, t) { TIMERS.push({ f, t }) }
 function updateTimers(dt) { for (let i = TIMERS.length - 1; i >= 0; i--) { TIMERS[i].t -= dt; if (TIMERS[i].t <= 0) { const f = TIMERS[i].f; TIMERS.splice(i, 1); f() } } }
 
-function flashEnemy(e) { if (e.flashT > 0) return; e.flashT = .05; for (const [o] of e.mats) o.material = FLASHMAT }
+function flashEnemy(e) { if (e.flashT > 0) return; e.flashT = .05; for (const [o] of e.mats) o.material = o.userData.flashMat || FLASHMAT }
 function unflash(e, dt) { if (e.flashT > 0) { e.flashT -= dt; if (e.flashT <= 0) for (const [o, m] of e.mats) o.material = m } }
 function hitEnemy(e, d, x, z, noFx) {
   if (!e.alive) return;

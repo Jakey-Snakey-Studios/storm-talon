@@ -14,7 +14,7 @@ function glowAtlas() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 class Layer {
-  constructor(max, tex, gx, gy, blend, order, depth = false, boost = 1) {
+  constructor(max, tex, gx, gy, blend, order, depth = false, boost = 1, mode = 0) {
     this.max = max; this.n = 0; this.list = []; this.tmp = [];
     const q = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), g = new THREE.InstancedBufferGeometry();
     g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
@@ -23,13 +23,15 @@ class Layer {
     g.instanceCount = 0; this.g = g;
     const m = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: depth, blending: blend,
-      uniforms: { uMap: { value: tex }, uGrid: { value: new THREE.Vector2(gx, gy) }, uBoost: { value: boost } },
+      uniforms: { uMap: { value: tex }, uGrid: { value: new THREE.Vector2(gx, gy) }, uBoost: { value: boost }, uMode: { value: mode } },
       vertexShader: `attribute vec3 iPos; attribute vec2 iSize; attribute float iRot; attribute float iFrame; attribute vec4 iCol; uniform vec2 uGrid; varying vec2 vUv; varying vec4 vCol;
       void main(){ vec2 p = position.xz * iSize; float c = cos(iRot), s = sin(iRot); p = vec2(p.x*c - p.y*s, p.x*s + p.y*c);
         float f = floor(iFrame + .5); float cx = mod(f, uGrid.x), cy = floor(f / uGrid.x);
         vUv = (vec2(cx, uGrid.y - 1. - cy) + uv) / uGrid; vCol = iCol;
         gl_Position = projectionMatrix * viewMatrix * vec4(iPos + vec3(p.x, 0., p.y), 1.); }`,
-      fragmentShader: `uniform sampler2D uMap; uniform float uBoost; varying vec2 vUv; varying vec4 vCol; void main(){ vec4 t = texture2D(uMap, vUv); gl_FragColor = t * vCol; gl_FragColor.rgb *= uBoost; if (gl_FragColor.a < .003) discard; }`
+      fragmentShader: `uniform sampler2D uMap; uniform float uBoost, uMode; varying vec2 vUv; varying vec4 vCol; void main(){ vec4 t = texture2D(uMap, vUv);
+        if (uMode > .5) gl_FragColor = vec4(mix(vCol.rgb, vec3(1.), t.g) * t.r, t.a * vCol.a); else gl_FragColor = t * vCol; // mode 1: bullet sheet (R brightness, G white-hot core, A shape)
+        gl_FragColor.rgb *= uBoost; if (gl_FragColor.a < .003) discard; }`
     });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; scene.add(this.mesh);
   }
@@ -67,23 +69,33 @@ function shotAtlas() {
   for (let i = 0; i < 4; i++) orb(i, cols[i], 30); ndl(4, cols[0]); ndl(5, cols[1]); orb(6, ['#b04aff', '#e8c0ff'], 32); ndl(7, cols[2]);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-let FXA, FXT, SOFT, BOOMS, PSH, ESH;
+let FXA, FXT, SOFT, BOOMS, PSH, ESH, EGL;
 // sprite sheets: Kenney Particle Pack (glows, muzzle flashes, sparks, smoke, scorch), Kenney Space Shooter and Topdown Tanks (lasers, bullets, shells, missiles, exhaust), Kenney Explosion Pack and Smoke Particles (explosion and flash flipbooks)
 const PX = { soft: 0, bolt: 1, ring: 2, streak: 3, flare: 4, glow: 5, bubble: 6, puff: 7, muzzle: [8, 9, 10, 11, 12], spark: [13, 14, 15, 16, 17, 18], star: [19, 20, 21, 22, 23], smoke: [24, 25, 26, 27, 28, 29, 30, 31, 63], scorch: [32, 33, 34], fire: [35, 36], flame: [37, 38, 39, 40, 41, 42], dirt: [43, 44, 45], light: [5, 46, 47], lens: 48, twirl: [49, 50], magic: [51, 52, 53], ring2: [54, 55], trace: [1, 56, 57, 58, 59, 60] };
 const SH = { vulcan: 8, laser: 1, drone: 2, plasma: 3, eOrb: 4, eBolt: 5, eGreen: 6, eX: 7, shell: 9, shellBig: 10, eShell: 11, sand: [12, 13, 14], bomb: 15, eRed: [16, 17, 18], green: 19, blue: 20, mis: [21, 22, 23, 24, 25], exh: [26, 27, 28, 29], gX: 30, bX: 31 };
 const BF = { boom: 0, flash: 9, smoke: 18, simple: 27 }; // rows of the boom sheet
 function sheet(n) { const t = texL.load('fx/' + n + '.png'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t }
 function initFx() {
-  const pt = sheet('particles'), bt = sheet('boom'), st = sheet('shots'), it = sheet('items');
+  const pt = sheet('particles'), bt = sheet('boom'), bl = sheet('bullets'), it = sheet('items');
   SOFT = new Layer(600, pt, 8, 8, THREE.NormalBlending, 3, false);        // shadows, smoke, scorch
   BOOMS = new Layer(300, bt, 9, 4, THREE.NormalBlending, 60, false, 1.6);      // explosion and flash flipbooks
   FXA = new Layer(1600, pt, 8, 8, THREE.AdditiveBlending, 65, false, 2.2);     // muzzle flashes, sparks, glows, tracers
   FXT = new Layer(200, it, 4, 2, THREE.NormalBlending, 88, false);        // pickups
-  PSH = new Layer(700, st, 8, 4, THREE.NormalBlending, 66, false, 1.6);        // player bullets, lasers, missiles
-  ESH = new Layer(900, st, 8, 4, THREE.NormalBlending, 92, false, 1.6);        // enemy shots, always on top
+  // projectiles (modern VFX build: white particle textures tinted per weapon, stretched along their flight, a glow halo and a ground shadow)
+  PSH = new Layer(700, bl, 4, 1, THREE.AdditiveBlending, 66, false, 1.3, 1);      // player tracers, beams, plasma, missile heads
+  EGL = new Layer(900, pt, 8, 8, THREE.AdditiveBlending, 91, false, 1.3);      // enemy shot halos
+  ESH = new Layer(900, bl, 4, 1, THREE.NormalBlending, 92, false, 1.35, 1);       // enemy shot cores, always on top
 }
-function updateFx(dt) { SOFT.update(dt); BOOMS.update(dt); FXA.update(dt); FXT.update(dt); PSH.update(dt); ESH.update(dt) }
-function clearFx() { SOFT.clear(); BOOMS.clear(); FXA.clear(); FXT.clear(); PSH.clear(); ESH.clear() }
+function updateFx(dt) {
+  ESH.update(dt);
+  // every enemy shot gets a coloured halo and a faint shadow on the ground below, for contrast on sand and snow
+  const k = 1 / FIELD.k;
+  for (const p of ESH.list) { if (p.t < 0 || p.dead) continue; const s = p.s0;
+    EGL.once({ x: p.x, y: p.y - .05, z: p.z, s: s * 2.3, sx: M.min(1, p.sx * 1.6), f: PX.soft, rot: p.rot, r: p.hc[0], g: p.hc[1], b: p.hc[2], a: .7 });
+    if (sun.castShadow) SOFT.once({ x: (p.x + 1.1) * k, y: .25, z: (p.z + 1.3) * k, s: s * 1.1, sx: p.sx, f: PX.soft, rot: p.rot, r: 0, g: 0, b: 0, a: .22 }) }
+  SOFT.update(dt); BOOMS.update(dt); FXA.update(dt); FXT.update(dt); PSH.update(dt); EGL.update(dt);
+}
+function clearFx() { SOFT.clear(); BOOMS.clear(); FXA.clear(); FXT.clear(); PSH.clear(); ESH.clear(); EGL.clear() }
 
 // ================= effects =================
 function flash(x, y, z, s, r = 1, g = .8, b = .5, life = .18) { FXA.add({ x, y, z, s0: s, s1: s * 1.6, life, f0: 0, r, g, b, a0: 1, a1: 0 }) }

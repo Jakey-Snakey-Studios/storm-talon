@@ -21,3 +21,7 @@ three.js and its post-processing and EXR loader add-ons (MIT, lib/THREE-LICENSE.
 ## Textures And Lighting
 Ground, road, roof, concrete, metal and rust surfaces: ambientCG (CC0) — Grass004, Grass005, Ground031, Ground037, Ground111, Gravel043, Road007, RoofingTiles014A, CorrugatedSteel005, Concrete034, MetalPlates006, Rust009 (colour and normal maps, resized).
 Sky lighting (HDRI): sunset and sky from @pmndrs/assets (CC0).
+
+## Aircraft, Vehicles And Trees
+Fighter jets (F-16, F/A-18, F-15, F-22, T-38, MiG-15, MiG-29, F-4, A-10, Typhoon, Su-27): low-poly aircraft models by Zuujis (CC0), repainted and pre-rendered in Blender Cycles into top-down sprite sheets with bank frames (src/tools/render_jets.py).
+Tanks, trucks and boats: the game's existing CC0 models, pre-rendered in Blender with camo variants per region (src/tools/render_props.py). Trees: leaf-cluster canopies built and rendered in Blender (src/tools/render_trees.py).
