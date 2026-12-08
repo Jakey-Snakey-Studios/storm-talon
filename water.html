@@ -123,8 +123,8 @@ void main(){
     vec2 f=vec2(sin(sh.z),cos(sh.z)), r=vec2(f.y,-f.x), d=p-sh.xy; float bk=-dot(d,f), l=dot(d,r), L=sh.w;
     if(bk>-L*.5 && bk<45.){ float back=max(bk,0.), fade=1.-back/45.;
       float arm=abs(abs(l)-back*.36-L*.12);                                       // the V of the Kelvin wake
-      wake+=smoothstep(.45+back*.018,0.,arm)*fade*fade*smoothstep(.3,.8,fn)*.32;
-      wake+=smoothstep(L*.1+back*.03,0.,abs(l))*smoothstep(30.,0.,back)*(.15+fn*.4)*step(-L*.45,bk); // churned water behind
+      wake+=smoothstep(.45+back*.018,0.,arm)*fade*fade*smoothstep(.35,.85,fn)*.22;
+      wake+=smoothstep(L*.1+back*.03,0.,abs(l))*smoothstep(30.,0.,back)*(.1+fn*.25)*step(-L*.45,bk); // churned water behind
     }}
   float foam=clamp(surf+caps+wake,0.,1.);
   col=mix(col,vec3(.93,.97,.98)*(1.-.3*cs),foam);
@@ -218,7 +218,7 @@ async function load() {
   jetShadow.traverse(o => { if (o.isMesh) o.material = sm }); const sg = new THREE.Group(); sg.add(jetShadow); sg.scale.y = .02; scene.add(sg); jetShadow = sg;
   const kinds = { cargo: [cargo, 12, 3.2], speed: [speed, 3.6, 11], tug: [tug, 5, 5] };
   for (const [k, n] of [['cargo', 1], ['speed', 2], ['tug', 1]]) for (let i = 0; i < n; i++) {
-    const [src, len, v] = kinds[k], g = fitZ(src.clone(true), len); g.position.y = -len * .04; scene.add(g);
+    const [src, len, v] = kinds[k], g = fitZ(src.clone(true), len); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiplyScalar(.8) } }); g.position.y = -len * .04; scene.add(g);
     boats.push({ g, len, v, alive: false });
   }
 }
@@ -243,7 +243,7 @@ applyLook();
 
 // ---------- post ----------
 const comp = new EffectComposer(R); comp.addPass(new RenderPass(scene, cam));
-const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .55, .35, .92); comp.addPass(bloom); comp.addPass(new OutputPass());
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .45, .3, 1.); comp.addPass(bloom); comp.addPass(new OutputPass());
 function fit() {
   const w = innerWidth, h = innerHeight; R.setSize(w, h, false); comp.setSize(w, h); cam.aspect = w / h;
   cam.fov = w / h < 1 ? 50 : 38; cam.updateProjectionMatrix(); bloom.resolution.set(w / 2, h / 2);
@@ -291,7 +291,7 @@ function frame(now) {
   boats.forEach((b, i) => {
     const sh = U.uShips.value[i];
     if (!b.alive) { b.g.visible = false; sh.w = -1; if (M.random() < dt * .5) spawnBoat(b); return }
-    b.g.position.x += M.sin(b.ang) * b.v * dt; b.g.position.z += M.cos(b.ang) * b.v * dt; b.g.rotation.y = b.ang;
+    b.g.position.x += M.sin(b.ang) * b.v * dt; b.g.position.z += M.cos(b.ang) * b.v * dt; b.g.rotation.y = b.ang + M.PI;
     b.g.rotation.z = M.sin(t * 1.7 + i) * .03; b.g.rotation.x = M.sin(t * 1.3 + i * 2) * .02;
     sh.set(b.g.position.x, b.g.position.z, b.ang, b.len);
     if (b.g.position.z > J.z + 70 || M.abs(b.g.position.x - J.x) > 120 || H(b.g.position.x + M.sin(b.ang) * b.len, b.g.position.z + M.cos(b.ang) * b.len) > -.05) b.alive = false;
