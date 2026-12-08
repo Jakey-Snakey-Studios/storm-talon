@@ -60,7 +60,7 @@ const FLAMEMAT = new THREE.ShaderMaterial({
 const FLAMEGEO = new THREE.ConeGeometry(.5, 1, 12, 1, true).rotateX(-PI / 2).translate(0, 0, .5); // tip toward +z (behind a nose-forward jet)
 async function loadJets3D() {
   await Promise.all(Object.keys(JSCHEME).map(async k => {
-    const g = await gltfL.loadAsync('models/jets/' + k + '.glb'); const root = g.scene;
+    const root = await loadGlb('models/jets/' + k + '.glb');
     // find nozzles (dark parts at the tail) and wingtips (widest point), in model space (nose -z, length 1)
     const eng = [], tip = { x: 0, z: 0 };
     root.updateMatrixWorld(true);

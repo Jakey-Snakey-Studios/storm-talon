@@ -202,7 +202,7 @@ const NATSET = {
 async function loadNature() {
   const names = ['commontree-1', 'commontree-2', 'commontree-3', 'pine-1', 'pine-2', 'pine-3', 'deadtree-1', 'deadtree-2', 'rock-medium-1', 'rock-medium-2', 'rock-medium-3'];
   await Promise.all(names.map(async k => {
-    const g = await gltfL.loadAsync('models/nature/' + k + '.glb'); const root = g.scene; root.updateMatrixWorld(true);
+    const root = await loadGlb('models/nature/' + k + '.glb'); root.updateMatrixWorld(true);
     const gs = [], mats = []; let leafMap = null;
     root.traverse(o => {
       if (!o.isMesh) return; const gg = o.geometry.clone().applyMatrix4(o.matrixWorld);

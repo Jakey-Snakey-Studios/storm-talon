@@ -50,7 +50,7 @@ const hemi = new THREE.HemisphereLight(0x8fb2d9, 0x4a4438, .7); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe2b0, 3.2); sun.position.set(-32, 72, -36); scene.add(sun); scene.add(sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04; sun.shadow.radius = 3; sun.shadow.intensity = .6; // softer, see-through shadows: sky light fills them in
 const ENVS = {};
-async function loadEnv(n) { const t = await new EXRLoader().loadAsync('env/' + n + '.exr'); t.mapping = THREE.EquirectangularReflectionMapping; ENVS[n] = pmrem.fromEquirectangular(t).texture; t.dispose() }
+async function loadEnv(n) { const d = new EXRLoader().parse(await fetchBin('env/' + n + '.exr')); const t = new THREE.DataTexture(d.data, d.width, d.height, d.format, d.type); t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.flipY = false; t.needsUpdate = true; t.mapping = THREE.EquirectangularReflectionMapping; ENVS[n] = pmrem.fromEquirectangular(t).texture; t.dispose() }
 function fitShadow() { // shadow box covers the visible field plus room for things just off screen
   const c = sun.shadow.camera, hw = FIELD.hwAt(-FIELD.hz) / FIELD.k + 14, hh = FIELD.vh / 2 / FIELD.k + 14;
   const D = new THREE.Vector3().copy(sun.position).normalize();
@@ -139,7 +139,14 @@ if (window.visualViewport) visualViewport.addEventListener('resize', () => resiz
 const gltfL = new GLTFLoader(), texL = new THREE.TextureLoader();
 const MODELS = {}, TEX = {};
 async function loadShip(k) { const j = await (await fetch('models/' + k + '.json')).json(); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
-async function loadGlb(path) { const g = await gltfL.loadAsync(path); return g.scene }
+// Claude artifact pages can't serve .glb or .exr files, so there the game reads base64 .json copies of the same files
+// (src/tools/pack_b64.py); GitHub Pages and local testing read the real files
+const B64 = /[?&]b64/.test(location.search) || !/github\.io$|^localhost$|^127\./.test(location.hostname);
+async function fetchBin(p) {
+  if (!B64) { const r = await fetch(p); if (!r.ok) throw new Error(p + ' ' + r.status); return r.arrayBuffer() }
+  const j = await (await fetch(p + '.json')).json(), b = atob(j.b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer;
+}
+async function loadGlb(path) { const buf = await fetchBin(path); return new Promise((res, rej) => gltfL.parse(buf, path.replace(/[^/]*$/, ''), g => res(g.scene), rej)) }
 async function loadGround(n) { const t = await texL.loadAsync('tex/ground/' + n + (n === 'road' ? '.png' : '.webp')); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; TEX['g_' + n] = t; return t }
 async function loadJsonGlb(path) { const j = await (await fetch(path)).json(); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
 async function loadPbr(n) { // ambientCG colour + normal pair from tex/pbr; avg = mean colour, so detail can be applied around 1.0
