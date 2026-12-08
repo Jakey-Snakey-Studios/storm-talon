@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Storm Talon</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b2c3c;touch-action:none;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+canvas{display:block;width:100vw;height:100dvh}
+#hud{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));color:#fff;text-shadow:0 1px 3px #0008;font-size:14px;line-height:1.35;pointer-events:none}
+#hud b{font-size:17px;letter-spacing:.5px}
+#btns{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px}
+#btns button{font:600 14px system-ui,sans-serif;color:#fff;background:#0009;border:1px solid #fff5;border-radius:10px;padding:9px 13px;min-height:44px}
+html{background:#05070a}
+body.col{width:min(100vw,62vh);margin:0 auto;position:relative;transform:translateZ(0);box-shadow:0 0 0 1px #ffffff14,0 0 80px #000}
+body.col canvas{width:100%}
+body.col #hud,body.col #btns{position:absolute}
+#turn{display:none;position:fixed;inset:0;z-index:200;background:#07090c;color:#e8eef2;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;font:600 18px system-ui,sans-serif}
+#turn svg{width:84px;height:84px;animation:tilt 2.4s ease-in-out infinite}
+@keyframes tilt{0%,30%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
+body.turn #turn{display:flex}
+#hud{position:fixed;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 14px 0;display:flex;align-items:center;gap:12px;color:#fff;pointer-events:none;font:600 15px Rajdhani,system-ui,sans-serif;text-shadow:0 1px 3px #000a}
+body.col #hud,body.col #boss,body.col #msg,body.col .panel{position:absolute}
+#score{font:700 22px system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:90px}
+#shield{flex:1;max-width:180px;height:10px;background:#0008;border:1px solid #fff6;border-radius:6px;overflow:hidden}#shield i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#35e3ff,#2fa8ff);transition:width .15s}
+#wlv{color:#ffc24a}#fps{margin-left:auto;font-size:13px;opacity:.6}
+#boss{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 34px);width:min(80%,360px);color:#fff;font:700 14px system-ui,sans-serif;text-align:center;pointer-events:none}#boss i{display:block;height:8px;background:#0009;border:1px solid #ff3da6;border-radius:4px;margin-top:3px;overflow:hidden}#boss u{display:block;height:100%;width:100%;background:#ff3da6}
+#msg{position:fixed;left:0;right:0;top:38%;text-align:center;color:#fff;font:800 30px system-ui,sans-serif;letter-spacing:1px;text-shadow:0 2px 12px #000;pointer-events:none;opacity:0;transition:opacity .3s}
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86%,380px);background:#12171cdd;border:1px solid #ffb00088;border-radius:14px;padding:22px;color:#e8eef2;text-align:center;font:16px system-ui,sans-serif;z-index:20}
+.panel h1{margin:0 0 4px;font:800 34px system-ui,sans-serif;color:#ffb000;letter-spacing:1px}.panel .sub{color:#2fa8ff;font-weight:700;margin:0 0 12px}.panel .hint{font-size:14px;opacity:.75}
+.panel button{font:800 20px system-ui,sans-serif;color:#12171c;background:#ffb000;border:0;border-radius:10px;padding:14px 34px;min-height:52px;margin:10px 0 6px;cursor:pointer}
+.hide{display:none!important}
+#load{z-index:30;position:fixed;inset:0;display:grid;place-items:center;color:#fff;font-size:18px;background:#0b2c3c;transition:opacity .6s}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
+</head>
+<body>
+<div id="hud" class="hide"><div id="score">0</div><div id="shield"><i></i></div><div id="wlv">Plasma I</div><span id="fps"></span></div>
+<div id="boss" class="hide"><span>Sky Fortress</span><i><u></u></i></div>
+<div id="msg"></div>
+<div id="btns" class="hide"><button id="bSun">Sunset</button><button id="bSea">Choppy Sea</button></div>
+<div id="title" class="panel hide"><h1>Storm Talon</h1><p class="sub">Lone Scout · Sector One: The Coast</p><p>Earth's defences stand between you and the coast. Break through.</p><button id="bGo">Launch</button><p class="hint">Drag anywhere to fly. Your guns fire on their own.</p></div>
+<div id="end" class="panel hide"><h1 id="eT">Sector Clear</h1><p id="eS"></p><button id="bAgain">Fly Again</button></div>
+<div id="load">Loading…</div>
+<div id="turn"><svg viewBox="0 0 64 64" fill="none" stroke="#ffb000" stroke-width="3"><rect x="18" y="6" width="28" height="52" rx="5"/><line x1="28" y1="51" x2="36" y2="51"/></svg><div>Turn Your Device Upright</div><div style="font-size:14px;opacity:.7">Storm Talon Plays In Portrait</div></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const M = Math, $ = id => document.getElementById(id);
+const fail = e => { let l = $('load'); if (!l) { l = document.createElement('div'); l.id = 'load'; document.body.appendChild(l) } l.style.opacity = 1; l.style.fontSize = '15px'; l.style.padding = '20px'; l.textContent = 'Something went wrong: ' + (e && (e.message || e.reason) || e) + (e && e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''); console.error(e) };
+addEventListener('unhandledrejection', e => fail(e.reason));
+addEventListener('error', e => fail(e.error ? Object.assign(e.error, {filename: e.filename, lineno: e.lineno}) : e.message));
+
+// ---------- renderer, scene, camera ----------
+const COARSE = matchMedia('(pointer:coarse)').matches, SMALL = M.min(screen.width, screen.height) < 600;
+let QL = COARSE ? (SMALL ? 2 : 1) : 0; { const q = /[?&]q=(\d)/.exec(location.search); if (q) QL = +q[1] }   // 0 computer, 1 tablet, 2 phone (lighter ocean, no glow pass, lower resolution)
+const DPR0 = [1.6, 1.25, 1][QL]; let DPR = M.min(devicePixelRatio, DPR0);
+const R = new THREE.WebGLRenderer({ antialias: QL < 2, powerPreference: 'high-performance', preserveDrawingBuffer: /bake/.test(location.search) });
+R.setPixelRatio(DPR); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+document.body.prepend(R.domElement);
+R.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); fail('the graphics memory ran out on this device') });
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, 1, 600);
+const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
+const sunL = new THREE.DirectionalLight(0xfff3dc, 2.6), hemi = new THREE.HemisphereLight(0xbfe4ff, 0x2a5560, 1.1);
+scene.add(sunL, sunL.target, hemi);
+
+// ---------- one height map shared by the GPU and the game code (so trees, boats and shores agree) ----------
+const N = 256, HD = new Float32Array(N * N), HH = new Uint16Array(N * N);
+{
+  let s = 1234567; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const acc = new Float32Array(N * N);
+  for (const [cells, amp] of [[8, 1], [16, .5], [32, .25], [64, .12]]) {
+    const g = []; for (let i = 0; i < cells * cells; i++) g.push(rnd());
+    const c = N / cells, sm = t => t * t * (3 - 2 * t);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const gx = x / c, gy = y / c, ix = M.floor(gx), iy = M.floor(gy), fx = sm(gx - ix), fy = sm(gy - iy);
+      const G = (a, b) => g[((b % cells) * cells) + (a % cells)];
+      const v = G(ix, iy) * (1 - fx) * (1 - fy) + G(ix + 1, iy) * fx * (1 - fy) + G(ix, iy + 1) * (1 - fx) * fy + G(ix + 1, iy + 1) * fx * fy;
+      acc[y * N + x] += v * amp;
+    }
+  }
+  let lo = 1e9, hi = -1e9; for (const v of acc) { lo = M.min(lo, v); hi = M.max(hi, v) }
+  for (let i = 0; i < N * N; i++) { HH[i] = THREE.DataUtils.toHalfFloat((acc[i] - lo) / (hi - lo)); HD[i] = THREE.DataUtils.fromHalfFloat(HH[i]) }
+}
+const hTex = new THREE.DataTexture(HH, N, N, THREE.RedFormat, THREE.HalfFloatType);
+hTex.wrapS = hTex.wrapT = THREE.RepeatWrapping; hTex.magFilter = hTex.minFilter = THREE.LinearFilter; hTex.needsUpdate = true;
+const samp = (u, v) => { // bilinear, same as the GPU
+  const x = u * N - .5, y = v * N - .5, ix = M.floor(x), iy = M.floor(y), fx = x - ix, fy = y - iy;
+  const g = (a, b) => HD[(((b % N) + N) % N) * N + (((a % N) + N) % N)];
+  return (g(ix, iy) * (1 - fx) + g(ix + 1, iy) * fx) * (1 - fy) + (g(ix, iy + 1) * (1 - fx) + g(ix + 1, iy + 1) * fx) * fy;
+};
+const SEA = .86; // larger = less land
+const H = (x, z) => samp(x / 520, z / 520) + .3 * samp(x / 150 + .31, z / 150 + .31) - SEA; // >0 is land
+const HGLSL = `uniform sampler2D uH;
+float H(vec2 p){ return texture2D(uH,p/520.).r + .3*texture2D(uH,p/150.+.31).r - ${SEA.toFixed(3)}; }`;
+const LANDY = 18; // land height scale
+window.__H = H;
+
+// ---------- shared uniforms ----------
+const U = {
+  uH: { value: hTex }, uT: { value: 0 }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() },
+  uDeep: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uShal: { value: new THREE.Color() },
+  uSkyH: { value: new THREE.Color() }, uSkyZ: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() },
+  uChop: { value: 1 }, uTw: { value: 0 }, uShips: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 0, 0, -1)) },
+  uN: { value: null }
+};
+const CLOUD = `float cloud(vec2 p){ vec2 q=p+uT*vec2(1.2,-2.4);
+#ifdef LOW
+ return smoothstep(.55,.8, texture2D(uH,q/300.+.5).r);
+#else
+ return smoothstep(.52,.78, texture2D(uH,q/300.+.5).r*.7 + texture2D(uH,q/90.+.2).r*.3);
+#endif
+}`;
+
+// ---------- the ocean ----------
+const water = new THREE.Mesh(new THREE.PlaneGeometry(420, 420).rotateX(-M.PI / 2), new THREE.ShaderMaterial({
+  uniforms: U,
+  vertexShader: `varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `${QL > 1 ? '#define LOW 1' : ''}
+${HGLSL}
+uniform sampler2D uN; uniform float uT, uChop, uTw; uniform vec3 uSun, uSunC, uDeep, uMid, uShal, uSkyH, uSkyZ, uHaze; uniform vec4 uShips[6];
+varying vec3 vP;
+${CLOUD}
+vec3 nm(vec2 uv){ vec3 c=texture2D(uN,uv).rgb*2.-1.; return vec3(c.r,c.b,c.g); }
+void main(){
+  vec2 p=vP.xz; float h=H(p); float dep=clamp(-h/.2,0.,1.);           // 0 at the shore, 1 in deep water
+  float calm=mix(.35,1.,smoothstep(0.,.5,dep));
+  vec3 a=nm(p*.050+vec2(uTw*.010,-uTw*.022)), c=nm(p*.016+vec2(uTw*.004,-uTw*.008));
+  #ifdef LOW
+  vec3 b=a.zyx;
+  #else
+  vec3 b=nm(p*.120+vec2(-uTw*.028,-uTw*.010));
+  #endif
+  float ch=clamp(uChop-1.,0.,1.);                                        // 0 calm, 1 choppy
+  vec2 s=(a.xz+b.xz*.55+c.xz*1.1)*uChop*calm;
+  vec3 n=normalize(vec3(s.x,mix(3.2,1.6,ch),s.y));
+  vec3 V=normalize(cameraPosition-vP);
+  float F=.02+.98*pow(1.-max(dot(n,V),0.),5.);
+  vec3 Rr=reflect(-V,n); vec3 sky=mix(uSkyH,uSkyZ,pow(clamp(Rr.y,0.,1.),.6));
+  // body colour: deep blue, teal, then turquoise over sand
+  vec3 body=mix(uShal,uMid,smoothstep(0.,.32,dep)); body=mix(body,uDeep,smoothstep(.3,1.,dep));
+  float crest=clamp((s.x+s.y)*.5+.1,0.,1.); body+=uMid*crest*.25*dep;            // light through wave crests
+  // sunlight dancing on the sand in the shallows
+  #ifdef LOW
+  float ca=0.;
+  #else
+  float ca=texture2D(uN,p*.21+uT*vec2(.03,.02)).r*texture2D(uN,p*.17-uT*vec2(.02,.035)).g;
+  #endif
+  body+=vec3(.55,.6,.5)*smoothstep(.22,.42,ca)*(1.-smoothstep(.0,.35,dep))*.55;
+  float cs=cloud(p);
+  body*=1.-.38*cs;
+  body+=uSkyZ*.07; body*=1.+clamp(dot(n.xz,normalize(uSun.xz))*mix(2.2,1.3,ch),-.35,.35);
+  vec3 col=mix(body,sky*(1.-.3*cs),F*.85);
+  vec3 Hh=normalize(uSun+V); float nh=max(dot(n,Hh),0.);
+  col+=uSunC*(pow(nh,900.)*4.+pow(nh,140.)*.05)*(1.-.85*cs)*calm;
+  // foam: surf rolling onto the beach, whitecaps, ship wakes
+  float fn=texture2D(uN,p*.33+uT*vec2(.02,-.03)).g;
+  float band=fract(dep*7.+uT*(.18+ch*.17));
+  float surf=(1.-smoothstep(.0,.16+ch*.12,dep))*smoothstep(.55-ch*.15,.95,band*.6+fn*.7)*.9 + (1.-smoothstep(0.,.03,dep+(fn-.5)*.04));
+  float fc=texture2D(uN,p*.19+uTw*vec2(.03,-.05)).g;
+  #ifdef LOW
+  float caps=0.;
+  #else
+  float caps=smoothstep(1.02,1.22,fc*texture2D(uN,p*.07-uTw*.012).b*1.7)*smoothstep(.5,.72,texture2D(uH,p/45.+uTw*.006).r)*.85*dep*ch;
+  #endif
+  float wake=0.;
+  for(int i=0;i<6;i++){ vec4 sh=uShips[i]; if(sh.w<0.) continue;
+    vec2 f=vec2(sin(sh.z),cos(sh.z)), r=vec2(f.y,-f.x), d=p-sh.xy; float bk=-dot(d,f), l=dot(d,r), L=sh.w;
+    if(bk>-L*.5 && bk<45.){ float back=max(bk,0.), fade=1.-back/45.;
+      float arm=abs(abs(l)-back*.36-L*.12);                                       // the V of the Kelvin wake
+      wake+=smoothstep(.45+back*.018,0.,arm)*fade*fade*smoothstep(.35,.85,fn)*.22;
+      wake+=smoothstep(L*.1+back*.03,0.,abs(l))*smoothstep(30.,0.,back)*(.1+fn*.25)*step(-L*.45,bk); // churned water behind
+    }}
+  float foam=clamp(surf+caps+wake,0.,1.);
+  col=mix(col,vec3(.93,.97,.98)*(1.-.3*cs),foam);
+  if(h>0.) col=vec3(.62,.56,.42)*(uSunC*max(uSun.y,0.)*1.1+uSkyZ*.4)*(1.-.5*cs);   // wet sand where the land mesh dips between grid points
+  float dist=length(cameraPosition-vP); col=mix(col,uHaze,smoothstep(70.,230.,dist)*.55);
+  gl_FragColor=vec4(col,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`
+}));
+scene.add(water);
+
+// ---------- islands (same height map, lifted out of the sea) ----------
+const LG = QL > 1 ? 1.6 : 1, land = new THREE.Mesh(new THREE.PlaneGeometry(240, 300, 240 / LG | 0, 300 / LG | 0).rotateX(-M.PI / 2), new THREE.ShaderMaterial({
+  uniforms: U,
+  vertexShader: `${HGLSL}
+varying vec3 vP; varying float vH; varying vec3 vN;
+void main(){ vec4 w=modelMatrix*vec4(position,1.); float h=H(w.xz); vH=h; w.y= h>0. ? h*${LANDY}. : h*2.; vP=w.xyz;
+  float e=.7, dx=(H(w.xz+vec2(e,0.))-H(w.xz-vec2(e,0.)))*${LANDY}./(2.*e), dz=(H(w.xz+vec2(0.,e))-H(w.xz-vec2(0.,e)))*${LANDY}./(2.*e); vN=vec3(-dx,1.,-dz);
+  gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `${QL > 1 ? '#define LOW 1' : ''}
+uniform sampler2D uH;
+uniform float uT; uniform vec3 uSun, uSunC, uHaze, uSkyZ;
+varying vec3 vP; varying float vH; varying vec3 vN;
+${CLOUD}
+void main(){
+  float h=vH; vec3 n=normalize(vN);   // smooth slope from the height map, not the mesh's flat tiles
+  vec3 sand=vec3(.86,.78,.58), grass=vec3(.36,.56,.24), forest=vec3(.18,.36,.16), rock=vec3(.48,.46,.42);
+  vec3 c=mix(sand,grass,smoothstep(.012,.03,h)); c=mix(c,forest,smoothstep(.06,.12,h)); c=mix(c,rock,smoothstep(.17,.26,h)*smoothstep(.75,.45,n.y));
+  c=mix(c,rock,smoothstep(.6,.4,n.y)*.6);
+  c*=.85+.3*texture2D(uH,vP.xz/6.).r;
+  float cs=cloud(vP.xz);
+  float dif=max(dot(n,uSun),0.)*(1.-.6*cs);
+  vec3 col=c*(uSunC*dif*1.1+uSkyZ*.45);
+  float dist=length(cameraPosition-vP); col=mix(col,uHaze,smoothstep(70.,230.,dist)*.55);
+  gl_FragColor=vec4(col,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`
+}));
+scene.add(land);
+
+// ---------- palm-ish trees on the islands ----------
+const treeGeo = (() => {
+  const t = new THREE.CylinderGeometry(.12, .2, 1.6, 5).translate(0, .8, 0), c = new THREE.ConeGeometry(1.1, 2.2, 6).translate(0, 2.4, 0);
+  const col = (g, h) => { const a = []; for (let i = 0; i < g.attributes.position.count; i++) a.push(...new THREE.Color(h).toArray()); g.setAttribute('color', new THREE.Float32BufferAttribute(a, 3)); return g };
+  const g = new THREE.BufferGeometry(), A = col(t, 0x6b4a2e), B = col(c, 0x2f6a2a);
+  const merge = k => [...A.attributes[k].array, ...B.attributes[k].array];
+  g.setAttribute('position', new THREE.Float32BufferAttribute(merge('position'), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(merge('normal'), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(merge('color'), 3));
+  const ia = A.index ? [...A.index.array] : [], ib = B.index ? [...B.index.array].map(i => i + A.attributes.position.count) : []; g.setIndex([...ia, ...ib]);
+  return g;
+})();
+const TN = /bake/.test(location.search) ? 16000 : QL > 1 ? 1400 : 3000, trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), TN);
+trees.instanceMatrix.setUsage(THREE.DynamicDrawUsage); trees.frustumCulled = false; scene.add(trees);
+const tz = new Float32Array(TN).fill(1e9); let tNext = 0, rowZ = 60;
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), hide = new THREE.Matrix4().makeScale(0, 0, 0);
+for (let i = 0; i < TN; i++) trees.setMatrixAt(i, hide);
+let tseed = 99; const tr = () => (tseed = (tseed * 16807) % 2147483647) / 2147483647;
+function growTrees(frontZ) {
+  while (rowZ > frontZ) {
+    for (let x = -55; x < 55; x += 2.4) {
+      const px = x + tr() * 2, pz = rowZ + tr() * 2, h = H(px, pz);
+      if (h > .03 && h < .32 && tr() < .75) {
+        const s = .7 + tr() * .7; _p.set(px, h * LANDY - .1, pz); _q.setFromAxisAngle(_s.set(0, 1, 0), tr() * 6.3); _s.setScalar(s);
+        trees.setMatrixAt(tNext, _m.compose(_p, _q, _s)); tz[tNext] = pz; tNext = (tNext + 1) % TN;
+      }
+    }
+    rowZ -= 2.4;
+  }
+  trees.instanceMatrix.needsUpdate = true;
+}
+
+// ---------- models ----------
+const gl = new GLTFLoader(), texL = new THREE.TextureLoader();
+const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer };
+const parse = (buf, base = '') => new Promise((res, rej) => gl.parse(buf, base, g => res(g.scene), rej));
+let LDN = 0, LDT = 21; const ldTick = what => { LDN++; const l = document.getElementById('load'); if (l) l.textContent = 'Loading ' + M.min(LDN, LDT) + ' of ' + LDT + (what ? ' · ' + what : '') };
+const getGlb = (url, what) => fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.arrayBuffer() }).then(x => parse(x)).then(g => (ldTick(what), g));
+const fitZ = (g, len) => { const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), k = len / M.max(s.z, s.x); g.position.set(-c.x * k, -b.min.y * k, -c.z * k); g.scale.setScalar(k); const w = new THREE.Group(); w.add(g); return w };
+
+let jet, jetShadow; const boats = []; window.__B = boats;
+// real boats from Sketchfab (CC BY, makers credited in CREDITS.md); yaw turns each bow to face +z
+const BOATS = [
+  { f: 'patrol', len: 7, v: 10, yaw: M.PI / 2, sink: .12, hp: 8, pts: 250, gun: 1 }, { f: 'missile', len: 8, v: 12, yaw: M.PI, sink: .1, hp: 10, pts: 300, gun: 2 },
+  { f: 'hurricane', len: 13, v: 6.5, yaw: M.PI, sink: .08, hp: 22, pts: 700, gun: 2 }, { f: 'destroyer', len: 26, v: 4, yaw: M.PI, sink: .06, hp: 60, pts: 2500, gun: 3 },
+  { f: 'cargo', len: 32, v: 2.6, yaw: -M.PI / 2, sink: .1, hp: 30, pts: 400, gun: 0 }, { f: 'fishing', len: 8, v: 3, yaw: 0, sink: .12, hp: 6, pts: 50, gun: 0 }];
+async function load() {
+  const [nTex, js, ...hulls] = await Promise.all([
+    texL.loadAsync('tex/waternormals.jpg'), getGlb('models/st/deathrow.glb', 'Scout'),
+    ...BOATS.map(b => getGlb('models/boats/' + b.f + '.glb', 'Ships'))]);
+  nTex.wrapS = nTex.wrapT = THREE.RepeatWrapping; nTex.anisotropy = 4; U.uN.value = nTex;
+  jet = new THREE.Group(); const inner = fitZ(js, 5.6); inner.position.y -= .4; inner.rotation.y = M.PI; jet.add(inner); scene.add(jet);
+  await loadEnemies();
+  // flat dark copy of the jet = its shadow on the water
+  jetShadow = inner.clone(true); const sm = new THREE.MeshBasicMaterial({ color: 0x001018, transparent: true, opacity: .32, depthWrite: false });
+  jetShadow.traverse(o => { if (o.isMesh) o.material = sm }); const sg = new THREE.Group(); sg.add(jetShadow); sg.scale.y = .02; scene.add(sg); jetShadow = sg;
+  BOATS.forEach((k, i) => {
+    const src = hulls[i]; src.rotation.y = k.yaw; const t = new THREE.Group(); t.add(src);
+    const g = fitZ(t, k.len); g.position.y = -k.len * k.sink; g.visible = false; scene.add(g);
+    boats.push({ f: k.f, g, len: k.len, v: k.v, alive: false, hp0: k.hp, pts: k.pts, gun: k.gun, sink: 0 });
+  });
+}
+
+// ---------- looks ----------
+const LOOKS = {
+  noon: { sun: [.62, .74, -.12], sunC: 0xfff1d8, deep: 0x0e5a84, mid: 0x168aa2, shal: 0x52dccd, skyH: 0xd6ecf6, skyZ: 0x5fa6d8, haze: 0x9fd0e6, exp: 1.05, hemi: 1.1 },
+  sunset: { sun: [-.72, .34, -.36], sunC: 0xffb070, deep: 0x24577e, mid: 0x347a94, shal: 0x6cc0b0, skyH: 0xffc89a, skyZ: 0x9aa0d0, haze: 0xc9a2a8, exp: 1.0, hemi: .75 }
+};
+let look = 'noon';
+function applyLook() {
+  const L = LOOKS[look]; U.uSun.value.set(...L.sun).normalize(); U.uSunC.value.setHex(L.sunC);
+  U.uDeep.value.setHex(L.deep); U.uMid.value.setHex(L.mid); U.uShal.value.setHex(L.shal);
+  U.uSkyH.value.setHex(L.skyH); U.uSkyZ.value.setHex(L.skyZ); U.uHaze.value.setHex(L.haze);
+  for (const k of ['uDeep', 'uMid', 'uShal', 'uSkyH', 'uSkyZ', 'uHaze', 'uSunC']) U[k].value.convertSRGBToLinear();
+  sunL.color.setHex(L.sunC); hemi.intensity = L.hemi; R.toneMappingExposure = L.exp; scene.background = new THREE.Color(L.haze);
+  $('bSun').textContent = look === 'noon' ? 'Sunset' : 'Noon';
+}
+$('bSun').onclick = e => { e.stopPropagation(); look = look === 'noon' ? 'sunset' : 'noon'; applyLook() };
+$('bSea').onclick = e => { e.stopPropagation(); const c = U.uChop.value < 1.2; U.uChop.value = c ? 2 : 1; $('bSea').textContent = c ? 'Calm Sea' : 'Choppy Sea' };
+applyLook();
+
+// ---------- post ----------
+const comp = new EffectComposer(R); comp.addPass(new RenderPass(scene, cam));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .45, .3, 1.); comp.addPass(bloom); comp.addPass(new OutputPass());
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+let paused = false;
+function fit() {
+  const land = innerWidth > innerHeight * .9;
+  document.body.classList.toggle('col', land && !TOUCH); document.body.classList.toggle('turn', land && TOUCH); paused = land && TOUCH;
+  const w = document.body.classList.contains('col') ? document.body.clientWidth : innerWidth, h = innerHeight;
+  R.setSize(w, h, false); comp.setSize(w, h); cam.aspect = w / h; cam.fov = 50; cam.updateProjectionMatrix(); bloom.resolution.set(w / 2, h / 2); if (typeof J !== 'undefined') zLimits();
+}
+function limAt(z) { cam.position.set(0, 62, J.z + 30); cam.lookAt(0, 0, J.z - 16); cam.updateMatrixWorld(); const v = new THREE.Vector3(1, ALT, z).project(cam), o = new THREE.Vector3(0, ALT, z).project(cam); return .86 / M.max(1e-4, v.x - o.x) - 3 }
+function zLimits() {
+  cam.position.set(0, 62, 30); cam.lookAt(0, 0, -16); cam.updateMatrixWorld(); const v = new THREE.Vector3(); let lo = 0, hi = 0;
+  for (let z = -80; z <= 40; z += .5) { v.set(0, ALT, z).project(cam); if (v.y < .72 && v.y > -.8) { if (!lo) lo = z; hi = z } }
+  J.zMin = lo + 3; J.zMax = hi - 3;
+}
+try { screen.orientation.lock('portrait').catch(() => { }) } catch (e) { }
+addEventListener('resize', fit);
+
+// ---------- input ----------
+const J = { lim: 12, oz: 0, toz: 0, zMin: -20, zMax: 10, x: 0, z: 0, vx: 0, roll: 0, tx: 0, touch: false, idle: 0 };
+let dragX = null;
+let dragY = null;
+addEventListener('pointerdown', e => { if (e.target.closest('.panel')) return; dragX = e.clientX; dragY = e.clientY; J.touch = true });
+addEventListener('pointermove', e => { if (dragX === null) return; const k = 2 * J.lim / R.domElement.clientWidth * 1.3; J.tx += (e.clientX - dragX) * k; J.toz += (e.clientY - dragY) * k * 1.25; dragX = e.clientX; dragY = e.clientY; J.idle = 0 });
+addEventListener('pointerup', () => { dragX = null; J.touch = false });
+const keys = {}; addEventListener('keydown', e => { keys[e.key] = 1; J.touch = true; J.idle = 0 }); addEventListener('keyup', e => { keys[e.key] = 0; J.touch = false });
+
+// ---------- loop ----------
+const SPEED = 16, ALT = 13; let last = performance.now(), t = 0, fr = 0, fAcc = 0;
+fit();
+function spawnBoat(b) {
+  for (let k = 0; k < 20; k++) {
+    const x = (M.random() - .5) * 2 * (J.lim + 2), z = J.z - 85 - M.random() * 30, ang = (M.random() - .5) * .9 + (M.random() < .6 ? M.PI : 0);   // mostly heading down the screen toward the player
+    const ok = [-.6, -.3, 0, .3, .6].every(f => H(x + M.sin(ang) * b.len * f, z + M.cos(ang) * b.len * f) < -.07);
+    if (ok && boats.filter(o => o.alive && M.hypot(o.g.position.x - x, o.g.position.z - z) < (o.len + b.len)).length === 0) { b.g.position.x = x; b.g.position.z = z; b.ang = ang; b.alive = true; b.g.visible = true; b.hp = b.hp0; b.cd = 1 + M.random() * 2; b.g.rotation.x = 0; return }
+  }
+}
+function frame(now) {
+  const dt = paused ? 0 : M.min((now - last) / 1000, .05); last = now; t += dt; U.uT.value = t; U.uTw.value += dt * (U.uChop.value > 1.2 ? 1.9 : 1);
+  fAcc += dt; fr++; if (fAcc > .5) { $('fps').textContent = M.round(fr / fAcc) + ' fps'; fr = 0; fAcc = 0 }
+  // jet
+  J.idle += dt; J.z -= SPEED * dt;
+  if (keys.ArrowLeft) J.tx -= 30 * dt; if (keys.ArrowRight) J.tx += 30 * dt; if (keys.ArrowUp) J.toz -= 30 * dt; if (keys.ArrowDown) J.toz += 30 * dt;
+  J.lim = limAt(J.z + J.oz);                                                          // half the screen width where the jet is, minus a wingspan
+  if (!GAME.on && !J.touch && J.idle > 1.5) { J.tx += (M.sin(t * .45) * J.lim * .7 - J.tx) * dt * .8; J.toz += ((J.zMin + J.zMax) / 2 + M.sin(t * .31) * (J.zMax - J.zMin) * .3 - J.toz) * dt * .6 }        // flies itself
+  J.toz = M.max(J.zMin, M.min(J.zMax, J.toz)); J.oz += (J.toz - J.oz) * M.min(1, dt * 6);
+  J.tx = M.max(-J.lim, M.min(J.lim, J.tx));
+  const px = J.x; J.x += (J.tx - J.x) * M.min(1, dt * 6); J.vx = (J.x - px) / dt;
+  J.roll += (-J.vx * .045 - J.roll) * M.min(1, dt * 5);
+  if (jet) {
+    jet.position.set(J.x, ALT + M.sin(t * 1.3) * .15, J.z + J.oz); jet.rotation.set(-.08, 0, M.max(-.9, M.min(.9, J.roll)));
+    const s = U.uSun.value, jz = J.z + J.oz, gy = M.max(0, H(J.x, jz) * LANDY);
+    jetShadow.position.set(J.x - s.x / s.y * (ALT - gy), gy + .06, jz - s.z / s.y * (ALT - gy)); jetShadow.rotation.copy(jet.rotation); jetShadow.rotation.x = 0;
+  }
+  // camera, ocean and land follow the jet
+  const cx = 0; cam.position.set(cx, 62, J.z + 30); cam.lookAt(cx, 0, J.z - 16); cam.updateMatrixWorld();
+  step(dt);
+  if (SHAKE > 0) { SHAKE = M.max(0, SHAKE - dt * 2.5); cam.position.x += (M.random() - .5) * SHAKE * 1.6; cam.position.z += (M.random() - .5) * SHAKE * 1.6 }
+  water.position.set(0, 0, M.round(J.z - 60)); land.position.set(0, 0, M.round(J.z - 70));
+  sunL.position.set(J.x + U.uSun.value.x * 50, U.uSun.value.y * 50, J.z + U.uSun.value.z * 50); sunL.target.position.set(J.x, 0, J.z);
+  growTrees(J.z - 150);
+  for (let i = 0; i < TN; i++) if (tz[i] < 1e8 && tz[i] > J.z + 60) { trees.setMatrixAt(i, hide); tz[i] = 1e9 }
+  // boats and their wakes
+  boats.forEach((b, i) => {
+    const sh = U.uShips.value[i];
+    if (!b.alive) { b.g.visible = false; sh.w = -1; if (b.sink > 0) { b.sink -= dt; } else if (M.random() < dt * (GAME.on ? .35 : .3)) spawnBoat(b); return }
+    b.g.position.x += M.sin(b.ang) * b.v * dt; b.g.position.z += M.cos(b.ang) * b.v * dt; b.g.rotation.y = b.ang;
+    b.g.rotation.z = M.sin(t * 1.7 + i) * .03; b.g.rotation.x = M.sin(t * 1.3 + i * 2) * .02;
+    sh.set(b.g.position.x, b.g.position.z, b.ang, b.len);
+    if (b.g.position.z > J.z + 70 || M.abs(b.g.position.x - J.x) > 120 || H(b.g.position.x + M.sin(b.ang) * b.len, b.g.position.z + M.cos(b.ang) * b.len) > -.05) b.alive = false;
+  });
+  if (QL < 2) comp.render(); else R.render(scene, cam);
+  if (GAME.on && dt > 0) { perf.t += dt; perf.n++; if (perf.t > 2) { const avg = perf.t / perf.n; perf.t = perf.n = 0;
+    if (avg > 1 / 42) { if (QL < 2) { QL = 2 } else if (DPR > .62) { DPR = M.max(.62, DPR - .12); R.setPixelRatio(DPR); fit() } }
+    else if (avg < 1 / 57 && DPR < M.min(devicePixelRatio, DPR0)) { DPR = M.min(M.min(devicePixelRatio, DPR0), DPR + .06); R.setPixelRatio(DPR); fit() } } }
+  requestAnimationFrame(frame);
+}
+
+// ======================= GAME =======================
+// enemies: real Sketchfab models (credited in CREDITS.md). yaw turns each nose to face +z (down the screen, toward the player)
+const KINDS = {
+  silverwing: { len: 4.6, yaw: 0, hp: 3, pts: 100 }, sonicwing: { len: 5.4, yaw: 0, hp: 4, pts: 150 },
+  northstar: { len: 5, yaw: -M.PI / 2, hp: 5, pts: 200 }, vtolglider: { len: 5.2, yaw: 0, hp: 6, pts: 200 },
+  helo: { len: 6.6, yaw: 0, hp: 14, pts: 450 }, gunship: { len: 11, yaw: M.PI, hp: 50, pts: 1500 },
+  escursion: { len: 22, yaw: 0, hp: 520, pts: 10000 },
+  mammoth: { len: 5.6, yaw: M.PI, hp: 10, pts: 300, ground: 1 }, stealthtank: { len: 4.6, yaw: M.PI, hp: 8, pts: 250, ground: 1 }
+};
+const PROTO = {};
+// realistic re-skin: keeps each model's own panel detail (brightness), drops the toy colours, adds worn metal grain
+let DETAIL = null, DETAIL_N = null;
+function reskin(tex, kind) {
+  const im = tex.image, w = M.min(512, im.width || 512), h = M.min(512, im.height || 512);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h), px = d.data, e = document.createElement('canvas'); e.width = w; e.height = h; const eg = e.getContext('2d'), ed = eg.createImageData(w, h), ep = ed.data;
+  let dt = null; if (DETAIL) { const dc = document.createElement('canvas'); dc.width = w; dc.height = h; const dg = dc.getContext('2d'); for (let y = 0; y < h; y += 128) for (let x = 0; x < w; x += 128) dg.drawImage(DETAIL, x, y, 128, 128); dt = dg.getImageData(0, 0, w, h).data }
+  const lo = kind === 'alien' ? [16, 18, 26] : [36, 38, 28], hi = kind === 'alien' ? [118, 128, 146] : [122, 118, 92], glow = kind === 'alien' ? [150, 90, 255] : [255, 150, 60];
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i] / 255, gg = px[i + 1] / 255, b = px[i + 2] / 255, mx = M.max(r, gg, b), mn = M.min(r, gg, b), L = .3 * r + .59 * gg + .11 * b, S = mx > 0 ? (mx - mn) / mx : 0;
+    const grain = dt ? .78 + .34 * (dt[i] / 255) : 1, k = M.pow(L, .85) * grain;
+    for (let j = 0; j < 3; j++) px[i + j] = M.min(255, lo[j] + (hi[j] - lo[j]) * k);
+    const hot = S > .5 && mx > .45;   // the bright toy-coloured trim becomes glowing accents
+    ep[i] = hot ? glow[0] * mx : 0; ep[i + 1] = hot ? glow[1] * mx : 0; ep[i + 2] = hot ? glow[2] * mx : 0; ep[i + 3] = 255;
+  }
+  g.putImageData(d, 0, 0); eg.putImageData(ed, 0, 0);
+  const t = new THREE.CanvasTexture(c), et = new THREE.CanvasTexture(e);
+  for (const x of [t, et]) { x.flipY = tex.flipY; x.colorSpace = THREE.SRGBColorSpace; x.wrapS = tex.wrapS; x.wrapT = tex.wrapT; x.channel = tex.channel }
+  return [t, et];
+}
+function retex(root, kind) {
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const one = m => {
+      const n = m.clone();
+      if (m.map && m.map.image) { const [t, et] = reskin(m.map, kind); n.map = t; n.emissiveMap = et; n.emissive = new THREE.Color(1, 1, 1); n.emissiveIntensity = kind === 'alien' ? 1.6 : .5 }
+      else if (n.color) { const L = n.color.r * .3 + n.color.g * .59 + n.color.b * .11; n.color.setRGB(...(kind === 'alien' ? [.07 + L * .4, .08 + L * .42, .11 + L * .48] : [.15 + L * .35, .15 + L * .33, .11 + L * .25])) }
+      n.metalness = kind === 'alien' ? .75 : .55; n.roughness = kind === 'alien' ? .32 : .62; n.envMapIntensity = 1.1;
+      if (!m.normalMap && DETAIL_N) { n.normalMap = DETAIL_N; n.normalScale = new THREE.Vector2(.5, .5) }
+      return n;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+  });
+}
+async function loadEnemies() {
+  const [dc, dn] = await Promise.all([texL.loadAsync('tex/pbr/Metal032_c.webp'), texL.loadAsync('tex/pbr/Metal032_n.webp')]);
+  DETAIL = dc.image; DETAIL_N = dn; dn.wrapS = dn.wrapT = THREE.RepeatWrapping; dn.repeat.set(4, 4);
+  retex(jet, 'alien');
+  await Promise.all(Object.entries(KINDS).map(async ([k, d]) => {
+    const src = await getGlb('models/st/' + k + '.glb', 'Earth Forces');
+    if (k === 'mammoth') retex(src, 'army');
+    else src.traverse(o => { if (!o.isMesh) return; const fix = m => { m = m.clone(); if (m.emissiveMap && !m.map) { m.map = m.emissiveMap; m.emissiveMap = null; m.emissive.setRGB(0, 0, 0); m.color.setRGB(.8, .82, .86); m.metalness = .6; m.roughness = .45 } if (m.emissive) m.emissiveIntensity = M.min(m.emissiveIntensity ?? 1, .35); if (m.clearcoat) m.clearcoat = M.min(m.clearcoat, .3); if (m.color) m.color.multiplyScalar(.82); m.envMapIntensity = .8; if (m.metalness < .3) m.roughness = M.max(m.roughness, .55); return m }; o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material) });   // no glare: Earth's craft read as painted metal, not lamps
+    src.rotation.y = d.yaw; const t = new THREE.Group(); t.add(src); const g = fitZ(t, d.len);
+    if (!d.ground) { const b = new THREE.Box3().setFromObject(g); g.position.y -= (b.min.y + b.max.y) / 2 }
+    const w = new THREE.Group(); w.add(g); PROTO[k] = w;
+  }));
+}
+
+// sprites: soft glows drawn once on canvases
+function glowTex(stops) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); stops.forEach(([o, col]) => gr.addColorStop(o, col)); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t }
+const T_GOLD = glowTex([[0, '#fff'], [.25, '#ffe08a'], [.55, '#ffc24a88'], [1, '#ffc24a00']]);
+const T_PINK = glowTex([[0, '#fff'], [.3, '#ff9ad0'], [.6, '#ff3da688'], [1, '#ff3da600']]);
+const T_CYAN = glowTex([[0, '#fff'], [.3, '#a8f6ff'], [.6, '#35e3ff88'], [1, '#35e3ff00']]);
+const T_FIRE = glowTex([[0, '#fff8e0'], [.2, '#ffd27a'], [.45, '#ff7a1acc'], [.75, '#a0200844'], [1, '#00000000']]);
+const T_SMOKE = glowTex([[0, '#3a3a3acc'], [.6, '#2a2a2a55'], [1, '#00000000']]);
+function pointsLayer(tex, n, size, blend = THREE.AdditiveBlending) {
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); geo.setDrawRange(0, 0);
+  const p = new THREE.Points(geo, new THREE.PointsMaterial({ map: tex, size, sizeAttenuation: true, transparent: true, depthWrite: false, blending: blend, toneMapped: false }));
+  p.frustumCulled = false; p.renderOrder = 5; scene.add(p); return p;
+}
+const L_SHOT = pointsLayer(T_GOLD, 400, 2.2), L_PINK = pointsLayer(T_PINK, 400, 2.4), L_CYAN = pointsLayer(T_CYAN, 400, 2.4);
+// explosions: pooled sprites (fire then smoke) plus one flash light
+const FX = []; const FLASH = new THREE.PointLight(0xffa040, 0, 60, 1.6); scene.add(FLASH);
+for (let i = 0; i < 90; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: T_FIRE, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); sp.visible = false; sp.renderOrder = 6; scene.add(sp); FX.push({ sp, t: 0, life: 0 }) }
+function boom(pos, size = 4, smoke = true) {
+  const n = M.min(10, 3 + size | 0);
+  for (let k = 0; k < n; k++) {
+    const f = FX.find(f => f.t >= f.life); if (!f) break;
+    f.t = 0; f.life = .35 + M.random() * .35 + size * .03; f.size = size * (.6 + M.random() * .7); f.smoke = smoke && k > n * .6;
+    f.sp.material.map = f.smoke ? T_SMOKE : T_FIRE; f.sp.material.blending = f.smoke ? THREE.NormalBlending : THREE.AdditiveBlending; f.sp.material.needsUpdate = true;
+    f.v = new THREE.Vector3((M.random() - .5) * size * 1.6, M.random() * size * .5, (M.random() - .5) * size * 1.6);
+    f.sp.position.copy(pos).addScaledVector(f.v, .12); f.sp.visible = true;
+  }
+  FLASH.position.copy(pos).add(new THREE.Vector3(0, 3, 0)); FLASH.intensity = M.min(400, 60 * size);
+  SHAKE = M.max(SHAKE, M.min(1, size * .08));
+}
+function fxStep(dt) {
+  for (const f of FX) {
+    if (f.t >= f.life) { f.sp.visible = false; continue }
+    f.t += dt; const k = f.t / f.life; f.sp.position.addScaledVector(f.v, dt); f.v.multiplyScalar(1 - dt * 2);
+    f.sp.position.z -= 0; const s = f.size * (f.smoke ? .6 + k * 1.4 : .5 + k * .9); f.sp.scale.set(s, s, 1);
+    f.sp.material.opacity = f.smoke ? (1 - k) * .7 : 1 - k * k;
+  }
+  FLASH.intensity *= M.max(0, 1 - dt * 9);
+}
+// sound: recorded effects, a few copies each so fast fire overlaps
+const SND = {}; let audioOn = false;
+['gun', 'laser', 'boom', 'bigboom', 'hit', 'pickup', 'alarm', 'shield', 'elaser', 'missile', 'mega'].forEach(n => { SND[n] = [0, 1, 2, 3].map(() => { const a = new Audio('sfx/' + n + '.mp3'); a.preload = 'auto'; return a }); SND[n].i = 0 });
+const VOL = { gun: .18, laser: .25, boom: .55, bigboom: .8, hit: .35, pickup: .6, alarm: .5, shield: .5, elaser: .22, missile: .35, mega: .8 };
+function sfx(n) { if (!audioOn) return; const p = SND[n]; if (!p) return; const a = p[p.i++ % p.length]; try { a.currentTime = 0; a.volume = VOL[n] || .5; a.play().catch(() => { }) } catch (e) { } }
+const MUSIC = new Audio('music/assault.mp3'); MUSIC.loop = true; MUSIC.volume = .45;
+
+// combat happens on the flight plane (y = ALT). Ground and sea targets are projected up the camera ray onto it,
+// so a shot that looks like it hits a tank on screen does hit it.
+const _d = new THREE.Vector3();
+function proxy(pos, out) { if (M.abs(pos.y - ALT) < .6) return out.set(pos.x, ALT, pos.z); _d.copy(pos).sub(cam.position); return out.copy(cam.position).addScaledVector(_d, (ALT - cam.position.y) / _d.y) }
+
+let SHAKE = 0; const perf = { t: 0, n: 0 };
+const GAME = { on: false, t: 0, score: 0, shield: 100, lv: 1, fireT: 0, mslT: 0, hitT: 0, dead: false, done: false, boss: null, ev: 0 };
+const EN = [], SH = [], EB = [], PK = [];   // enemies, player shots, enemy bullets, pickups
+function spawn(kind, o) {
+  const d = KINDS[kind], g = PROTO[kind].clone(true); scene.add(g);
+  const e = Object.assign({ kind, g, hp: d.hp, hp0: d.hp, r: d.len * .42, pts: d.pts, t: 0, cd: 1 + M.random(), ground: !!d.ground, rx: 0, rz: J.zMin - 18, vx: 0, vz: 10, p: new THREE.Vector3() }, o);
+  EN.push(e); return e;
+}
+// waves for one sector minute: [time, what]
+const topZ = () => J.zMin - 16;
+const WAVES = [
+  [2, () => msg('Sector One · The Coast', 2.4)],
+  [3, () => { for (let i = 0; i < 5; i++) spawn('silverwing', { path: 'dive', rx: (i - 2) * 4, rz: topZ() - M.abs(i - 2) * 4, vz: 14, fire: 2.2 }) }],
+  [8, () => { for (let i = 0; i < 4; i++) spawn('sonicwing', { path: 'arc', side: i % 2 ? 1 : -1, rz: topZ() + 6 + i * 3, t: -i * .5, fire: 1.8 }) }],
+  [13, () => tanks(3)],
+  [15, () => { for (let i = 0; i < 2; i++) spawn('helo', { path: 'hover', rx: (i ? 1 : -1) * J.lim * .55, holdZ: J.zMin + 8 + i * 4, vz: 9, fire: 1.1 }) }],
+  [21, () => { for (let i = 0; i < 6; i++) spawn('northstar', { path: 'dive', rx: (M.random() - .5) * J.lim * 1.6, rz: topZ() - i * 7, vz: 24, fire: 3, sway: 0 }) }],
+  [26, () => tanks(3)],
+  [28, () => { for (let i = 0; i < 3; i++) spawn('vtolglider', { path: 'hover', rx: (i - 1) * J.lim * .6, holdZ: J.zMin + 6, vz: 10, fire: 1.4, spread: 1 }) }],
+  [34, () => spawn('gunship', { path: 'hover', rx: 0, holdZ: J.zMin + 9, vz: 6, fire: .9, spread: 1, stay: 12 })],
+  [37, () => { for (let i = 0; i < 4; i++) spawn('silverwing', { path: 'arc', side: i % 2 ? 1 : -1, rz: topZ() + 4 + i * 2, t: -i * .4, fire: 2 }) }],
+  [44, () => { tanks(4); for (let i = 0; i < 4; i++) spawn('sonicwing', { path: 'dive', rx: (i - 1.5) * 5, rz: topZ() - i * 3, vz: 16, fire: 1.8 }) }],
+  [50, () => { for (let i = 0; i < 2; i++) spawn('helo', { path: 'hover', rx: (i ? 1 : -1) * J.lim * .5, holdZ: J.zMin + 10, vz: 9, fire: 1, spread: 1 }) }],
+  [58, () => { msg('Warning · Sky Fortress', 2.6); sfx('alarm') }],
+  [61, () => { GAME.boss = spawn('escursion', { path: 'boss', rx: 0, rz: topZ() - 14, vz: 5, holdZ: J.zMin + 11, fire: .5 }); $('boss').classList.remove('hide') }]
+];
+function tanks(n) {   // tanks on the islands ahead, if there is land
+  let k = 0;
+  for (let tries = 0; tries < 80 && k < n; tries++) {
+    const x = (M.random() - .5) * 2 * (J.lim + 3), z = J.z + J.zMin - 40 - M.random() * 50, h = H(x, z);
+    if (h > .05 && h < .3) { spawn(M.random() < .5 ? 'mammoth' : 'stealthtank', { path: 'ground', wx: x, wz: z, wy: h * LANDY, fire: 2.4 }); k++ }
+  }
+}
+function msg(text, dur) { const m = $('msg'); m.textContent = text; m.style.opacity = 1; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.opacity = 0, dur * 1000) }
+function fireAt(x, z, tx, tz, speed, type, spread = 0, n = 1) {
+  const a0 = M.atan2(tx - x, tz - z);
+  for (let i = 0; i < n; i++) { const a = a0 + (n > 1 ? (i - (n - 1) / 2) * spread : 0); EB.push({ rx: x, rz: z, vx: M.sin(a) * speed, vz: M.cos(a) * speed, type, t: 0 }) }
+}
+const _pp = new THREE.Vector3();
+function enemyStep(e, dt) {
+  e.t += dt;
+  if (e.path === 'ground') { e.g.position.set(e.wx, e.wy, e.wz); proxy(e.g.position, e.p); e.rx = e.p.x; e.rz = e.p.z - J.z; e.g.rotation.y = M.atan2(J.x - e.wx, J.z + J.oz - e.wz); if (e.wz > J.z + 60) e.gone = true }
+  else {
+    if (e.path === 'dive') { e.rz += e.vz * dt; e.rx += M.sin(e.t * 2 + e.rz * .1) * (e.sway ?? 3) * dt; e.vx = M.cos(e.t * 2) * (e.sway ?? 3) }
+    else if (e.path === 'arc') { if (e.t > 0) { const u = e.t * .55; e.rx = e.side * (J.lim + 6) * M.cos(u * 1.4); e.rz += 7 * dt; e.vx = -e.side * M.sin(u * 1.4) * 14 } }
+    else if (e.path === 'hover') { if (e.rz < e.holdZ && !(e.leave)) e.rz += e.vz * dt; else { e.hold = (e.hold || 0) + dt; e.rx += M.sin(e.hold * .9) * 4 * dt; e.vx = M.sin(e.hold * .9) * 4; if (e.hold > (e.stay || 7)) { e.leave = 1; e.rz += 10 * dt } } }
+    else if (e.path === 'boss') { if (e.rz < e.holdZ) e.rz += e.vz * dt; else { e.rx = M.sin(e.t * .35) * J.lim * .55; e.vx = M.cos(e.t * .35) * 6 } }
+    e.g.position.set(e.rx, ALT + (e.path === 'boss' ? 1.5 : 0), J.z + e.rz); e.p.copy(e.g.position);
+    e.g.rotation.set(0, e.path === 'arc' ? M.atan2(e.vx, 7) : 0, -(e.vx || 0) * .04);
+    if (e.rz > J.zMax + 25 || M.abs(e.rx) > J.lim + 30) e.gone = true;
+  }
+  // shooting, only once the enemy is on screen
+  const on = e.rz > J.zMin - 4 && e.rz < J.zMax - 2 && M.abs(e.rx) < J.lim + 4;
+  if (e.fire && on && !GAME.dead) {
+    e.cd -= dt;
+    if (e.cd <= 0) {
+      e.cd = e.fire * (.8 + M.random() * .4); const jx = J.x, jz = J.oz;
+      if (e.path === 'boss') {
+        const ph = e.hp / e.hp0; e.pat = ((e.pat || 0) + 1) % 3;
+        if (e.pat === 0) for (let i = 0; i < (ph < .5 ? 16 : 12); i++) { const a = i / (ph < .5 ? 16 : 12) * M.PI * 2 + e.t; EB.push({ rx: e.rx, rz: e.rz + 4, vx: M.sin(a) * 11, vz: M.cos(a) * 11, type: 'pink', t: 0 }) }
+        else if (e.pat === 1) fireAt(e.rx, e.rz + 6, jx, jz, 20, 'cyan', .18, ph < .5 ? 5 : 3);
+        else { for (const s of [-1, 1]) fireAt(e.rx + s * 8, e.rz + 2, jx, jz, 17, 'pink', .12, 3) }
+        sfx('elaser');
+      } else if (e.ground) { fireAt(e.rx, e.rz, jx, jz, 15, 'cyan'); sfx('elaser') }
+      else fireAt(e.rx, e.rz + 1, jx, jz, e.kind === 'northstar' ? 22 : 17, e.spread ? 'cyan' : 'pink', .22, e.spread ? 3 : 1);
+    }
+  }
+}
+function kill(e) {
+  e.dead = true; GAME.score += e.pts;
+  const big = e.kind === 'escursion' ? 14 : e.kind === 'gunship' ? 8 : e.ground ? 4 : 3.5;
+  boom(e.g.position, big); sfx(big > 6 ? 'bigboom' : 'boom');
+  if (e.kind === 'escursion') { for (let i = 0; i < 6; i++) setTimeout(() => boom(e.g.position.clone().add(new THREE.Vector3((M.random() - .5) * 18, 0, (M.random() - .5) * 10)), 9), i * 160); GAME.boss = null; $('boss').classList.add('hide'); setTimeout(() => finish(true), 2200) }
+  if (M.random() < (e.pts >= 400 ? .7 : .14)) PK.push({ rx: e.rx, rz: e.rz, type: GAME.lv < 3 && M.random() < .55 ? 'P' : 'S', t: 0, s: makePick() });
+  scene.remove(e.g);
+}
+const T_PICK = { P: glowTex([[0, '#fff'], [.4, '#ffd060'], [1, '#ffb00000']]), S: glowTex([[0, '#fff'], [.4, '#7dffb0'], [1, '#20d07000']]) };
+function makePick() { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: T_PICK.P, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending })); s.scale.set(2.6, 2.6, 1); scene.add(s); return s }
+function hitPlayer(dmg) {
+  if (GAME.dead || GAME.done) return; GAME.shield -= dmg; GAME.hitT = 0; sfx('hit'); SHAKE = M.max(SHAKE, .35);
+  if (GAME.shield <= 0) { GAME.shield = 0; GAME.dead = true; boom(jet.position, 9); sfx('bigboom'); jet.visible = false; jetShadow.visible = false; setTimeout(() => finish(false), 1600) }
+}
+function finish(won) {
+  if (GAME.done) return; GAME.done = true; GAME.on = false;
+  $('eT').textContent = won ? 'Sector Clear' : 'Scout Down';
+  $('eS').innerHTML = `Score <b>${GAME.score.toLocaleString()}</b>` + (won ? '<br>The coast is open. More sectors are on the way.' : '<br>Earth held the line this time.');
+  $('end').classList.remove('hide'); $('hud').classList.add('hide'); $('boss').classList.add('hide');
+}
+function setBuf(layer, list, pick) {
+  const a = layer.geometry.attributes.position.array; let n = 0;
+  for (const b of list) { if (pick && !pick(b)) continue; if (n >= a.length / 3) break; a[n * 3] = b.rx; a[n * 3 + 1] = ALT + .3; a[n * 3 + 2] = J.z + b.rz; n++ }
+  layer.geometry.setDrawRange(0, n); layer.geometry.attributes.position.needsUpdate = true;
+}
+function step(dt) {
+  fxStep(dt);
+  if (GAME.on) {
+    GAME.t += dt;
+    while (GAME.ev < WAVES.length && GAME.t >= WAVES[GAME.ev][0]) WAVES[GAME.ev++][1]();
+    // player guns: twin plasma, side streams at level 2, homing seekers at level 3
+    if (!GAME.dead) {
+      GAME.fireT -= dt;
+      if (GAME.fireT <= 0) {
+        GAME.fireT = .11; const x = J.x, z = J.oz - 2;
+        SH.push({ rx: x - .8, rz: z, vx: 0, vz: -75, d: 1 }, { rx: x + .8, rz: z, vx: 0, vz: -75, d: 1 });
+        if (GAME.lv >= 2) SH.push({ rx: x - 1.4, rz: z + 1, vx: -9, vz: -70, d: 1 }, { rx: x + 1.4, rz: z + 1, vx: 9, vz: -70, d: 1 });
+        sfx('gun');
+      }
+      if (GAME.lv >= 3) { GAME.mslT -= dt; if (GAME.mslT <= 0) { GAME.mslT = .45; for (const s of [-1, 1]) SH.push({ rx: J.x + s * 2, rz: J.oz, vx: s * 12, vz: -30, d: 2, home: 1 }); sfx('missile') } }
+      GAME.hitT += dt; if (GAME.hitT > 2.5 && GAME.shield < 100) GAME.shield = M.min(100, GAME.shield + 6 * dt);
+    }
+  }
+  for (const e of EN) if (!e.dead) enemyStep(e, dt);
+  // player shots
+  for (const b of SH) {
+    if (b.home) { let best = null, bd = 1e9; for (const e of EN) { if (e.dead) continue; const d = (e.rx - b.rx) ** 2 + (e.rz - b.rz) ** 2; if (d < bd && e.rz < b.rz) { bd = d; best = e } } if (best) { const a = M.atan2(best.rx - b.rx, best.rz - b.rz); b.vx += (M.sin(a) * 55 - b.vx) * dt * 4; b.vz += (M.cos(a) * 55 - b.vz) * dt * 4 } }
+    b.rx += b.vx * dt; b.rz += b.vz * dt;
+    for (const e of EN) {
+      if (e.dead) continue; const r = e.r + .6;
+      if ((e.rx - b.rx) ** 2 + (e.rz - b.rz) ** 2 < r * r) { e.hp -= b.d; b.gone = true; if (e.hp <= 0) kill(e); else if (M.random() < .3) sfx('hit'); break }
+    }
+    if (!b.gone) for (const bt of boats) {   // the sea: gunboats, warships and the odd unlucky freighter
+      if (!bt.alive) continue; proxy(bt.g.position, _pp); const r = bt.len * .35;
+      if ((_pp.x - b.rx) ** 2 + (_pp.z - J.z - b.rz) ** 2 < r * r) { bt.hp -= b.d; b.gone = true; if (bt.hp <= 0) { bt.alive = false; bt.sink = 4; GAME.score += bt.pts; boom(bt.g.position, bt.len > 20 ? 10 : 5); sfx(bt.len > 20 ? 'bigboom' : 'boom') } break }
+    }
+    if (b.rz < J.zMin - 30 || M.abs(b.rx) > J.lim + 20) b.gone = true;
+  }
+  // gunboats shoot back
+  if (GAME.on && !GAME.dead) for (const bt of boats) {
+    if (!bt.alive || !bt.gun) continue; proxy(bt.g.position, _pp); const rz = _pp.z - J.z;
+    if (rz < J.zMin || rz > J.zMax) continue; bt.cd -= dt;
+    if (bt.cd <= 0) { bt.cd = 2.6 - bt.gun * .4 + M.random(); fireAt(_pp.x, rz, J.x, J.oz, 14, 'cyan', .2, bt.gun); sfx('elaser') }
+  }
+  // enemy bullets and collisions with the scout
+  for (const b of EB) {
+    b.rx += b.vx * dt; b.rz += b.vz * dt; b.t += dt;
+    if (!GAME.dead && (b.rx - J.x) ** 2 + (b.rz - J.oz) ** 2 < 1.4 * 1.4) { b.gone = true; hitPlayer(9) }
+    if (b.rz > J.zMax + 20 || b.rz < J.zMin - 40 || M.abs(b.rx) > J.lim + 25 || b.t > 8) b.gone = true;
+  }
+  if (!GAME.dead && GAME.on) for (const e of EN) if (!e.dead && !e.ground && (e.rx - J.x) ** 2 + (e.rz - J.oz) ** 2 < (e.r + 1.2) ** 2) { hitPlayer(e.path === 'boss' ? 40 : 25); if (e.path !== 'boss') { e.hp = 0; kill(e) } }
+  // pickups drift down; fly through them
+  for (const k of PK) {
+    k.t += dt; k.rz += 5 * dt; k.s.material.map = T_PICK[k.type]; k.s.position.set(k.rx, ALT + .5, J.z + k.rz); const pul = 2.4 + M.sin(k.t * 6) * .3; k.s.scale.set(pul, pul, 1);
+    if (!GAME.dead && (k.rx - J.x) ** 2 + (k.rz - J.oz) ** 2 < 2.2 * 2.2) { k.gone = true; sfx('pickup'); if (k.type === 'P') { GAME.lv = M.min(3, GAME.lv + 1); msg(['', 'Plasma I', 'Plasma II · Side Streams', 'Plasma III · Seekers'][GAME.lv], 1.4) } else { GAME.shield = M.min(100, GAME.shield + 35); msg('Shield Restored', 1.2) } }
+    if (k.rz > J.zMax + 10) k.gone = true; if (k.gone) scene.remove(k.s);
+  }
+  for (const L of [EN, SH, EB, PK]) { for (let i = L.length - 1; i >= 0; i--) if (L[i].gone || L[i].dead) { if (L === EN && L[i].gone && !L[i].dead) scene.remove(L[i].g); L.splice(i, 1) } }
+  setBuf(L_SHOT, SH); setBuf(L_PINK, EB, b => b.type === 'pink'); setBuf(L_CYAN, EB, b => b.type === 'cyan');
+  // HUD
+  if (GAME.on || GAME.dead) {
+    $('score').textContent = GAME.score.toLocaleString(); $('shield').firstChild.style.width = GAME.shield + '%';
+    $('wlv').textContent = ['', 'Plasma I', 'Plasma II', 'Plasma III'][GAME.lv];
+    if (GAME.boss) $('boss').querySelector('u').style.width = M.max(0, GAME.boss.hp / GAME.boss.hp0 * 100) + '%';
+  }
+}
+function startGame() {
+  if (!jet || !jetShadow) return;
+  audioOn = true; MUSIC.currentTime = 0; MUSIC.play().catch(() => { });
+  for (const e of EN) scene.remove(e.g); for (const k of PK) scene.remove(k.s); EN.length = SH.length = EB.length = PK.length = 0;
+  Object.assign(GAME, { on: true, t: 0, score: 0, shield: 100, lv: 1, fireT: 0, mslT: 0, hitT: 0, dead: false, done: false, boss: null, ev: 0 });
+  jet.visible = jetShadow.visible = true; J.tx = 0; J.toz = (J.zMin + J.zMax) / 2 + 4;
+  $('title').classList.add('hide'); $('end').classList.add('hide'); $('hud').classList.remove('hide');
+}
+$('bGo').onclick = e => { e.stopPropagation(); startGame() };
+$('bAgain').onclick = e => { e.stopPropagation(); startGame() };
+window.__ST = { GAME, EN, startGame, spawn, J }; window.__dbg = () => ({ QL, DPR, calls: R.info.render.calls, cam: cam.position.toArray().map(v => v.toFixed(1)), aspect: cam.aspect.toFixed(2) });
+
+
+// ---------- bake: top-down sprites and map strips for the 2D game (run from a test page, not by players) ----------
+window.__bake = {
+  sprite(kind, px) {
+    const src = kind === 'player' ? jet : kind.startsWith('boat:') ? boats.find(b => b.f === kind.slice(5)).g : PROTO[kind];
+    const o = src.clone(true); o.visible = true; o.traverse(n => n.visible = true); o.position.set(0, 0, 0);
+    o.rotation.set(0, kind === 'player' ? 0 : M.PI, 0);   // every sprite faces up the screen; the game turns them
+    const keep = []; scene.children.forEach(c => { if (c.visible && c !== sunL && c !== hemi && c !== sunL.target) { keep.push(c); c.visible = false } });
+    scene.add(o); const bg = scene.background; scene.background = null;
+    const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), half = M.max(sz.x, sz.z) * .56;
+    const oc = new THREE.OrthographicCamera(-half, half, half, -half, .1, 400); oc.up.set(0, 0, -1); oc.position.set(c.x, 150, c.z); oc.lookAt(c.x, 0, c.z);
+    sunL.position.set(-40, 90, -30); sunL.target.position.set(0, 0, 0); sunL.target.updateMatrixWorld();
+    const pr = R.getPixelRatio(); R.setPixelRatio(1); R.setSize(px, px, false); R.setClearColor(0, 0); R.clear(); R.render(scene, oc);
+    const url = R.domElement.toDataURL('image/png');
+    scene.remove(o); keep.forEach(c => c.visible = true); scene.background = bg; R.setPixelRatio(pr); fit();
+    return { url, size: half * 2 };
+  },
+  map(z0, wpx, hpx, width) {   // a strip of ocean and islands from z0 going forward (-z), straight down
+    const hgt = width * hpx / wpx, zc = z0 - hgt / 2;
+    const hide = [jet, jetShadow, ...boats.map(b => b.g), L_SHOT, L_PINK, L_CYAN, ...FX.map(f => f.sp)]; hide.forEach(h => h && (h.visible = false));
+    J.z = zc; growTrees(z0 - hgt - 20); for (let i = 0; i < TN; i++) if (tz[i] < 1e8 && tz[i] > z0 + 30) { trees.setMatrixAt(i, hide0); tz[i] = 1e9 } trees.instanceMatrix.needsUpdate = true;
+    water.position.set(0, 0, zc); land.position.set(0, 0, zc); U.uShips.value.forEach(v => v.w = -1);
+    const oc = new THREE.OrthographicCamera(-width / 2, width / 2, hgt / 2, -hgt / 2, 1, 400); oc.up.set(0, 0, -1); oc.position.set(0, 60, zc); oc.lookAt(0, 0, zc);
+    sunL.position.set(-40, 90, zc - 30); sunL.target.position.set(0, 0, zc); sunL.target.updateMatrixWorld();
+    const pr = R.getPixelRatio(); R.setPixelRatio(1); R.setSize(wpx, hpx, false); R.render(scene, oc);
+    const url = R.domElement.toDataURL('image/jpeg', .86); R.setPixelRatio(pr); fit(); return url;
+  }
+};
+const hide0 = new THREE.Matrix4().makeScale(0, 0, 0); window.__T = () => ({ rowZ, tNext, vis: [...tz].filter(v => v < 1e8).length, Jz: J.z });
+
+load().then(() => { growTrees(J.z - 150); boats.forEach(b => M.random() < .4 && spawnBoat(b)); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700); $('title').classList.remove('hide'); last = performance.now(); requestAnimationFrame(frame) }).catch(fail);
+</script>
+</body>
+</html>
