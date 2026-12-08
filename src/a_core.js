@@ -1,0 +1,226 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// ================= utils =================
+const M = Math, PI = M.PI, TAU = PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a = 1, b) => b === undefined ? M.random() * a : a + M.random() * (b - a);
+const rint = (a, b) => M.floor(rnd(a, b + 1));
+const pick = a => a[M.floor(M.random() * a.length)];
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const $ = id => document.getElementById(id);
+const fmt = n => M.round(n).toLocaleString('en-US');
+const IS_TOUCH = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+const ease = t => 1 - (1 - t) * (1 - t);
+// seeded random for repeatable missions
+function RNG(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000 } }
+// smooth value noise (terrain)
+function hash2(x, y) { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295 }
+function vnoise(x, y) {
+  const xi = M.floor(x), yi = M.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+  return lerp(lerp(a, b, u), lerp(c, d, u), v);
+}
+function fbm(x, y, o = 4) { let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++) { s += vnoise(x * f, y * f) * a; f *= 2.03; a *= .5 } return s / (1 - M.pow(.5, o)) }
+
+// ================= renderer, scene, camera =================
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 1, 600);
+camera.rotation.order = 'YXZ';
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+// style guide: low late-afternoon sun from the upper left, warm key, cool sky fill, real shadows
+const hemi = new THREE.HemisphereLight(0x8fb2d9, 0x3a3428, .55); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe2b0, 3.2); sun.position.set(-34, 60, -40); scene.add(sun); scene.add(sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04; sun.shadow.radius = 3;
+const ENVS = {};
+async function loadEnv(n) { const t = await new EXRLoader().loadAsync('env/' + n + '.exr'); t.mapping = THREE.EquirectangularReflectionMapping; ENVS[n] = pmrem.fromEquirectangular(t).texture; t.dispose() }
+function fitShadow() { // shadow box covers the visible field plus room for things just off screen
+  const c = sun.shadow.camera, hw = FIELD.vw / 2 + 14, hh = FIELD.vh / 2 + 14;
+  const D = new THREE.Vector3().copy(sun.position).normalize();
+  sun.target.position.set(0, 0, 0); sun.position.copy(D.multiplyScalar(120));
+  // the light looks down a slant, so widen the box along the slant
+  c.left = -hw - 12; c.right = hw + 12; c.top = hh + 12; c.bottom = -hh - 12; c.near = 20; c.far = 260; c.updateProjectionMatrix();
+}
+// post: bloom on hot things only, then ACES, then the grade and vignette from the style guide
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .7, .5, 1.35); composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const GRADE = { tDiffuse: { value: null }, uCon: { value: 1.12 }, uSat: { value: .94 }, uVig: { value: .3 }, uWarm: { value: new THREE.Color(1.04, 1.0, .93) }, uCool: { value: new THREE.Color(.9, .97, 1.06) }, uT: { value: 0 }, uAsp: { value: 1 } };
+const gradePass = new ShaderPass({ uniforms: GRADE,
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uCon, uSat, uVig, uT, uAsp; uniform vec3 uWarm, uCool; varying vec2 vUv;
+  float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+  void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
+    float l = dot(c, vec3(.2126,.7152,.0722));
+    c = mix(vec3(l), c, uSat);                         // saturation
+    c = (c - .5) * uCon + .5;                          // contrast
+    c *= mix(uCool, uWarm, smoothstep(.15, .75, l));   // split tone: cool shadows, warm highlights
+    vec2 q = (vUv - .5) * vec2(uAsp, 1.); float v = smoothstep(.95, .25, length(q) * .9); c *= mix(1. - uVig, 1., v);
+    c += (h(vUv * 911. + uT) - .5) * .018;             // light film grain
+    gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` });
+composer.addPass(gradePass);
+let POST = true;
+function renderMain() { if (POST) { GRADE.uT.value = (GRADE.uT.value + .37) % 100; composer.render() } else renderer.render(scene, camera) }
+const SUN_OFF = { x: .9, z: .55 }; // where air units' shadows fall on the ground (from sun direction)
+
+// play field: fixed width; height comes from the screen shape
+const PW = 32, AIR = 8;
+const FIELD = { w: PW, h: 60, hx: PW / 2, hz: 30, d: 80, k: 1, vw: 60, vh: 60, land: false };
+let PR = M.min(window.devicePixelRatio || 1, 2), PR_CAP = PR;
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight, a = w / h;
+  renderer.setPixelRatio(PR); renderer.setSize(w, h, false);
+  composer.setPixelRatio(PR); composer.setSize(w, h); bloom.resolution.set(w * PR / 2, h * PR / 2); GRADE.uAsp.value = a;
+  camera.aspect = a;
+  const t = M.tan(camera.fov * PI / 360);
+  const dW = (PW / 2 + 1) / (t * a);       // whole width fits
+  const dH = 25 / t;                        // at least 50 units tall
+  const d = M.max(dW, dH);
+  FIELD.d = d; FIELD.vh = 2 * d * t; FIELD.vw = FIELD.vh * a;
+  FIELD.h = M.min(FIELD.vh, 96); FIELD.hz = FIELD.h / 2; FIELD.land = a > .9;
+  FIELD.k = d / (d + AIR); // ground point x maps to air-plane x*k (as seen by the camera)
+  camera.position.set(0, AIR + d, 0); camera.rotation.set(-PI / 2, 0, 0);
+  camera.far = d + 200; camera.updateProjectionMatrix(); fitShadow();
+  if (window.onField) window.onField();
+}
+window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+
+// ================= loaders =================
+const gltfL = new GLTFLoader(), texL = new THREE.TextureLoader();
+const MODELS = {}, TEX = {};
+async function loadShip(k) { const j = await (await fetch('models/' + k + '.json')).json(); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
+async function loadGlb(path) { const g = await gltfL.loadAsync(path); return g.scene }
+async function loadGround(n) { const t = await texL.loadAsync('tex/ground/' + n + (n === 'road' ? '.png' : '.webp')); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; TEX['g_' + n] = t; return t }
+async function loadJsonGlb(path) { const j = await (await fetch(path)).json(); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
+async function loadPbr(n) { // ambientCG colour + normal pair from tex/pbr; avg = mean colour, so detail can be applied around 1.0
+  const [c, nm] = await Promise.all([texL.loadAsync('tex/pbr/' + n + '_c.webp'), texL.loadAsync('tex/pbr/' + n + '_n.webp')]);
+  c.colorSpace = THREE.SRGBColorSpace; for (const t of [c, nm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8 }
+  const cv = document.createElement('canvas'); cv.width = cv.height = 8; const x = cv.getContext('2d'); x.drawImage(c.image, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data;
+  let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2] } const k = 64 * 255, lin = v => M.pow(v / k, 2.2);
+  TEX['p_' + n] = c; TEX['pn_' + n] = nm; TEX['pa_' + n] = new THREE.Color(lin(r), lin(g), lin(b)); return c;
+}
+async function loadTex(n) { const t = await texL.loadAsync('tex/' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; TEX[n] = t; return t }
+
+// ================= save =================
+const SAVE_KEY = 'stormtalon.v1';
+const DEF_SAVE = () => ({
+  name: '', cr: 1200, xp: 0, lv: 1, pts: 0, perks: {}, jet: 'talon',
+  jets: { talon: { a: 0, s: 0, e: 0, r: 0 } },
+  arms: { vulcan: 1 }, eq: { p: 'vulcan', s: null, u: null }, bombs: 3,
+  prog: { 0: 0 }, stars: {}, best: {}, gauntlet: 0, tut: 0,
+  set: { mus: .6, sfx: .85, shake: 1, hap: 1, diff: 1, sens: 1, q: 'auto' }
+});
+let S;
+function loadSave() {
+  try { S = Object.assign(DEF_SAVE(), JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); S.set = Object.assign(DEF_SAVE().set, S.set || {}) } catch (e) { S = DEF_SAVE() }
+}
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)) } catch (e) { } }
+loadSave();
+
+// ================= audio =================
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+const sfxBus = AC.createGain(); sfxBus.connect(AC.destination);
+const SFX = {};
+let audioOn = false;
+function unlockAudio() {
+  if (audioOn && AC.state === 'running') return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) { }
+  AC.resume(); const b = AC.createBuffer(1, 1, 22050), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(0);
+  audioOn = true; if (MUS.want) MUS.play(MUS.want, true);
+}
+window.addEventListener('touchend', unlockAudio, { passive: true }); window.addEventListener('click', unlockAudio); window.addEventListener('keydown', unlockAudio);
+async function loadSfx(n) { try { const ab = await (await fetch('sfx/' + n + '.mp3')).arrayBuffer(); SFX[n] = await AC.decodeAudioData(ab) } catch (e) { } }
+const sfxLast = {};
+function sfx(n, vol = 1, rate = 1, gap = 0.035) {
+  const b = SFX[n]; if (!b || !audioOn || S.set.sfx <= 0) return;
+  const t = AC.currentTime; if (sfxLast[n] && t - sfxLast[n] < gap) return; sfxLast[n] = t;
+  const s = AC.createBufferSource(); s.buffer = b; s.playbackRate.value = rate * (1 + rnd(-.04, .04));
+  const g = AC.createGain(); g.gain.value = vol * S.set.sfx; s.connect(g); g.connect(sfxBus); s.start();
+}
+// music: one <audio> at a time with a crossfade
+const MUS = {
+  el: null, cur: '', want: '', fadeT: null,
+  play(n, force) {
+    this.want = n; if (!audioOn && !force) return; if (this.cur === n && this.el && !this.el.paused) return;
+    const old = this.el, el = new Audio('music/' + n + '.mp3'); el.loop = true; el.volume = 0; el.preload = 'auto';
+    el.play().catch(() => { }); this.el = el; this.cur = n;
+    const tgt = () => .55 * S.set.mus; let k = 0; clearInterval(this.fadeT);
+    this.fadeT = setInterval(() => { k = M.min(1, k + .06); el.volume = tgt() * k; if (old) { old.volume = M.max(0, old.volume - .05); } if (k >= 1) { clearInterval(this.fadeT); if (old) { old.pause(); old.src = '' } } }, 50);
+  },
+  vol() { if (this.el) this.el.volume = .55 * S.set.mus },
+  duck(on) { if (this.el) this.el.volume = .55 * S.set.mus * (on ? .35 : 1) }
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (MUS.el) MUS.el.pause(); AC.suspend() } else { if (MUS.el && audioOn) MUS.el.play().catch(() => { }); if (audioOn) AC.resume() } });
+
+// haptics (App Store build bridges this; browsers that support vibrate get a tick)
+let hapT = 0;
+function buzz(n = 1) {
+  if (!S.set.hap) return; const t = performance.now(); if (t - hapT < (n > 1 ? 90 : 45)) return; hapT = t;
+  try { if (window.APP_NATIVE) { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) { H.impact({ style: n > 2 ? 'HEAVY' : n > 1 ? 'MEDIUM' : 'LIGHT' }); return } } if (navigator.vibrate && IS_TOUCH) navigator.vibrate(n > 2 ? [30, 40, 30] : n > 1 ? 22 : 9) } catch (e) { }
+}
+
+// ================= input =================
+// touch: the jet follows your finger's movement (relative), so your finger never covers it
+const IN = { dx: 0, dz: 0, kx: 0, kz: 0, drag: false, roll: false, bomb: false, od: false, pause: false, gp: false };
+const KEY = {};
+let dragId = null, lastX = 0, lastY = 0, lastTap = 0;
+function pxToWorld() { return FIELD.vh / window.innerHeight } // world units per screen pixel at the air plane
+canvas.addEventListener('pointerdown', e => {
+  if (dragId !== null) return; dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY; IN.drag = true;
+  const now = performance.now(); if (e.pointerType !== 'mouse' && now - lastTap < 280) IN.roll = true; lastTap = now;
+  try { canvas.setPointerCapture(e.pointerId) } catch (_) { }
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId !== dragId) return;
+  const k = pxToWorld() * (S.set.sens || 1) * 1.15;
+  IN.dx += (e.clientX - lastX) * k; IN.dz += (e.clientY - lastY) * k; lastX = e.clientX; lastY = e.clientY;
+});
+const endDrag = e => { if (e.pointerId === dragId) { dragId = null; IN.drag = false } };
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+window.addEventListener('keydown', e => {
+  KEY[e.code] = true;
+  if (e.code === 'Space' || e.code === 'ShiftLeft') IN.roll = true;
+  if (e.code === 'KeyB' || e.code === 'KeyX') IN.bomb = true;
+  if (e.code === 'KeyF' || e.code === 'KeyE') IN.od = true;
+  if (e.code === 'Escape' || e.code === 'KeyP') IN.pause = true;
+});
+window.addEventListener('keyup', e => { KEY[e.code] = false });
+const gpPrev = {};
+function pollInput() {
+  IN.kx = (KEY.ArrowRight || KEY.KeyD ? 1 : 0) - (KEY.ArrowLeft || KEY.KeyA ? 1 : 0);
+  IN.kz = (KEY.ArrowDown || KEY.KeyS ? 1 : 0) - (KEY.ArrowUp || KEY.KeyW ? 1 : 0);
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const p of pads) {
+    if (!p) continue; IN.gp = true;
+    const ax = p.axes[0] || 0, az = p.axes[1] || 0;
+    if (M.abs(ax) > .18) IN.kx = ax; if (M.abs(az) > .18) IN.kz = az;
+    if (p.buttons[14] && p.buttons[14].pressed) IN.kx = -1; if (p.buttons[15] && p.buttons[15].pressed) IN.kx = 1;
+    if (p.buttons[12] && p.buttons[12].pressed) IN.kz = -1; if (p.buttons[13] && p.buttons[13].pressed) IN.kz = 1;
+    const b = i => p.buttons[i] && p.buttons[i].pressed, edge = i => { const v = b(i), was = gpPrev[i]; gpPrev[i] = v; return v && !was };
+    if (edge(0) || edge(5)) IN.roll = true; if (edge(1) || edge(4)) IN.bomb = true; if (edge(3) || edge(7)) IN.od = true; if (edge(9)) IN.pause = true;
+    break;
+  }
+}
+
+// ================= small UI helpers =================
+let toastT = null;
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1800) }

@@ -1,0 +1,277 @@
+// ================= unify shader =================
+// Style guide: every model surface carries a real ambientCG photo texture and normal map, projected from three sides
+// in the model's own space (so it rides along with the model), and cartoon colours are pulled toward the palette.
+const SKIN = {};
+const SKINDEF = {
+  veh: { top: 'MetalPlates006', side: 'MetalPlates006', sc: .55, amt: .85, ns: .55, sat: .6, rough: .62, metal: .35, tint: [1, 1, .96] },
+  bld: { top: 'CorrugatedSteel005', side: 'Concrete034', sc: .32, amt: .9, ns: .7, sat: .45, rough: .82, metal: .1, tint: [1.02, 1, .95] },
+  roof: { top: 'RoofingTiles014A', side: 'Concrete034', sc: .5, amt: .95, ns: .8, sat: .5, rough: .85, metal: 0, tint: [1, .98, .95] },
+  pad: { top: 'Concrete034', side: 'Concrete034', sc: .3, amt: .9, ns: .6, sat: .35, rough: .9, metal: 0, tint: [.92, .92, .9] },
+  ship: { top: 'MetalPlates006', side: 'Rust009', sc: .35, amt: .8, ns: .5, sat: .12, rough: .6, metal: .3, tint: [.9, .95, 1] },
+  tree: { top: 'Grass005', side: 'Grass004', sc: .9, amt: 1, ns: 1, sat: .9, rough: .9, metal: 0, tint: [.85, .95, .8] },
+  rock: { top: 'Gravel043', side: 'Ground031', sc: .7, amt: 1, ns: 1, sat: .7, rough: .95, metal: 0, tint: [1, 1, 1] },
+};
+function skinUniforms(kind) {
+  if (SKIN['u' + kind]) return SKIN['u' + kind]; const d = SKINDEF[kind];
+  const avg = n => { const a = TEX['pa_' + n]; return new THREE.Vector3(a.r, a.g, a.b) };
+  return SKIN['u' + kind] = { uTop: { value: TEX['p_' + d.top] }, uSide: { value: TEX['p_' + d.side] }, uTopN: { value: TEX['pn_' + d.top] },
+    uTopA: { value: avg(d.top) }, uSideA: { value: avg(d.side) }, uSc: { value: d.sc }, uAmt: { value: d.amt }, uNs: { value: d.ns }, uSat: { value: d.sat }, uTint: { value: new THREE.Vector3(...d.tint) } };
+}
+function skinShader(m, kind) {
+  const U = skinUniforms(kind);
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec3 vOP; varying vec3 vON;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec4 tw = vec4(position, 1.), to = vec4(0., 0., 0., 1.); vec3 tnn = normal;
+      #ifdef USE_INSTANCING
+        tw = instanceMatrix * tw; to = instanceMatrix * to; tnn = mat3(instanceMatrix) * tnn;
+      #endif
+      vOP = (modelMatrix * tw).xyz - (modelMatrix * to).xyz; vON = normalize(mat3(modelMatrix) * tnn);`);
+    sh.fragmentShader = 'uniform sampler2D uTop, uSide, uTopN; uniform vec3 uTopA, uSideA, uTint; uniform float uSc, uAmt, uNs, uSat; varying vec3 vOP; varying vec3 vON;\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 tW = pow(abs(vON), vec3(4.)); tW /= (tW.x + tW.y + tW.z);
+      vec3 sP = vOP * uSc;
+      vec3 tTop = texture2D(uTop, sP.xz).rgb / uTopA;
+      vec3 tSide = (texture2D(uSide, sP.zy).rgb * tW.x + texture2D(uSide, sP.xy).rgb * tW.z) / max(tW.x + tW.z, 1e-3) / uSideA;
+      vec3 tD = mix(tSide, tTop, tW.y);
+      float bl = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
+      diffuseColor.rgb = mix(vec3(bl), diffuseColor.rgb, uSat) * uTint * min(1., .3 / max(bl, .01));   // cap albedo: no glaring white plastic
+      diffuseColor.rgb *= mix(vec3(1.), clamp(tD, 0., 2.2), uAmt);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 tn = texture2D(uTopN, sP.xz).xyz * 2. - 1.; normal = normalize(normal + vec3(tn.x, -tn.y, 0.) * uNs * tW.y); }`);
+  };
+  m.customProgramCacheKey = () => 'skin';
+  return m;
+}
+// re-skin every mesh in a model: one shared material per (kind, original material)
+function skinModel(root, kind, shadow = true) {
+  root.traverse(o => {
+    if (!o.isMesh) return; o.castShadow = shadow; o.receiveShadow = true;
+    const swap = old => { const k = kind + old.uuid; if (SKIN[k]) return SKIN[k];
+      const m = new THREE.MeshStandardMaterial({ color: old.color ? old.color.clone() : 0xffffff, map: old.map || null, vertexColors: !!old.vertexColors, roughness: SKINDEF[kind].rough, metalness: SKINDEF[kind].metal, envMapIntensity: .7 });
+      m.name = old.name; return SKIN[k] = skinShader(m, kind) };
+    o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
+  });
+  return root;
+}
+
+// ================= scrolling world =================
+// Track coordinate t grows as you fly; a point at track t is drawn at screen z = W.s - t (up the screen is -z).
+const CW = 150, CL = 40, NX = 150, NZ = 40;
+const BIOMES = {
+  coast: { sky: 0x9cc8e8, water: [0x0f3442, 0x2a6e74], env: 'sunset', sea: .44, cols: [[.44, 0xb3a27a], [.47, 0x9a8d68], [.5, 0x627340], [.62, 0x55633a], [.74, 0x4a5531], [.86, 0x6e6654], [1, 0x8e887a]], tree: .55, treeTint: null, rock: .08, fog: 0x9cc8e8 },
+  desert: { sky: 0xe8c89a, water: [0x123c44, 0x2c7a78], env: 'sky', sea: .2, cols: [[.2, 0x8f7a58], [.36, 0x8a6e4a], [.55, 0x7e5e3c], [.68, 0x6c4a30], [.8, 0x5a3c26], [1, 0x48301f]], tree: .03, treeTint: 0x6a7a3a, rock: .45, fog: 0xe0c094 },
+  arctic: { sky: 0xc8dcec, water: [0x0b2235, 0x1c4a66], env: 'sky', sea: .46, cols: [[.46, 0x8796a2], [.5, 0xa9b6c0], [.64, 0xb7c2ca], [.8, 0x9eabb6], [.9, 0x707f8c], [1, 0x56636f]], tree: .25, treeTint: 0xd8e6ee, rock: .1, fog: 0xc8dcec },
+};
+const W = { s: 0, spd: 7, biome: 'coast', B: BIOMES.coast, seed: 1, chunks: [], next: 0, onChunk: null, t: 0 };
+const _c = new THREE.Color(), _c2 = new THREE.Color();
+function H01(x, t) { // 0..1 terrain field
+  const B = W.biome, sd = W.seed * 13.7;
+  if (B === 'desert') {
+    const base = (fbm(x * .018 + sd, t * .018, 4) - .5) * 1.8 + .5;
+    const can = M.abs(fbm(x * .01 - sd, t * .012 + 7, 3) - .5); // canyons follow noise ridges
+    let h = base * .6 + .25; if (can < .05) h -= (.05 - can) * 7; // carve dry riverbeds
+    const mesa = fbm(x * .03 + 40, t * .03 + sd, 3); if (mesa > .62) h += (mesa - .62) * 1.6;
+    return clamp(h, 0, 1);
+  }
+  let h = fbm(x * .02 + sd, t * .02, 5); h = (h - .5) * 2.1 + .5;
+  if (B === 'coast') h += .04;
+  h += W.bias || 0;
+  if (t > W.seaT) h -= M.min(.6, (t - W.seaT) * .006); // open sea for the battleship
+  return clamp(h, 0, 1);
+}
+function hY(h) { const sea = W.B.sea; return h < sea ? -(sea - h) * 12 : (h - sea) * (W.biome === 'desert' ? 9 : 6) } // world height
+const W_SEA = () => W.B.sea;
+const groundY = (x, t) => M.max(0, hY(H01(x, t)));
+const isWater = (x, t) => H01(x, t) < W.B.sea + .005;
+const roadX = t => 26 * M.sin(t * .011 + W.seed) + 10 * M.sin(t * .027 + W.seed * 3);
+function colAt(h) {
+  const cs = W.B.cols; if (h >= cs[0][0] && h < cs[0][0] + .025) return _c.setHex(W.B.water[1]).lerp(_c2.setHex(cs[0][1]), (h - cs[0][0]) / .025); // soft wet edge
+  if (h < cs[0][0]) { const d = clamp((cs[0][0] - h) / .12, 0, 1); return _c.setHex(W.B.water[1]).lerp(_c2.setHex(W.B.water[0]), d) }
+  for (let i = 1; i < cs.length; i++) if (h <= cs[i][0]) { const a = cs[i - 1], b = cs[i]; const k = (h - a[0]) / (b[0] - a[0]); return _c.setHex(a[1]).lerp(_c2.setHex(b[1]), k * k) }
+  return _c.setHex(cs[cs.length - 1][1]);
+}
+// terrain: ambientCG ground photos (from Jacob's Game Assets) blended per vertex, tinted by the biome palette
+const TERR = { tA: { value: null }, tB: { value: null }, tC: { value: null }, nA: { value: null }, nB: { value: null }, nC: { value: null }, aA: { value: new THREE.Vector3(1, 1, 1) }, aB: { value: new THREE.Vector3(1, 1, 1) }, aC: { value: new THREE.Vector3(1, 1, 1) }, uCl: { value: 0 }, uClAmt: { value: .3 } };
+const terrMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .96, metalness: 0, envMapIntensity: .25 });
+terrMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, TERR);
+  sh.vertexShader = 'attribute vec4 aW; attribute vec2 aT; varying vec4 vW; varying vec2 vT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = aW; vT = aT;');
+  sh.fragmentShader = `uniform sampler2D tA, tB, tC, nA, nB, nC; uniform vec3 aA, aB, aC; uniform float uCl, uClAmt; varying vec4 vW; varying vec2 vT;
+  float th(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+  float tn2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x), mix(th(i+vec2(0,1)),th(i+vec2(1,1)),f.x), f.y); }
+  float tfbm(vec2 p){ return tn2(p)*.5 + tn2(p*2.03+7.)*.3 + tn2(p*4.1+3.)*.2; }
+  ` + sh.fragmentShader.replace('#include <map_fragment>', `
+    // two scales per layer hide tiling; each layer is divided by its own mean so the biome tint (vertex colour) sets the hue
+    vec2 u1 = vT / 6.0, u2 = vT / 17.0 + .37;
+    vec3 ta = (texture2D(tA, u1).rgb * .55 + texture2D(tA, u2).rgb * .45) / aA;
+    vec3 tb = (texture2D(tB, u1).rgb * .55 + texture2D(tB, u2).rgb * .45) / aB;
+    vec3 tc = (texture2D(tC, u1).rgb * .55 + texture2D(tC, u2).rgb * .45) / aC;
+    vec3 tx = ta * vW.x + tb * vW.y + tc * vW.z;
+    float macro = tfbm(vT * .035);
+    tx = mix(vec3(1.), tx, 1.35);   // push the photo detail a little past 1:1 so it reads at phone scale
+    diffuseColor.rgb *= max(tx, vec3(.2)) * mix(.72, 1.15, macro);
+    float cl = smoothstep(.5, .72, tfbm(vT * .011 + vec2(uCl * .02, uCl * .006)));   // drifting cloud shadows
+    diffuseColor.rgb *= 1. - cl * uClAmt;`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    { vec3 n1 = texture2D(nA, u1).xyz * vW.x + texture2D(nB, u1).xyz * vW.y + texture2D(nC, u1).xyz * vW.z;
+      n1 = n1 * 2. - 1.; normal = normalize(normal + vec3(n1.x, n1.y, 0.) * 1.1); }`);
+};
+// the road: ambientCG asphalt and gravel shoulders with painted lines, laid as a strip along the route
+const ROADMAT = new THREE.MeshStandardMaterial({ roughness: .88, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, envMapIntensity: .25, color: 0xb8b4ac });
+const TEXSETS = { coast: ['Grass004', 'Ground037', 'Gravel043'], desert: ['Ground111', 'Ground031', 'Gravel043'], arctic: ['Concrete034', 'Ground031', 'Gravel043'] };
+// a big chunk of terrain (reused: rebuilt in place when recycled)
+function makeChunk() {
+  const g = new THREE.PlaneGeometry(CW, CL, NX, NZ); g.rotateX(-PI / 2);
+  const n = g.attributes.position.count;
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aW', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('aT', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+  const m = new THREE.Mesh(g, terrMat); m.matrixAutoUpdate = true; scene.add(m);
+  const trees = new THREE.InstancedMesh(TREE.tree_oak, TREE.mat, 70); trees.count = 0; scene.add(trees);
+  const trees2 = new THREE.InstancedMesh(TREE.tree_palm, TREE.mat, 40); trees2.count = 0; scene.add(trees2);
+  const rocks = new THREE.InstancedMesh(ROCK.geo, ROCK.mat, 30); rocks.count = 0; scene.add(rocks);
+  const RS = 41, rg = new THREE.BufferGeometry(), rp = new Float32Array(RS * 2 * 3), ru = new Float32Array(RS * 2 * 2), ri = [];
+  for (let i = 0; i < RS - 1; i++) { const a = i * 2; ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
+  rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.BufferAttribute(ru, 2)); rg.setIndex(ri);
+  const road = new THREE.Mesh(rg, ROADMAT); road.renderOrder = 2; road.receiveShadow = true; scene.add(road);
+  m.receiveShadow = true; for (const im of [trees, trees2, rocks]) { im.castShadow = true; im.receiveShadow = true }
+  return { m, g, trees, trees2, rocks, road, t0: 0 };
+}
+const _mx = new THREE.Matrix4(), _q = new THREE.Quaternion(), _sv = V3(), _pv = V3(), _up = V3(0, 1, 0);
+function buildChunk(ch, t0) {
+  ch.t0 = t0; const g = ch.g, P = g.attributes.position, C = g.attributes.color, AW = g.attributes.aW, AT = g.attributes.aT, sea = W.B.sea;
+  const base = new THREE.PlaneGeometry(CW, CL, NX, NZ); base.rotateX(-PI / 2); const BP = base.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    const x = BP.getX(i), lz = BP.getZ(i), t = t0 + CL / 2 - lz; // lz=-CL/2 is the far edge
+    let h = H01(x, t);
+    const rx = roadX(t), rd = M.abs(x - rx);
+    let y = hY(h);
+    if (W.biome !== 'arctic' && rd < 7.5 && h > W.B.sea + .02) { const k = clamp((rd - 3.9) / 3.6, 0, 1), kk = k * k * (3 - 2 * k); y = lerp(M.max(.15, y * .3) - .08, y, kk); }
+    P.setXYZ(i, x, y, lz);
+    const c = colAt(h), road = W.biome !== 'arctic' && rd < 2.8 && h > sea + .02;
+    // layer weights: A and B swap by a slow noise, C on beaches, mesas, peaks and the sea floor
+    const nb = clamp((fbm(x * .07 + 9, t * .07, 3) - .42) * 4, 0, 1);
+    let wc = h < sea + .03 ? 1 : W.biome === 'coast' ? clamp((h - .8) * 8, 0, 1) : clamp((h - .74) * 6, 0, 1);
+    if (W.biome === 'desert' && h < sea + .06) wc = 1;
+    const wa = (1 - wc) * (1 - nb), wb = (1 - wc) * nb;
+    AW.setXYZW(i, wa, wb, wc, 0); AT.setXY(i, x, t);
+    C.setXYZ(i, c.r, c.g, c.b);
+  }
+  // road strip: 6 units wide, hidden where the route crosses water or in the arctic
+  { const R = ch.road, rp = R.geometry.attributes.position, ru = R.geometry.attributes.uv; let any = false;
+    for (let i = 0; i < 41; i++) {
+      const lz = CL / 2 - i, t = t0 + i, x = roadX(t), dx = (roadX(t + .5) - roadX(t - .5)), nl = M.hypot(1, dx), on = W.biome !== 'arctic' && !isWater(x, t) && !isWater(x - 2, t) && !isWater(x + 2, t);
+      const hw = on ? 3 : 0, nx = 1 / nl, nz = dx / nl, y = M.max(.15, hY(H01(x, t)) * .3) + .06; any = any || on;
+      rp.setXYZ(i * 2, x - nx * hw, y, lz - nz * hw); rp.setXYZ(i * 2 + 1, x + nx * hw, y, lz + nz * hw);
+      ru.setXY(i * 2, 0, t / 6); ru.setXY(i * 2 + 1, 1, t / 6);
+    }
+    rp.needsUpdate = ru.needsUpdate = true; R.geometry.computeVertexNormals(); R.geometry.computeBoundingSphere(); R.visible = any }
+  base.dispose(); P.needsUpdate = true; C.needsUpdate = true; AW.needsUpdate = true; AT.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+  // trees and rocks
+  const r = RNG((t0 * 7 + W.seed * 991) | 0); let nt = 0, nt2 = 0, nr = 0; const set = TREE_SETS[W.biome];
+  ch.trees.geometry = TREE[set[0]]; ch.trees2.geometry = TREE[set[1]];
+  for (let k = 0; k < 140 && nt < 70; k++) {
+    const x = (r() - .5) * CW, lz = (r() - .5) * CL, t = t0 + CL / 2 - lz, h = H01(x, t);
+    if (h < W.B.sea + .05 || h > .86 || M.abs(x - roadX(t)) < 3.5) continue;
+    const dens = W.B.tree * (W.biome === 'coast' ? clamp((h - .52) * 5, 0, 1) : 1);
+    if (r() > dens) continue;
+    const s = .8 + r() * .6; _q.setFromAxisAngle(_up, r() * TAU);
+    _mx.compose(_pv.set(x, hY(h) - .1, lz), _q, _sv.set(s, s, s));
+    const two = (W.biome === 'coast' ? h < .56 : r() < .4) && nt2 < 40, im = two ? ch.trees2 : ch.trees, j = two ? nt2++ : nt++;
+    im.setMatrixAt(j, _mx); const v = .85 + r() * .3; im.setColorAt(j, _c.setRGB(v, v, v));
+  }
+  for (let k = 0; k < 40 && nr < 30; k++) {
+    const x = (r() - .5) * CW, lz = (r() - .5) * CL, t = t0 + CL / 2 - lz, h = H01(x, t);
+    if (h < W.B.sea + .03 || r() > W.B.rock || M.abs(x - roadX(t)) < 3.5) continue;
+    const s = .5 + r() * .7; _q.setFromAxisAngle(_up, r() * TAU);
+    _mx.compose(_pv.set(x, hY(h) - .1, lz), _q, _sv.set(s, s * (.7 + r() * .6), s)); ch.rocks.setMatrixAt(nr, _mx);
+    ch.rocks.setColorAt(nr, W.biome === 'arctic' ? _c.setRGB(1, 1.03, 1.08) : W.biome === 'desert' ? _c.setRGB(.75, .56, .42) : _c.setRGB(.8, .78, .74)); nr++;
+  }
+  ch.trees.count = nt; ch.trees2.count = nt2; ch.rocks.count = nr;
+  for (const im of [ch.trees, ch.trees2, ch.rocks]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere() }
+  if (W.onChunk) W.onChunk(t0);
+}
+const TREE = {}, ROCK = {};
+// trees and rocks: Kenney Nature Kit models, merged with their colours baked into the vertices
+const TREE_SETS = { coast: ['tree_oak', 'tree_palm'], desert: ['tree_palmTall', 'tree_fat'], arctic: ['tree_pineRoundA', 'tree_pineDefaultA'] };
+function bakeGeo(root, h, leaf, rock) {
+  const gs = []; root.updateMatrixWorld(true);
+  root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld); const n = g.attributes.position.count, c = new Float32Array(n * 3), col = (o.material.color || new THREE.Color(1, 1, 1)).clone(); if (rock) col.setRGB(.3, .28, .26); else if (leaf && col.g > col.r * 1.15) col.copy(leaf); for (let i = 0; i < n; i++) { c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); gs.push(g.index ? g.toNonIndexed() : g) });
+  const g = mergeGeometries(gs); g.computeBoundingBox(); const b = g.boundingBox, k = h / M.max(b.max.y - b.min.y, .01);
+  g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale(k, k, k); g.computeBoundingSphere(); return g;
+}
+function prepProps() {
+  const LEAF = { tree_oak: [.07, .12, .035], tree_fat: [.12, .15, .05], tree_palm: [.1, .16, .045], tree_palmTall: [.13, .16, .05], tree_pineRoundA: [.05, .09, .06], tree_pineDefaultA: [.045, .085, .06] };
+  for (const n in LEAF) TREE[n] = bakeGeo(MODELS['n_' + n], n.includes('palm') ? 3.6 : 3.2, new THREE.Color(...LEAF[n]));
+  TREE.mat = skinShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, envMapIntensity: .4 }), 'tree');
+  ROCK.geo = bakeGeo(MODELS.n_rock_largeA, .9, null, true);
+  ROCK.mat = skinShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, envMapIntensity: .3 }), 'rock');
+}
+// water: one big sheet that stays under the camera, waves scroll with the world
+// water: deep colour, two wave layers lit by the low sun, bright glints that bloom
+const waterMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: { uT: { value: 0 }, uS: { value: 0 }, uDeep: { value: new THREE.Color() }, uShal: { value: new THREE.Color() } },
+  vertexShader: `varying vec2 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `uniform float uT; uniform float uS; uniform vec3 uDeep; uniform vec3 uShal; varying vec2 vW;
+  float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+  float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+  float wv(vec2 p){ return n(p*.35 + vec2(uT*.18, uT*.1)) * .6 + n(p*.9 - vec2(uT*.14, -uT*.22)) * .4; }
+  void main(){ vec2 p = vec2(vW.x, mod(vW.y - uS, 4096.));
+    // analytic sine-wave normals (no grid artefacts), slow colour variation from value noise
+    vec2 g = vec2(0.);
+    g += vec2(.8, .6) * .9 * .10 * cos(dot(vec2(.8, .6), p) * .9 + uT * 1.3);
+    g += vec2(-.5, .87) * 1.7 * .06 * cos(dot(vec2(-.5, .87), p) * 1.7 + uT * 1.9);
+    g += vec2(.97, -.24) * 2.9 * .035 * cos(dot(vec2(.97, -.24), p) * 2.9 + uT * 2.6);
+    g += vec2(-.3, -.95) * 4.3 * .02 * cos(dot(vec2(-.3, -.95), p) * 4.3 + uT * 3.4);
+    vec3 N = normalize(vec3(-g.x, 1., -g.y));
+    float w0 = n(p * .18 + uT * .05) * .6 + n(p * .5 - uT * .04) * .4;
+    vec3 L = normalize(vec3(-.42, .62, -.5)), V = vec3(0., 1., 0.), H = normalize(L + V);
+    float spec = pow(max(dot(N, H), 0.), 140.) * .8 * smoothstep(.35, .75, n(p * .06 + uT * .02));
+    float dif = clamp(dot(N, L), 0., 1.);
+    vec3 c = mix(uDeep, uShal, w0 * .6) * (.7 + dif * .5) + vec3(1., .9, .75) * spec;
+    gl_FragColor = vec4(c, .76 + min(spec, .15));
+  }`
+});
+const water = new THREE.Mesh(new THREE.PlaneGeometry(CW, 240).rotateX(-PI / 2), waterMat); water.position.y = .04; water.renderOrder = 1; scene.add(water);
+// clouds high above the fight
+const CLOUDS = [];
+function cloudTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  for (let i = 0; i < 26; i++) { const px = 128 + rnd(-70, 70), py = 128 + rnd(-40, 40), r = rnd(30, 70); const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, TAU); x.fill() }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function initClouds() {
+  const tex = cloudTex();
+  for (let i = 0; i < 0; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: .12, fog: false }));
+    m.renderOrder = 50; m.position.set(rnd(-50, 50), AIR + 14 + rnd(0, 8), rnd(-90, 90)); const s = rnd(26, 48); m.scale.set(s, 1, s * rnd(.5, .8)); m.userData.v = rnd(.4, 1.1); scene.add(m); CLOUDS.push(m);
+  }
+}
+function setBiome(b, seed) {
+  W.biome = b; W.B = BIOMES[b]; W.seed = seed || 1;
+  if (!ROADMAT.map) { ROADMAT.map = TEX.p_Road007; ROADMAT.normalMap = TEX.pn_Road007; ROADMAT.needsUpdate = true }
+  const ts = TEXSETS[b];
+  ['A', 'B', 'C'].forEach((L, i) => { TERR['t' + L].value = TEX['p_' + ts[i]]; TERR['n' + L].value = TEX['pn_' + ts[i]]; const a = TEX['pa_' + ts[i]]; TERR['a' + L].value.set(a.r, a.g, a.b) });
+  if (ENVS[W.B.env]) { scene.environment = ENVS[W.B.env]; scene.environmentIntensity = .55 }
+  scene.background = new THREE.Color(W.B.sky); scene.fog = new THREE.Fog(W.B.fog, 400, 700);
+  waterMat.uniforms.uDeep.value.setHex(W.B.water[0]); waterMat.uniforms.uShal.value.setHex(W.B.water[1]);
+  hemi.groundColor.setHex(b === 'arctic' ? 0x9fb4c8 : b === 'desert' ? 0x8a6a44 : 0x4a5a3a);
+}
+function resetWorld(b, seed, s = 0) {
+  setBiome(b, seed); W.s = s; W.t = 0;
+  if (!W.chunks.length) for (let i = 0; i < 5; i++) W.chunks.push(makeChunk());
+  W.next = M.floor((s - 60) / CL) * CL;
+  for (const ch of W.chunks) { buildChunk(ch, W.next); W.next += CL }
+  placeChunks();
+}
+function placeChunks() { for (const ch of W.chunks) { const z = W.s - (ch.t0 + CL / 2); ch.m.position.z = z; ch.trees.position.z = z; ch.trees2.position.z = z; ch.rocks.position.z = z; ch.road.position.z = z } }
+let chunkQ = 0;
+function updateWorld(dt) {
+  W.s += W.spd * dt; W.t += dt;
+  // recycle the chunk that slid off the bottom (at most one rebuild per frame)
+  const bottom = W.s - FIELD.vh * .5 - 70;
+  for (const ch of W.chunks) if (ch.t0 + CL < bottom && chunkQ <= 0) { buildChunk(ch, W.next); W.next += CL; chunkQ = 2; break }
+  chunkQ--;
+  placeChunks();
+  waterMat.uniforms.uT.value = W.t; waterMat.uniforms.uS.value = W.s; TERR.uCl.value = W.t;
+  for (const c of CLOUDS) { c.position.z += (W.spd * 1.7 + c.userData.v * 3) * dt; if (c.position.z > FIELD.vh * .5 + 40) { c.position.z = -FIELD.vh * .5 - 40 - rnd(0, 30); c.position.x = rnd(-50, 50) } }
+}

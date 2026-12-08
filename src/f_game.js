@@ -1,0 +1,284 @@
+// ================= mission state =================
+const G = { on: false, paused: false, mode: 'mission', sec: 0, idx: 0, mis: null, t: 0, len: 120, diff: 1, bspd: 1, dmgK: 1, score: 0, cr: 0, xp: 0, kills: 0, air: 0, ground: 0, boats: 0, fuel: 0, spawned: 0, escaped: 0, hits: 0, combo: 0, comboT: 0, best: 0, tookDmg: false, nextWave: 2, boss: null, bossDue: false, ending: false, endT: 0, failT: 0, won: false, waveN: 0, gDens: 1 };
+const DBG = { god: false };
+function startMission(sec, idx, mode = 'mission') {
+  G.mode = mode; G.sec = sec; G.idx = idx;
+  const m = mode === 'gauntlet' ? { n: 'Gauntlet', d: 'Survive as long as you can.', len: 1e9, diff: 1.2, obj: { k: 'time', v: 180, t: 'Survive 3 minutes' } } : MISSIONS[sec][idx];
+  G.mis = m; G.len = m.len; G.diff = m.diff; G.t = 0;
+  G.score = 0; G.cr = 0; G.xp = 0; G.kills = G.air = G.ground = G.boats = G.fuel = G.spawned = G.escaped = G.hits = 0;
+  G.combo = 0; G.comboT = 0; G.best = 0; G.tookDmg = false; G.nextWave = 2.5; G.boss = null; G.bossDue = false; G.ending = false; G.endT = 0; G.failT = 0; G.won = false; G.waveN = 0; G.finale = false;
+  G.bspd = [0, .82, 1, 1.12][S.set.diff] * (1 + (G.diff - 1) * .08); G.dmgK = .9 + G.diff * .15;
+  clearEnemies(); clearFx(); PICKS.length = 0; TIMERS.length = 0; if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null }
+  const biome = mode === 'gauntlet' ? ['coast', 'desert', 'arctic'][rint(0, 2)] : SECTORS[sec].biome;
+  W.spd = 7; W.seaT = m.boss === 'levi' ? m.len * 7 - 80 : 1e9; W.bias = m.obj.k === 'boats' ? -.12 : 0; W.landT = m.boss === 'crown' ? m.len * 7 - 60 : 1e9;
+  resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), 0);
+  for (const ch of W.chunks) populate(ch.t0);
+  spawnPlayer();
+  G.on = true; G.paused = false;
+  MUS.play(idx % 2 ? 'retribution' : 'assault');
+  msg(m.n.toUpperCase(), (mode === 'gauntlet' ? 'Endless' : SECTORS[sec].name + ' · Mission ' + (idx + 1)), 2.4);
+  if (!S.tut && IS_TOUCH) setTimeoutG(() => hint('Drag anywhere to fly · Double tap to roll'), 2.6);
+  $('obj').textContent = m.obj.t;
+}
+// ground targets are placed with each new strip of terrain
+W.onChunk = t0 => { if (G.on && !G.ending && !G.bossDue) populate(t0) };
+function populate(t0) {
+  if (!G.mis || t0 < 40) return; // keep the first screen calm
+  if (t0 > G.len * W.spd - 30 && G.mis.boss) return;
+  const r = RNG((t0 * 13 + G.sec * 101 + G.idx * 7) | 0), dK = G.diff, B = W.biome;
+  const want = M.round((3 + dK * 1.6) * (G.mode === 'gauntlet' ? M.min(2, 1 + G.t / 240) : 1));
+  let placed = 0;
+  for (let k = 0; k < 30 && placed < want; k++) {
+    const x = (r() - .5) * (PW + 20) / FIELD.k * .9, tz = t0 + r() * CL;
+    if (isWater(x, tz)) {
+      if (M.abs(x) > PW / 2 / FIELD.k + 2) continue;
+      if (!isWater(x, tz + 6) || !isWater(x, tz - 6)) continue;
+      const q = r(); const type = q < .15 && dK > 1.2 ? 'cargo' : q < .5 ? 'gunboat' : 'boat';
+      spawnGround(type, x, tz, { mv: type === 'boat' ? 3 : type === 'cargo' ? 1 : 1.8, dir: (r() < .5 ? 0 : PI) + rnd(-.4, .4) }); placed++;
+    } else {
+      if (M.abs(x) > PW / 2 / FIELD.k + 4) continue;
+      if (G.mis.obj.k === 'fuel' && r() < .3) { spawnGround('fuel', x, tz); placed++; continue }
+      const q = r(); let type = q < .32 ? 'aa' : q < .5 ? 'tank' : q < .6 ? 'bunker' : q < .7 ? 'radar' : q < .82 ? 'fuel' : q < .9 ? 'depot' : 'quad';
+      if (type === 'quad' && dK < 1.3) type = 'aa';
+      if (W.biome === 'arctic' && r() < .3) type = 'mech';
+      spawnGround(type, x, tz); placed++;
+    }
+  }
+  // a base: a few buildings grouped on flat land, guarded (Raptor's bases, silos and refineries)
+  if (r() < .55 + dK * .1) {
+    for (let k = 0; k < 10; k++) {
+      const cx = (r() - .5) * (PW - 6) / FIELD.k, ct = t0 + 6 + r() * (CL - 12);
+      let ok = true; for (const [ox, ot] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, 0]]) if (isWater(cx + ox, ct + ot) || M.abs(cx + ox - roadX(ct + ot)) < 4) { ok = false; break }
+      if (!ok) continue;
+      const kind = pick(W.biome === 'desert' ? ['refinery', 'refinery', 'outpost', 'armor'] : W.biome === 'arctic' ? ['outpost', 'airbase', 'armor'] : ['airbase', 'outpost', 'refinery', 'armor']);
+      const at = (t, dx, dt) => spawnGround(t, cx + dx, ct + dt);
+      if (kind === 'airbase') { at('hangar', 0, 0); at('aa', -6, 4); at('aa', 6, -4); at('fuel', 6, 4); at('truck', -5, -5).m.rotation.y = PI / 2 }
+      else if (kind === 'refinery') { at('factory', -2, 0); at('fuel', 5.5, 3); at('fuel', 5.5, -3); at('silo', -7, -5); if (dK > 1.3) at('quad', 3, 7); else at('aa', 3, 7) }
+      else if (kind === 'outpost') { at('bunker', 0, 0); at('depot', -6, 2); at('radar', 6, 3); at('aa', 0, -6) }
+      else { for (let i = 0; i < 3; i++) at(W.biome === 'arctic' && i === 1 ? 'mech' : 'tank', (i - 1) * 4.5, (i % 2) * 3); at('truck', 0, -5) }
+      break;
+    }
+  }
+  if (r() < .25) { const x = (r() - .5) * (PW + 10) / FIELD.k, tz = t0 + r() * CL; if (!isWater(x, tz) && M.abs(x - roadX(tz)) > 4) spawnGround(W.biome === 'desert' ? 'silo' : 'wind', x, tz) }
+  // boat missions: make sure there are boats wherever there is open water
+  if (G.mis.obj.k === 'boats') for (let k = 0, n = 0; k < 24 && n < 3; k++) {
+    const x = (r() - .5) * PW * .9 / FIELD.k, tz = t0 + r() * CL;
+    if (isWater(x, tz) && isWater(x + 3, tz) && isWater(x - 3, tz)) { spawnGround(r() < .35 ? 'gunboat' : 'boat', x, tz, { mv: 2.2, dir: (r() < .5 ? 0 : PI) + rnd(-.5, .5) }); n++ }
+  }
+  // a convoy on the road
+  if (B !== 'arctic' && r() < .4 + dK * .1) {
+    const tz = t0 + r() * CL, rx = roadX(tz); if (!isWater(rx, tz) && M.abs(rx) < PW / 2 / FIELD.k + 6) {
+      const dir = r() < .5 ? 0 : PI, n = 2 + M.floor(r() * 3);
+      for (let i = 0; i < n; i++) { const tt = tz + i * 5 * (dir ? -1 : 1); if (isWater(roadX(tt), tt)) continue; spawnGround(i % 2 && dK > 1.4 ? 'tank' : 'truck', roadX(tt), tt, { mv: 2.2, dir }) }
+    }
+  }
+}
+// waves: a director picks patterns as the mission goes on
+function waveDirector(dt) {
+  if (G.ending || G.bossDue || G.boss) return;
+  G.nextWave -= dt;
+  const late = G.mode !== 'gauntlet' && G.t > G.len - 8;
+  if (G.mode !== 'gauntlet' && G.t >= G.len && !G.finale) {
+    G.finale = true; G.finT = 0;
+    if (G.mis.boss) { G.bossDue = true; warnBoss() }
+    else if (G.idx > 0) { setTimeoutG(() => { const e = spawnAir('heavy', 0, -FIELD.hz - 8, 'hover', { x0: 0, stay: 999, stop: -FIELD.hz * .5, amp: 8, hpK: 1 + G.sec * .4 }); e.mini = true; msg('HEAVY GUNSHIP', 'Bring it down', 2); MUS.play('destiny') }, 2) }
+    else for (let i = 0; i < 3; i++) setTimeoutG(() => spawnAir('gunship', (i - 1) * 10, -FIELD.hz - 6, 'hover', { x0: (i - 1) * 10, stay: 9 }), i * .6 + 1.5);
+    return;
+  }
+  if (G.finale) { G.finT += dt; if (G.finT > 5 && !G.mis.boss && !ENEMIES.some(e => e.alive && e.air && e.z < FIELD.hz)) missionWon(); return }
+  if (G.nextWave > 0 || late) return;
+  G.waveN++; const dK = G.mode === 'gauntlet' ? 1 + G.t / 120 : G.diff; G.diff = dK;
+  const top = -FIELD.hz - 5, hx = FIELD.hx - 3;
+  const pool = [['vline', 3], ['sine', 3], ['swoop', 3], ['darts', dK > 1.1 ? 2 : 0], ['gunships', dK > 1.1 ? 2 : 1], ['bomber', dK > 1.4 ? 1.5 : 0], ['disc', dK > 1.7 ? 1.2 : 0], ['aces', dK > 2 ? 1.5 : 0], ['heavy', dK > 2.3 && G.waveN % 9 === 0 ? 3 : 0]];
+  const tot = pool.reduce((a, p) => a + p[1], 0); let q = rnd(tot), kind = 'vline'; for (const [k, w] of pool) { if ((q -= w) < 0) { kind = k; break } }
+  switch (kind) {
+    case 'vline': { const x0 = rnd(-hx + 4, hx - 4), n = 5 + M.round(dK); for (let i = 0; i < n; i++) spawnAir('drone', x0 + (i % 2 ? 1 : -1) * M.ceil(i / 2) * 2.2, top - M.ceil(i / 2) * 2.6, 'line', { v: 10 + dK }); break }
+    case 'sine': { const x0 = rnd(-hx + 8, hx - 8), n = 6 + M.round(dK); for (let i = 0; i < n; i++) setTimeoutG(() => spawnAir('drone', x0, top, 'sine', { x0, amp: 7, w: 1.6, ph: 0, v: 10 }), i * .35); break }
+    case 'swoop': { const s = M.random() < .5 ? -1 : 1, n = 6; for (let i = 0; i < n; i++) setTimeoutG(() => spawnAir(dK > 1.6 && i % 3 === 0 ? 'dart' : 'drone', s * (hx + 6), top + 6, 'swoop', { x0: s * (hx + 6), x1: -s * rnd(0, hx), v: 13 }), i * .3); break }
+    case 'darts': { for (let i = 0; i < 3 + M.round(dK); i++) setTimeoutG(() => spawnAir('dart', rnd(-hx, hx), top, 'dive', {}), i * .45); break }
+    case 'gunships': { const n = dK > 2 ? 3 : 2; for (let i = 0; i < n; i++) { const x0 = (i - (n - 1) / 2) * 11; spawnAir('gunship', x0, top - i * 2, 'hover', { x0, stay: 5 + rnd(2), stop: -FIELD.hz * rnd(.35, .55) }) } break }
+    case 'bomber': spawnAir('bomber', rnd(-6, 6), top - 2, 'hover', { x0: rnd(-6, 6), stay: 9, stop: -FIELD.hz * .5, amp: 6 }); for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i % 2 ? 1 : -1) * 9, top, 'line', { v: 9 }), .5 + i * .4); break;
+    case 'disc': spawnAir('disc', rnd(-8, 8), top, 'hover', { x0: rnd(-8, 8), stay: 7, stop: -FIELD.hz * .4, amp: 7 }); break;
+    case 'aces': { for (let i = 0; i < 2; i++) spawnAir('ace', 0, top - i * 4, 'strafe', { ph: i * PI, stay: 8 }); break }
+    case 'heavy': spawnAir('heavy', 0, top - 4, 'hover', { x0: 0, stay: 14, stop: -FIELD.hz * .5, amp: 8 }); break;
+  }
+  G.nextWave = M.max(1.5, rnd(3.4, 5) - dK * .45);
+}
+// ================= kills, combo, credits =================
+function onKill(e) {
+  G.kills++; if (e.air) G.air++; else { G.ground++; if (e.water) G.boats++; if (e.type === 'fuel') G.fuel++ }
+  G.combo++; G.comboT = 2.4; G.best = M.max(G.best, G.combo);
+  const cm = 1 + M.min(G.combo, 50) * .02, val = e.val * .35 * (1 + G.sec * .5) * P.st.cr * [0, .8, 1, 1.25][S.set.diff] * cm;
+  G.score += M.round(e.val * (1 + G.combo * .1)); G.xp += e.xp * .6;
+  G.cr += M.round(val * .55);
+  const coins = M.min(3, 1 + M.floor(e.val / 250)), each = M.round(val * .45 / coins);
+  for (let i = 0; i < coins; i++) dropPick('cr', e.sx, e.sz, each);
+  const q = M.random(), rare = e.r > 2.3 ? 3 : 1;
+  if (q < .025 * rare) dropPick('shield', e.sx, e.sz); else if (q < .045 * rare) dropPick('power', e.sx, e.sz); else if (q < .055 * rare) dropPick('bomb', e.sx, e.sz); else if (q < .065 * rare) dropPick('hull', e.sx, e.sz);
+  P.od = M.min(100, P.od + (2 + e.val / 60) * P.st.odK);
+  if (e.mini) { G.cr += 400; G.score += 5000 }
+}
+function updateCombo(dt) { if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0 } }
+
+// ================= boss fights =================
+function warnBoss() {
+  msg('WARNING', G.mis.boss === 'levi' ? 'Leviathan Battleship approaching' : G.mis.boss === 'vex' ? 'Dreadnought Vex inbound' : 'The Iron Crown ahead', 3);
+  sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3);
+  MUS.play('destiny'); setTimeoutG(() => spawnBoss(G.mis.boss), 3);
+}
+function mkPart(o) { return Object.assign({ alive: true, hp: 100, hpMax: 100, r: 2, lx: 0, lz: 0, sx: 0, sz: 0, fireT: rnd(1, 2), on: true, m: null, flashT: 0, mats: [] }, o) }
+function spawnBoss(kind) {
+  const B = { kind, t: 0, x: 0, z: -FIELD.hz - 30, parts: [], core: null, ground: kind !== 'vex', name: SECTORS[G.sec].boss, ph: 0, dead: false };
+  const root = new THREE.Group(); scene.add(root); G.bossObj = root; B.root = root;
+  const hpK = .8 + G.diff * .35;
+  const turret = (lx, lz, model, hp, s = 3) => { const p = propProto(model, s, 'y'); const m = p.g.clone(true); m.traverse(o => { if (o.isMesh) { o.material = shipMat('insurgent_red'); o.castShadow = true } }); m.position.set(lx, 0, lz); root.add(m); const pt = mkPart({ lx, lz, m, hp: hp * hpK, hpMax: hp * hpK, r: 1.8 }); m.traverse(o => { if (o.isMesh) pt.mats.push([o, o.material]) }); B.parts.push(pt); return pt };
+  if (kind === 'levi') {
+    const hull = skinModel(propProto('ship_large', 34).g.clone(true), 'ship'); hull.rotation.y = PI; root.add(hull); const hy = propProto('ship_large', 34).s.y * .55;
+    for (const [lx, lz] of [[-2.6, -9], [2.6, -9], [-2.6, 3], [2.6, 3], [0, 10]]) { const t = turret(lx, lz, lz === 10 ? 'turret_Laser_Quad' : 'turret_Laser_Doble', 160); t.m.position.y = hy; t.y = hy }
+    B.core = mkPart({ lx: 0, lz: -3, hp: 900 * hpK, hpMax: 900 * hpK, r: 3.5, on: false, m: hull }); hull.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.y = 0;
+  } else if (kind === 'vex') {
+    const hull = shipMesh('Imperial', 26, 'imperial_red'); root.add(hull);
+    const wl = mkPart({ lx: -8, lz: 0, hp: 380 * hpK, hpMax: 380 * hpK, r: 2.8 }), wr = mkPart({ lx: 8, lz: 0, hp: 380 * hpK, hpMax: 380 * hpK, r: 2.8 });
+    B.parts.push(wl, wr); B.core = mkPart({ lx: 0, lz: 2, hp: 1300 * hpK, hpMax: 1300 * hpK, r: 4.2, on: false, m: hull }); hull.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.y = AIR + .5;
+  } else {
+    // the fortress: KayKit base modules in a ring around a domed command core, a gun on every module
+    const core = skinModel(propProto('g_kk_basemodule_E', 13).g.clone(true), 'bld'); root.add(core);
+    const ch = new THREE.Box3().setFromObject(core).max.y;
+    for (let i = 0; i < 6; i++) {
+      const a = i * TAU / 6 + PI / 6, lx = M.sin(a) * 11, lz = M.cos(a) * 11;
+      const mod = skinModel(propProto(i % 2 ? 'g_kk_basemodule_C' : 'g_kk_basemodule_A', 7).g.clone(true), 'bld'); mod.position.set(lx, 0, lz); mod.rotation.y = a; root.add(mod);
+      const my = new THREE.Box3().setFromObject(mod).max.y;
+      const link = skinModel(propProto('g_kk_structure_low', 4).g.clone(true), 'bld'); link.position.set(lx * .55, 0, lz * .55); link.rotation.y = a; root.add(link);
+      const t = turret(lx, lz, i % 2 ? 'turret_Laser_Quad' : 'turret_Laser_Doble', 220, 3.2); t.m.position.y = my; t.y = my;
+    }
+    for (const [x, z] of [[-17, -4], [17, -4], [0, 17]]) { const c = skinModel(propProto('g_kk_containers_A', 5).g.clone(true), 'veh'); c.position.set(x, 0, z); root.add(c) }
+    B.core = mkPart({ lx: 0, lz: 0, hp: 1500 * hpK, hpMax: 1500 * hpK, r: 4.8, on: false, m: core }); core.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.core.y = ch; B.y = 0;
+  }
+  B.hpMax = B.parts.reduce((a, p) => a + p.hpMax, 0) + B.core.hpMax;
+  G.boss = B; G.bossDue = false;
+  $('boss').style.display = 'block'; $('bossN').textContent = B.name.toUpperCase();
+}
+function bossTarget() { const B = G.boss; if (!B) return null; const p = B.parts.find(p => p.alive) || (B.core.alive && B.core.on ? B.core : null); return p }
+function updateBoss(dt) {
+  const B = G.boss; if (!B) return; B.t += dt; const dK = G.diff;
+  const stopZ = B.kind === 'vex' ? -FIELD.hz * .5 : -FIELD.hz * .42;
+  if (B.dead) { B.z += 6 * dt; B.root.rotation.z += dt * .2; if (M.random() < .35) { const x = B.x + rnd(-10, 10), z = B.z + rnd(-8, 8); boom(x, B.y + 1, z, rnd(.8, 1.6), B.ground ? 1 : 0); sfx('boom', .4, rnd(.8, 1.2), .08) } return }
+  B.z = lerp(B.z, stopZ, M.min(1, dt * .5));
+  if (B.kind === 'crown') W.spd = lerp(W.spd, B.z > stopZ - 4 ? 0 : 7, M.min(1, dt));
+  if (B.kind === 'levi') { W.spd = lerp(W.spd, 3, M.min(1, dt)); B.x = M.sin(B.t * .25) * 5 }
+  if (B.kind === 'vex') B.x = M.sin(B.t * .4) * (FIELD.hx - 10) * (B.ph >= 1 ? 1 : .6);
+  const k = B.ground ? FIELD.k : 1;
+  B.root.position.set(B.x / k, B.y, B.z / k);
+  if (B.kind === 'vex') B.root.rotation.z = -M.cos(B.t * .4) * .12;
+  if (B.ground) SOFT.once({ x: B.x / k, y: .15, z: B.z / k + 2, s: 30, sx: .6, f: 0, r: 0, g: 0, b: 0, a: .3 }); else shadowOf(B.x, B.z, 22);
+  const alive = B.parts.filter(p => p.alive).length;
+  if (!B.core.on && alive <= (B.kind === 'crown' ? 2 : B.kind === 'levi' ? 2 : 0)) { B.core.on = true; B.ph = 1; msg('CORE EXPOSED', 'Hit the centre', 1.6); sfx('alert', .6) }
+  if (B.core.on && B.core.hp < B.core.hpMax * .45 && B.ph < 2) { B.ph = 2; msg('IT\'S ANGRY', '', 1.2); if (B.kind !== 'levi') for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i - 1.5) * 7, -FIELD.hz - 4, 'line', { v: 9 }), i * .3) }
+  for (const pt of [...B.parts, B.core]) {
+    const py = pt.y ?? B.y, pk = B.ground ? FIELD.d / (FIELD.d + AIR - py) : 1;
+    pt.sx = (B.x / k + pt.lx) * pk; pt.sz = (B.z / k + pt.lz) * pk;
+    if (pt.flashT > 0) { pt.flashT -= dt; if (pt.flashT <= 0) for (const [o, m] of pt.mats) o.material = m }
+    if (pt.m && pt !== B.core && pt.alive) pt.m.rotation.y = M.atan2(P.x / k - (B.x / k + pt.lx), P.z / k - (B.z / k + pt.lz));
+    if (!pt.alive || !P.alive || B.z < -FIELD.hz) continue;
+    if (pt === B.core && !pt.on) continue;
+    pt.fireT -= dt * (.7 + dK * .25);
+    if (pt.fireT > 0) continue;
+    const x = pt.sx, z = pt.sz;
+    if (pt === B.core) {
+      B.cs = (B.cs || 0) + 1;
+      if (B.ph >= 2) { ring(x, z, 22, 9, B.cs % 2 ? 1 : 6, 1.3, B.t); if (B.cs % 2) fan(x, z + 2, 5, .5, 16, 4, 1.3); pt.fireT = 1 }
+      else { if (B.cs % 3 === 0) ring(x, z, 16, 10, 2, 1.25, B.t); else fan(x, z + 2, 5, .7, 14, 1, 1.25); pt.fireT = 1.3 }
+      if (B.kind === 'vex' && B.ph >= 1) for (let i = 0; i < 6; i++) setTimeoutG(() => { if (G.boss) eShot(x, z, B.t * 2.4 + i * .5, 11, 5, 1.15) }, i * .08);
+    } else {
+      if (B.kind === 'vex') { const a = aimAt(x, z); for (let i = 0; i < 3; i++) setTimeoutG(() => { if (pt.alive) fan(pt.sx, pt.sz, 3, .35, 17, 4, 1.2, a) }, i * .12); pt.fireT = 1.6 }
+      else if (pt.m && pt.r && pt.lz === 10 || (B.kind === 'crown' && B.parts.indexOf(pt) % 2)) { ring(x, z, 8, 9, 3, 1.15, B.t); pt.fireT = 2.2 }
+      else { fan(x, z, 2, .15, 14, 0, 1.15); pt.fireT = rnd(1.4, 2.2) }
+    }
+  }
+  // boss body ramming
+  if (!B.ground && P.alive && M.abs(P.x - B.x) < 9 && M.abs(P.z - B.z) < 5) damagePlayer(25);
+}
+function bossShotTest(p) {
+  const B = G.boss; if (!B || B.dead) return;
+  for (const pt of [...B.parts, B.core]) {
+    if (!pt.alive) continue; const r = pt.r + p.hr;
+    if ((pt.sx - p.x) ** 2 + (pt.sz - p.z) ** 2 > r * r) continue;
+    if (pt === B.core && !pt.on) { sparks(p.x, AIR + .5, p.z, 1, 8, .7, .8, 1); p.dead = true; return } // armoured until exposed
+    hitPart(B, pt, p.dmg); sparks(p.x, AIR + .5, p.z, 2, 10); G.hits++;
+    if (p.splash) splash(p.x, p.z, p.splash, p.sdmg);
+    if (p.pierce > 0) p.pierce--; else p.dead = true; return;
+  }
+}
+function hitPart(B, pt, d) {
+  if (!pt.alive || B.dead) return; if (pt === B.core && !pt.on) return;
+  pt.hp -= d; if (pt.flashT <= 0) { pt.flashT = .05; for (const [o] of pt.mats) o.material = FLASHMAT }
+  if (pt.hp <= 0) {
+    pt.alive = false; pt.hp = 0; const k = B.ground ? FIELD.k : 1;
+    const wx = B.x / k + pt.lx, wz = B.z / k + pt.lz;
+    if (pt === B.core) { bossDown(); return }
+    boom(wx, (pt.y ?? B.y) + 1, wz, 1.5, B.ground ? 1 : 0); smoke(wx, (pt.y ?? B.y) + 1, wz, 4, 2.6); sfx('bigboom', .6); addTrauma(.3); buzz(2);
+    if (pt.m) { if (pt.m.parent) pt.m.parent.remove(pt.m) }
+    G.score += 1500; G.cr += M.round(350 * P.st.cr); G.xp += 40;
+    for (let i = 0; i < 4; i++) dropPick('cr', pt.sx, pt.sz, M.round(60 * P.st.cr));
+  }
+}
+function bossDown() {
+  const B = G.boss; B.dead = true; $('boss').style.display = 'none';
+  msg('TARGET DESTROYED', B.name, 2.4); sfx('nuke', 1); addTrauma(1); buzz(3);
+  for (let i = 0; i < 14; i++) setTimeoutG(() => { const k = B.ground ? FIELD.k : 1; boom(B.x / k + rnd(-10, 10), B.y + 1, B.z / k + rnd(-8, 8), rnd(1, 2.2), B.ground ? 1 : 0); sfx('boom', .5, rnd(.7, 1.1), .02); addTrauma(.2) }, i * .14);
+  G.score += 20000; G.cr += M.round(2500 * P.st.cr * (1 + G.sec * .5)); G.xp += 400 + G.sec * 200;
+  for (let i = 0; i < 16; i++) dropPick('cr', B.x + rnd(-6, 6), B.z + rnd(-4, 4), M.round(80 * P.st.cr));
+  clearShots(0, 0, 0, true);
+  setTimeoutG(() => { if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null } G.boss = null; W.spd = 7; missionWon() }, 3.4);
+}
+// ================= results =================
+function missionWon() {
+  if (G.ending) return; G.ending = true; G.won = true; G.endT = 0;
+  if (!G.boss) msg('MISSION COMPLETE', '', 2.2);
+  clearShots(0, 0, 0, true); sfx('alert', .5, 1.2);
+  setTimeoutG(() => showResult(true), 3);
+}
+function objDone() {
+  const o = G.mis.obj;
+  switch (o.k) { case 'ground': return G.ground >= o.v; case 'boats': return G.boats >= o.v; case 'fuel': return G.fuel >= o.v; case 'combo': return G.best >= o.v; case 'air': return G.air >= o.v; case 'hull': return P.hp / P.hpMax * 100 >= o.v; case 'time': return G.t >= o.v }
+  return false;
+}
+function objProgress() {
+  const o = G.mis.obj;
+  switch (o.k) { case 'ground': return G.ground + '/' + o.v; case 'boats': return G.boats + '/' + o.v; case 'fuel': return G.fuel + '/' + o.v; case 'combo': return 'best x' + G.best; case 'air': return G.air + '/' + o.v; case 'hull': return M.round(P.hp / P.hpMax * 100) + '%'; case 'time': return M.floor(G.t) + 's' }
+}
+function showResult(won) {
+  G.on = false;
+  const key = G.sec + '-' + G.idx, gauntlet = G.mode === 'gauntlet';
+  let stars = 0;
+  if (won) { stars = 1 + (objDone() ? 1 : 0) + (G.kills >= M.max(10, G.spawned * .7) || !G.tookDmg ? 1 : 0) }
+  else if (gauntlet && objDone()) stars = 1;
+  const prev = S.stars[key] || 0, newStars = gauntlet ? 0 : M.max(0, stars - prev);
+  const starBonus = newStars * 500 * (1 + G.sec * .5);
+  const keepK = won ? 1 : (gauntlet ? 1 : .5);
+  const crGot = M.round(G.cr * keepK + starBonus + (won ? 300 + G.idx * 120 + G.sec * 300 : 0));
+  const xpGot = M.round(G.xp * keepK + (won ? 120 + G.sec * 80 : 0));
+  S.cr += crGot;
+  if (!gauntlet && won) { S.stars[key] = M.max(prev, stars); const nx = G.idx + 1; if (nx < 5) S.prog[G.sec] = M.max(S.prog[G.sec] || 0, nx); else if (G.sec < 2) { S.prog[G.sec] = 5; S.prog[G.sec + 1] = M.max(S.prog[G.sec + 1] || 0, 0) } }
+  if (gauntlet) S.gauntlet = M.max(S.gauntlet || 0, G.score);
+  S.tut = 1; S.bombs = M.max(P.bombs, 0);
+  const lv0 = S.lv, xp0 = S.xp; S.xp += xpGot; while (S.lv < MAX_LV && S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; S.pts++ }
+  save();
+  $('rT').textContent = won ? 'Mission Complete' : gauntlet ? 'Gauntlet Over' : 'Jet Destroyed';
+  $('rStars').innerHTML = gauntlet ? '' : [0, 1, 2].map(i => i < stars ? '★' : '<i>★</i>').join('');
+  const acc = G.hits && G.shots ? M.round(G.hits / G.shots * 100) : null;
+  const rows = [['Score', fmt(G.score)], ['Kills', G.kills + ' (' + G.air + ' air, ' + G.ground + ' ground)'], ['Best Combo', 'x' + G.best], [G.mis.obj.t, objDone() ? '✔' : '✘ ' + objProgress()]];
+  if (newStars) rows.push(['New Star Bonus', '+' + fmt(starBonus)]);
+  if (!won && !gauntlet) rows.push(['Salvage Kept', '50%']);
+  rows.push(['Credits Earned', '<span class="cost"><span class="cr chip" style="padding:2px 8px">+<span id="rCr">0</span></span></span>'], ['XP', '+' + fmt(xpGot)]);
+  $('rRes').innerHTML = rows.map(r => '<span>' + r[0] + '</span><b>' + r[1] + '</b>').join('');
+  countUp($('rCr'), crGot);
+  $('rLv').textContent = 'Level ' + S.lv; $('rXp').textContent = S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(xpNeed(S.lv)) + ' XP';
+  $('rXpI').style.width = (S.lv >= MAX_LV ? 100 : S.xp / xpNeed(S.lv) * 100) + '%';
+  $('rLvUp').style.display = S.lv > lv0 ? 'block' : 'none'; if (S.lv > lv0) $('rLvUp').textContent = 'Level ' + S.lv + '! ' + (S.lv - lv0 > 1 ? (S.lv - lv0) + ' perk points' : 'Perk point') + ' earned';
+  const canNext = won && !gauntlet && (G.idx < 4 || G.sec < 2);
+  $('rNext').style.display = canNext ? '' : 'none';
+  $('result').classList.add('on'); $('hud').classList.remove('on');
+  MUS.play('shiny-tech');
+}
+function countUp(el, v) { let t = 0; const f = () => { t = M.min(1, t + .03); el.textContent = fmt(v * ease(t)); if (t < 1) requestAnimationFrame(f) }; f() }
