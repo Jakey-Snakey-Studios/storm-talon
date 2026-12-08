@@ -65,7 +65,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && G.o
 
 // ================= boot =================
 async function boot() {
-  applyQuality(); applyHand();
+  applyQuality(); applyHand(); if (S.set.rmo === undefined) S.set.rmo = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0; applyMotion();
   const bar = $('ldBar'), setP = p => bar.style.width = (p * 100) + '%';
   $('ldTip').textContent = pick(TIPS);
   const ships = ['Striker', 'Bob', 'Spitfire', 'Zenith', 'Dispatcher', 'Challenger', 'Omen', 'Pancake', 'Insurgent', 'Imperial'];

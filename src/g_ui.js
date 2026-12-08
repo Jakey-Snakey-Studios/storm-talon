@@ -147,15 +147,16 @@ let hgOn = false;
 function hangarScene(on) { hgOn = on }
 
 // ================= settings =================
+function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
   const s = S.set, seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Action Buttons</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span class="mu" style="font-size:12px">Reset all progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Action Buttons</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span class="mu" style="font-size:12px">Reset all progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
 $('setBox').addEventListener('click', e => {
-  const b = e.target.closest('.seg button'); if (b) { const k = b.parentNode.dataset.k, v = b.dataset.v; S.set[k] = isNaN(+v) ? v : +v; for (const c of b.parentNode.children) c.classList.toggle('on', c === b); save(); if (k === 'q') applyQuality(); if (k === 'hand') applyHand(); sfx('click', .3) }
+  const b = e.target.closest('.seg button'); if (b) { const k = b.parentNode.dataset.k, v = b.dataset.v; S.set[k] = isNaN(+v) ? v : +v; for (const c of b.parentNode.children) c.classList.toggle('on', c === b); save(); if (k === 'q') applyQuality(); if (k === 'hand') applyHand(); if (k === 'rmo') applyMotion(); sfx('click', .3) }
   if (e.target.id === 'wipe') { if (e.target.dataset.sure) { const set = S.set; S = DEF_SAVE(); S.set = set; save(); toast('Progress reset'); $('settings').classList.remove('on'); $('namer').classList.add('on') } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap Again'; e.target.style.background = '#a3302a' } }
 });
 $('setDone').addEventListener('click', () => { $('settings').classList.remove('on'); refreshTop() });

@@ -129,7 +129,7 @@ function boom(x, y, z, size = 1, gs = 0) {
 function shockwave(x, y, z, s, r = 1, g = .8, b = .5) { FXA.add({ x, y, z, s0: s * .2, s1: s, life: .45, f0: pick(PX.ring2), r, g, b, a0: .9, a1: 0 }) }
 // trauma-squared camera shake (playbook 3.3)
 let trauma = 0;
-function addTrauma(t) { if (S.set.shake) trauma = M.min(1, trauma + t) }
+function addTrauma(t) { if (S.set.shake && !S.set.rmo) trauma = M.min(1, trauma + t) }
 function applyShake(dt) {
   const s = trauma * trauma, t = performance.now() / 1000;
   camera.position.x = 1.1 * s * (vnoise(t * 22, 1) - .5) * 2; camera.position.z = 1.1 * s * (vnoise(t * 22, 9) - .5) * 2;

@@ -255,6 +255,8 @@ input[type=text]{font:400 18px 'Audiowide';padding:10px 12px;border-radius:9px;b
 .btn,.sec{text-transform:none}.btn{letter-spacing:.06em}.sec{letter-spacing:.06em;font-size:13px}
 .logo small{font-size:max(15px,.22em);letter-spacing:.32em}
 @media (max-height:520px) and (min-width:700px){.act{width:62px;height:62px}#title .btn{min-height:46px}}
+
+body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
@@ -520,7 +522,7 @@ const DEF_SAVE = () => ({
   jets: { talon: { a: 0, s: 0, e: 0, r: 0 } },
   arms: { vulcan: 1 }, eq: { p: 'vulcan', s: null, u: null }, bombs: 3,
   prog: { 0: 0 }, stars: {}, best: {}, gauntlet: 0, tut: 0,
-  set: { mus: .6, sfx: .85, shake: 1, hap: 1, diff: 1, sens: 1, q: 'auto' }
+  set: { mus: .6, sfx: .85, shake: 1, rmo: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, hap: 1, diff: 1, sens: 1, q: 'auto' }
 });
 let S;
 function loadSave() {
@@ -1187,7 +1189,7 @@ function boom(x, y, z, size = 1, gs = 0) {
 function shockwave(x, y, z, s, r = 1, g = .8, b = .5) { FXA.add({ x, y, z, s0: s * .2, s1: s, life: .45, f0: pick(PX.ring2), r, g, b, a0: .9, a1: 0 }) }
 // trauma-squared camera shake (playbook 3.3)
 let trauma = 0;
-function addTrauma(t) { if (S.set.shake) trauma = M.min(1, trauma + t) }
+function addTrauma(t) { if (S.set.shake && !S.set.rmo) trauma = M.min(1, trauma + t) }
 function applyShake(dt) {
   const s = trauma * trauma, t = performance.now() / 1000;
   camera.position.x = 1.1 * s * (vnoise(t * 22, 1) - .5) * 2; camera.position.z = 1.1 * s * (vnoise(t * 22, 9) - .5) * 2;
@@ -2128,15 +2130,16 @@ let hgOn = false;
 function hangarScene(on) { hgOn = on }
 
 // ================= settings =================
+function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
   const s = S.set, seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Action Buttons</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span class="mu" style="font-size:12px">Reset all progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Action Buttons</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span class="mu" style="font-size:12px">Reset all progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
 $('setBox').addEventListener('click', e => {
-  const b = e.target.closest('.seg button'); if (b) { const k = b.parentNode.dataset.k, v = b.dataset.v; S.set[k] = isNaN(+v) ? v : +v; for (const c of b.parentNode.children) c.classList.toggle('on', c === b); save(); if (k === 'q') applyQuality(); if (k === 'hand') applyHand(); sfx('click', .3) }
+  const b = e.target.closest('.seg button'); if (b) { const k = b.parentNode.dataset.k, v = b.dataset.v; S.set[k] = isNaN(+v) ? v : +v; for (const c of b.parentNode.children) c.classList.toggle('on', c === b); save(); if (k === 'q') applyQuality(); if (k === 'hand') applyHand(); if (k === 'rmo') applyMotion(); sfx('click', .3) }
   if (e.target.id === 'wipe') { if (e.target.dataset.sure) { const set = S.set; S = DEF_SAVE(); S.set = set; save(); toast('Progress reset'); $('settings').classList.remove('on'); $('namer').classList.add('on') } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap Again'; e.target.style.background = '#a3302a' } }
 });
 $('setDone').addEventListener('click', () => { $('settings').classList.remove('on'); refreshTop() });
@@ -2443,7 +2446,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && G.o
 
 // ================= boot =================
 async function boot() {
-  applyQuality(); applyHand();
+  applyQuality(); applyHand(); if (S.set.rmo === undefined) S.set.rmo = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0; applyMotion();
   const bar = $('ldBar'), setP = p => bar.style.width = (p * 100) + '%';
   $('ldTip').textContent = pick(TIPS);
   const ships = ['Striker', 'Bob', 'Spitfire', 'Zenith', 'Dispatcher', 'Challenger', 'Omen', 'Pancake', 'Insurgent', 'Imperial'];
