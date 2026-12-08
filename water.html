@@ -25,7 +25,7 @@ body.turn #turn{display:flex}
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
 </head>
 <body>
-<div id="hud"><b>Storm Talon · Water Test</b><br><span id="tip">Drag To Fly · It Flies Itself If You Let Go</span><br><span id="fps"></span></div>
+<div id="hud"><b>Storm Talon · Water Test</b><br><span id="tip">Drag To Fly Anywhere · It Flies Itself If You Let Go</span><br><span id="fps"></span></div>
 <div id="btns"><button id="bSun">Sunset</button><button id="bSea">Choppy Sea</button></div>
 <div id="load">Loading…</div>
 <div id="turn"><svg viewBox="0 0 64 64" fill="none" stroke="#ffb000" stroke-width="3"><rect x="18" y="6" width="28" height="52" rx="5"/><line x1="28" y1="51" x2="36" y2="51"/></svg><div>Turn Your Device Upright</div><div style="font-size:14px;opacity:.7">Storm Talon Plays In Portrait</div></div>
@@ -119,8 +119,9 @@ void main(){
   float ca=texture2D(uN,p*.21+uT*vec2(.03,.02)).r*texture2D(uN,p*.17-uT*vec2(.02,.035)).g;
   body+=vec3(.55,.6,.5)*smoothstep(.22,.42,ca)*(1.-smoothstep(.0,.35,dep))*.55;
   float cs=cloud(p);
-  body*=1.-.38*cs; body=mix(body,body*vec3(.8,.92,.95)+vec3(.0,.02,.03),ch);   // rougher sea reads greener-grey
-  body+=uSkyZ*.07; body*=1.+dot(n.xz,normalize(uSun.xz))*2.2; vec3 col=mix(body,sky*(1.-.3*cs),F*.85);
+  body*=1.-.38*cs;
+  body+=uSkyZ*.07; body*=1.+clamp(dot(n.xz,normalize(uSun.xz))*mix(2.2,1.3,ch),-.35,.35);
+  vec3 col=mix(body,sky*(1.-.3*cs),F*.85);
   vec3 Hh=normalize(uSun+V); float nh=max(dot(n,Hh),0.);
   col+=uSunC*(pow(nh,900.)*4.+pow(nh,140.)*.05)*(1.-.85*cs)*calm;
   // foam: surf rolling onto the beach, whitecaps, ship wakes
@@ -153,7 +154,7 @@ const land = new THREE.Mesh(new THREE.PlaneGeometry(240, 300, 240, 300).rotateX(
   uniforms: U,
   vertexShader: `${HGLSL}
 varying vec3 vP; varying float vH;
-void main(){ vec4 w=modelMatrix*vec4(position,1.); float h=H(w.xz); vH=h; w.y= h>0. ? h*${LANDY}. : h*8.-.4; vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+void main(){ vec4 w=modelMatrix*vec4(position,1.); float h=H(w.xz); vH=h; w.y= h>0. ? h*${LANDY}. : h*2.; vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
   fragmentShader: `uniform sampler2D uH; uniform float uT; uniform vec3 uSun, uSunC, uHaze, uSkyZ;
 varying vec3 vP; varying float vH;
 ${CLOUD}
@@ -185,7 +186,7 @@ const treeGeo = (() => {
   const ia = A.index ? [...A.index.array] : [], ib = B.index ? [...B.index.array].map(i => i + A.attributes.position.count) : []; g.setIndex([...ia, ...ib]);
   return g;
 })();
-const TN = 900, trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), TN);
+const TN = 3000, trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), TN);
 trees.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(trees);
 const tz = new Float32Array(TN).fill(1e9); let tNext = 0, rowZ = 60;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), hide = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -193,14 +194,14 @@ for (let i = 0; i < TN; i++) trees.setMatrixAt(i, hide);
 let tseed = 99; const tr = () => (tseed = (tseed * 16807) % 2147483647) / 2147483647;
 function growTrees(frontZ) {
   while (rowZ > frontZ) {
-    for (let x = -110; x < 110; x += 2.6) {
+    for (let x = -55; x < 55; x += 2.4) {
       const px = x + tr() * 2, pz = rowZ + tr() * 2, h = H(px, pz);
-      if (h > .03 && h < .17 && tr() < .7) {
+      if (h > .03 && h < .32 && tr() < .75) {
         const s = .7 + tr() * .7; _p.set(px, h * LANDY - .1, pz); _q.setFromAxisAngle(_s.set(0, 1, 0), tr() * 6.3); _s.setScalar(s);
         trees.setMatrixAt(tNext, _m.compose(_p, _q, _s)); tz[tNext] = pz; tNext = (tNext + 1) % TN;
       }
     }
-    rowZ -= 2.6;
+    rowZ -= 2.4;
   }
   trees.instanceMatrix.needsUpdate = true;
 }
@@ -261,21 +262,29 @@ function fit() {
   const land = innerWidth > innerHeight * .9;
   document.body.classList.toggle('col', land && !TOUCH); document.body.classList.toggle('turn', land && TOUCH); paused = land && TOUCH;
   const w = document.body.classList.contains('col') ? document.body.clientWidth : innerWidth, h = innerHeight;
-  R.setSize(w, h, false); comp.setSize(w, h); cam.aspect = w / h; cam.fov = 50; cam.updateProjectionMatrix(); bloom.resolution.set(w / 2, h / 2);
+  R.setSize(w, h, false); comp.setSize(w, h); cam.aspect = w / h; cam.fov = 50; cam.updateProjectionMatrix(); bloom.resolution.set(w / 2, h / 2); if (typeof J !== 'undefined') zLimits();
+}
+function limAt(z) { cam.position.set(0, 62, J.z + 30); cam.lookAt(0, 0, J.z - 16); cam.updateMatrixWorld(); const v = new THREE.Vector3(1, ALT, z).project(cam), o = new THREE.Vector3(0, ALT, z).project(cam); return .86 / M.max(1e-4, v.x - o.x) - 3 }
+function zLimits() {
+  cam.position.set(0, 62, 30); cam.lookAt(0, 0, -16); cam.updateMatrixWorld(); const v = new THREE.Vector3(); let lo = 0, hi = 0;
+  for (let z = -80; z <= 40; z += .5) { v.set(0, ALT, z).project(cam); if (v.y < .72 && v.y > -.8) { if (!lo) lo = z; hi = z } }
+  J.zMin = lo + 3; J.zMax = hi - 3;
 }
 try { screen.orientation.lock('portrait').catch(() => { }) } catch (e) { }
-addEventListener('resize', fit); fit();
+addEventListener('resize', fit);
 
 // ---------- input ----------
-const J = { lim: 12, x: 0, z: 0, vx: 0, roll: 0, tx: 0, touch: false, idle: 0 };
+const J = { lim: 12, oz: 0, toz: 0, zMin: -20, zMax: 10, x: 0, z: 0, vx: 0, roll: 0, tx: 0, touch: false, idle: 0 };
 let dragX = null;
-addEventListener('pointerdown', e => { dragX = e.clientX; J.touch = true });
-addEventListener('pointermove', e => { if (dragX === null) return; J.tx += (e.clientX - dragX) * (2 * J.lim / R.domElement.clientWidth) * 1.3; dragX = e.clientX; J.idle = 0 });
+let dragY = null;
+addEventListener('pointerdown', e => { dragX = e.clientX; dragY = e.clientY; J.touch = true });
+addEventListener('pointermove', e => { if (dragX === null) return; const k = 2 * J.lim / R.domElement.clientWidth * 1.3; J.tx += (e.clientX - dragX) * k; J.toz += (e.clientY - dragY) * k * 1.25; dragX = e.clientX; dragY = e.clientY; J.idle = 0 });
 addEventListener('pointerup', () => { dragX = null; J.touch = false });
 const keys = {}; addEventListener('keydown', e => { keys[e.key] = 1; J.touch = true; J.idle = 0 }); addEventListener('keyup', e => { keys[e.key] = 0; J.touch = false });
 
 // ---------- loop ----------
 const SPEED = 16, ALT = 13; let last = performance.now(), t = 0, fr = 0, fAcc = 0;
+fit();
 function spawnBoat(b) {
   for (let k = 0; k < 20; k++) {
     const x = (M.random() - .5) * 2 * (J.lim + 6), z = J.z - 110 - M.random() * 40, ang = (M.random() - .5) * 2.4 + (M.random() < .5 ? 0 : M.PI);
@@ -287,16 +296,17 @@ function frame(now) {
   fAcc += dt; fr++; if (fAcc > .5) { $('fps').textContent = M.round(fr / fAcc) + ' fps'; fr = 0; fAcc = 0 }
   // jet
   J.idle += dt; J.z -= SPEED * dt;
-  if (keys.ArrowLeft) J.tx -= 30 * dt; if (keys.ArrowRight) J.tx += 30 * dt;
-  J.lim = M.tan(cam.fov * M.PI / 360) * cam.aspect * M.hypot(62 - ALT, 30) - 3.5;     // half the screen width at the jet's height, minus a wingspan
-  if (!J.touch && J.idle > 1.5) J.tx += (M.sin(t * .45) * J.lim * .7 - J.tx) * dt * .8;        // flies itself
+  if (keys.ArrowLeft) J.tx -= 30 * dt; if (keys.ArrowRight) J.tx += 30 * dt; if (keys.ArrowUp) J.toz -= 30 * dt; if (keys.ArrowDown) J.toz += 30 * dt;
+  J.lim = limAt(J.z + J.oz);                                                          // half the screen width where the jet is, minus a wingspan
+  if (!J.touch && J.idle > 1.5) { J.tx += (M.sin(t * .45) * J.lim * .7 - J.tx) * dt * .8; J.toz += ((J.zMin + J.zMax) / 2 + M.sin(t * .31) * (J.zMax - J.zMin) * .3 - J.toz) * dt * .6 }        // flies itself
+  J.toz = M.max(J.zMin, M.min(J.zMax, J.toz)); J.oz += (J.toz - J.oz) * M.min(1, dt * 6);
   J.tx = M.max(-J.lim, M.min(J.lim, J.tx));
   const px = J.x; J.x += (J.tx - J.x) * M.min(1, dt * 6); J.vx = (J.x - px) / dt;
   J.roll += (-J.vx * .045 - J.roll) * M.min(1, dt * 5);
   if (jet) {
-    jet.position.set(J.x, ALT + M.sin(t * 1.3) * .15, J.z); jet.rotation.set(-.08, 0, M.max(-.9, M.min(.9, J.roll)));
-    const s = U.uSun.value, gy = M.max(0, H(J.x, J.z) * LANDY);
-    jetShadow.position.set(J.x - s.x / s.y * (ALT - gy), gy + .06, J.z - s.z / s.y * (ALT - gy)); jetShadow.rotation.copy(jet.rotation); jetShadow.rotation.x = 0;
+    jet.position.set(J.x, ALT + M.sin(t * 1.3) * .15, J.z + J.oz); jet.rotation.set(-.08, 0, M.max(-.9, M.min(.9, J.roll)));
+    const s = U.uSun.value, jz = J.z + J.oz, gy = M.max(0, H(J.x, jz) * LANDY);
+    jetShadow.position.set(J.x - s.x / s.y * (ALT - gy), gy + .06, jz - s.z / s.y * (ALT - gy)); jetShadow.rotation.copy(jet.rotation); jetShadow.rotation.x = 0;
   }
   // camera, ocean and land follow the jet
   const cx = 0; cam.position.set(cx, 62, J.z + 30); cam.lookAt(cx, 0, J.z - 16);
