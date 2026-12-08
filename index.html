@@ -281,7 +281,7 @@ body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transit
     <button class="btn" data-go="settings">Settings</button>
     <button class="btn sm" data-go="credits" style="opacity:.8">Credits</button>
   </div>
-  <div class="ver">v1.1 · Drag anywhere to fly · the guns fire on their own</div>
+  <div class="ver">v1.2 · Touch and drag to fly and fire · lift off to hold fire</div>
 </div>
 
 <div id="ops" class="scr full">
@@ -442,9 +442,6 @@ function fitShadow() { // shadow box covers the visible field plus room for thin
 // post: bloom on hot things only, then ACES, then the grade and vignette from the style guide
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-// guard: a single NaN pixel would be smeared into black squares by the bloom blur, so clear any before it
-composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); bvec4 bad = bvec4(isnan(c.r) || isinf(c.r), isnan(c.g) || isinf(c.g), isnan(c.b) || isinf(c.b), false); if (any(bad)) c = vec4(0., 0., 0., 1.); gl_FragColor = vec4(min(c.rgb, vec3(64.)), c.a); }' }));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .7, .5, 1.35); composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const GRADE = { tDiffuse: { value: null }, uCon: { value: 1.12 }, uSat: { value: .94 }, uVig: { value: .3 }, uWarm: { value: new THREE.Color(1.04, 1.0, .93) }, uCool: { value: new THREE.Color(.9, .97, 1.06) }, uT: { value: 0 }, uAsp: { value: 1 } };
@@ -633,6 +630,7 @@ function pollInput() {
     if (p.buttons[14] && p.buttons[14].pressed) IN.kx = -1; if (p.buttons[15] && p.buttons[15].pressed) IN.kx = 1;
     if (p.buttons[12] && p.buttons[12].pressed) IN.kz = -1; if (p.buttons[13] && p.buttons[13].pressed) IN.kz = 1;
     const b = i => p.buttons[i] && p.buttons[i].pressed, edge = i => { const v = b(i), was = gpPrev[i]; gpPrev[i] = v; return v && !was };
+    IN.gpFire = b(2) || b(6) || (p.buttons[6] && p.buttons[6].value > .3);
     if (edge(0) || edge(5)) IN.roll = true; if (edge(1) || edge(4)) IN.bomb = true; if (edge(3) || edge(7)) IN.od = true; if (edge(9)) IN.pause = true;
     break;
   }
@@ -763,7 +761,7 @@ const GROUNDS = {
   mech: { hp: 55, val: 220, xp: 16, r: 1.7 },
 };
 const TIPS = [
-  'Drag anywhere on the screen to fly. Your jet follows your finger, so it never hides under it.',
+  'Touch and drag anywhere to fly. Your guns fire while your finger is down; lift off to stop.',
   'Double tap or press Roll to dodge. You can\'t be hit while rolling.',
   'Kills in quick succession build a combo. Higher combos pay more credits.',
   'The Drive meter fills as you fight. Fire it for double fire rate and extra damage.',
@@ -909,7 +907,7 @@ function makeChunk() {
   const m = new THREE.Mesh(g, terrMat); m.matrixAutoUpdate = true; scene.add(m);
   // trees and rocks: Quaternius Stylized Nature MegaKit models (CC0), one instanced mesh per model per chunk
   const nat = {};
-  for (const k in NAT) { const N = NAT[k], im = new THREE.InstancedMesh(N.geo, N.mats, N.rock ? 24 : 36); im.count = 0; im.visible = false; im.castShadow = true; im.receiveShadow = !!N.rock; if (N.depth) im.customDepthMaterial = N.depth; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); nat[k] = im }
+  for (const k in NAT) { const N = NAT[k], im = new THREE.InstancedMesh(N.geo, N.mats, N.rock ? 10 : 15); im.count = 0; im.visible = false; im.castShadow = true; im.receiveShadow = !!N.rock; if (N.depth) im.customDepthMaterial = N.depth; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); nat[k] = im }
   const RS = 41, rg = new THREE.BufferGeometry(), rp = new Float32Array(RS * 2 * 3), ru = new Float32Array(RS * 2 * 2), ri = [];
   for (let i = 0; i < RS - 1; i++) { const a = i * 2; ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
   rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.BufferAttribute(ru, 2)); rg.setIndex(ri);
@@ -1199,6 +1197,22 @@ function impact(x, y, z, s = 1, r = 1, g = .85, b = .5) {
   if (M.random() < .35) BOOMS.add({ x, y, z, life: .2, s0: 1.3 * s, s1: 1.6 * s, f0: BF.flash, fn: 9, fps: 45, rot: rnd(TAU), a0: .9, a1: .5 });
 }
 function muzzle(x, y, z, ang, s = 1, r = 1, g = .8, b = .45) { FXA.add({ x, y, z, life: .05, s0: 1.7 * s, s1: 2 * s, sx: .7, f0: pick(PX.muzzle), rot: ang, r, g, b, a0: 1, a1: .3 }) }
+// cannon fire, the barrel end: a white-hot star, a forward flame tongue, a hot glow and a puff of gun smoke left behind
+function muzzleBurst(x, y, z, s = 1) {
+  FXA.add({ x, y, z: z - .3 * s, life: .045, s0: 2.4 * s, s1: 2.9 * s, f0: pick(PX.muzzle), rot: rnd(-.3, .3), r: 1, g: .9, b: .65, a0: 1, a1: .4 });
+  FXA.add({ x, y, z: z - 1.1 * s, life: .04, s0: 2.6 * s, s1: 3.2 * s, sx: .28, f0: PX.streak, rot: 0, r: 1, g: .75, b: .4, a0: .9, a1: 0 });
+  FXA.add({ x, y: y + .1, z, life: .07, s0: 2.2 * s, s1: 3 * s, f0: PX.glow, r: 1, g: .7, b: .35, a0: .55, a1: 0 });
+  if (M.random() < .35) SOFT.add({ x: x + rnd(-.15, .15), y, z: z + .2, vz: 9, vx: rnd(-.6, .6), life: .45, s0: .35, s1: 1.3, f0: pick(PX.smoke), rot: rnd(TAU), r: .7, g: .68, b: .64, a0: .3, a1: 0, drag: 1.5 });
+}
+// a round striking a target: hot flash, sparks thrown back and out, dark fragments, a wisp of smoke;
+// heavier hits (or ground hits) kick up more
+function hitFx(x, y, z, s = 1, ground = 0) {
+  FXA.add({ x, y, z, life: .08, s0: 3 * s, s1: 4 * s, f0: pick(PX.star), rot: rnd(TAU), r: 1, g: .9, b: .65, a0: 1, a1: 0, gs: ground });
+  FXA.add({ x, y, z, life: .12, s0: 4.2 * s, s1: 1.6 * s, f0: PX.glow, r: 1, g: .65, b: .3, a0: .8, a1: 0, gs: ground });
+  for (let i = 0; i < 4 + s * 3; i++) { const a = PI + rnd(-1.3, 1.3), v = rnd(8, 22) * s; FXA.add({ x, y, z, vx: M.sin(a) * v, vz: -M.cos(a) * v, rot: M.atan2(M.sin(a), M.cos(a)), life: rnd(.14, .34), s0: rnd(1.4, 2.4), s1: .2, sx: .2, f0: PX.streak, r: 1, g: rnd(.6, .85), b: .3, a0: 1, a1: 0, drag: 5, gs: ground }) }
+  for (let i = 0; i < 2 + s; i++) { const a = rnd(TAU), v = rnd(3, 9); SOFT.add({ x, y, z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.3, .6), s0: rnd(.25, .45), s1: .1, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-12, 12), r: .1, g: .09, b: .08, a0: 1, a1: 0, drag: 3, gs: ground }) }
+  if (M.random() < .5) SOFT.add({ x, y, z, vz: 3, life: .7, s0: .6 * s, s1: 1.8 * s, f0: pick(PX.smoke), rot: rnd(TAU), r: .35, g: .34, b: .32, a0: .4, a1: 0, gs: ground });
+}
 function smoke(x, y, z, n, s = 2, gs = 0, dark = .25) {
   for (let i = 0; i < n; i++) { const a = rnd(TAU), v = rnd(.5, 3); const c = dark + rnd(0, .12); SOFT.add({ x: x + rnd(-.6, .6), y, z: z + rnd(-.6, .6), vx: M.sin(a) * v, vz: M.cos(a) * v - 2, life: rnd(1, 2.2), s0: s * rnd(.6, 1), s1: s * rnd(1.8, 2.8), rot: rnd(TAU), vr: rnd(-.6, .6), f0: pick(PX.smoke), r: c, g: c, b: c, a0: .8, a1: 0, drag: 1.2, gs }) }
 }
@@ -1320,7 +1334,7 @@ async function loadJets3D() {
 function jet3D(key, len, scheme) {
   const J = J3[key], P0 = JPAINT[scheme || JSCHEME[key]];
   const mats = { main: jetPaintMat(P0[0], P0[3]), sec: jetPaintMat(P0[1], null), acc: jetPaintMat(P0[2], null),
-    glass: new THREE.MeshStandardMaterial({ color: 0x1b2733, roughness: .05, metalness: .2, envMapIntensity: 1.6 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x1b2733, roughness: .22, metalness: .2, envMapIntensity: 1.6 }), // not glassier: a sharper sun glint overflows the half-float buffer and bloom turns it into black squares
     dark: new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: .55, metalness: .75 }) };
   const m = J.root.clone(true); const parts = {};
   m.traverse(o => {
@@ -1537,13 +1551,13 @@ function playerFlash(on) { if (!P.mats) return; for (const [o, m] of P.mats) o.m
 
 // ================= shots =================
 // player fire: gold tracers (Sky Force / Raptor cannon streams), violet-white beams, plasma bolts; never pink or cyan
-const PCOL = { vulcan: [1, .82, .48], laser: [.7, .85, 1], scatter: [1, .7, .35], plasma: [.55, .8, 1], drone: [1, .82, .48], rocket: [1, .85, .55], homing: [1, .9, .65] };
-const PVIS = { vulcan: [0, 1.6, .1], laser: [3, 1.1, .22], scatter: [0, 1, .16], plasma: [1, .8, .55], drone: [0, 1.4, .1], rocket: [2, .55, .5], homing: [2, .5, .5] }; // [bullet cell, length k, width]; missiles are 3D, see MISS
+const PCOL = { round: [1, .85, .6], vulcan: [1, .82, .48], laser: [.7, .85, 1], scatter: [1, .7, .35], plasma: [.55, .8, 1], drone: [1, .82, .48], rocket: [1, .85, .55], homing: [1, .9, .65] };
+const PVIS = { round: [0, .9, .07], vulcan: [0, 1.4, .08], laser: [3, 1.1, .22], scatter: [0, 1, .16], plasma: [1, .8, .55], drone: [0, 1.4, .1], rocket: [2, .55, .5], homing: [2, .5, .5] }; // [bullet cell, length k, width]; missiles are 3D, see MISS
 function pShot(x, z, ang, spd, dmg, o = {}) {
   const c = PCOL[o.w] || PCOL.vulcan, s = o.s || 1;
   const vx = M.sin(ang) * spd, vz = -M.cos(ang) * spd;
   const v = PVIS[o.w] || PVIS.vulcan;
-  return PSH.add({ x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s * v[1], s1: (o.len || 1.6) * s * v[1], sx: v[2], f0: o.kind === 'bomb' ? 0 : v[0], r: c[0], g: c[1], b: c[2], a0: 1, a1: 1, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0 });
+  return PSH.add({ x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s * v[1], s1: (o.len || 1.6) * s * v[1], sx: v[2], f0: o.kind === 'bomb' ? 0 : v[0], r: c[0], g: c[1], b: c[2], a0: o.w === 'round' ? .4 : .85, a1: o.w === 'round' ? .4 : .85, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0 });
 }
 function fireWeapons(dt) {
   const st = P.st, od = P.odT > 0, rofK = st.rof * (od ? 2 : 1), dK = st.pdmg * (od ? 1.3 : 1);
@@ -1554,7 +1568,9 @@ function fireWeapons(dt) {
     if (st.p === 'vulcan') {
       P.fireT += .085 / rofK; snd = 'cannon';
       const lanes = [[[-.45, 0], [.45, 0]], [[-.6, 0], [0, 0], [.6, 0]], [[-.4, 0], [.4, 0], [-1, -.04], [1, .04]], [[-.4, 0], [.4, 0], [0, 0], [-1.1, -.07], [1.1, .07]], [[-.4, 0], [.4, 0], [-1, -.04], [1, .04], [-1.4, -.13], [1.4, .13]], [[-.4, 0], [.4, 0], [0, 0], [-1, -.04], [1, .04], [-1.4, -.13], [1.4, .13]]][L - 1];
-      for (const [ox, a] of lanes) pShot(x + ox, z, a + rnd(-.012, .012), 70, 3.4 * dK, { w: 'vulcan', len: 2.4, f: SH.vulcan }); snd = 'gun';
+      P.rnd = (P.rnd || 0) + 1; const tracer = P.rnd % 4 === 0;
+      for (const [ox, a] of lanes) pShot(x + ox, z, a + rnd(-.012, .012), 80, 3.4 * dK, { w: tracer ? 'vulcan' : 'round', len: tracer ? 1.6 : .7, f: SH.vulcan }); snd = 'gun';
+      for (const [ox] of lanes.slice(0, 2)) muzzleBurst(x + ox * .6, AIR + .6, z - .7, 1.7); P.recoil = .16;
     } else if (st.p === 'laser') {
       P.fireT += .3 / rofK;
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1, w = .32 + L * .05;
@@ -1569,7 +1585,7 @@ function fireWeapons(dt) {
       for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .12; pShot(x + a * 4, z, a, 44, (16 + L * 3) * dK, { w: 'plasma', len: 2.4 + L * .15, f: SH.plasma, splash: 3 + L * .3, sdmg: (7 + L * 2) * dK, hr: 1.2 }) }
     }
     sfx(snd, snd === 'gun' ? .3 : snd === 'cannon' ? .3 : .38, st.p === 'scatter' ? .8 : 1, .05);
-    for (const sx of [-.45, .45]) muzzle(x + sx, AIR + .5, z - .5, 0, st.p === 'vulcan' ? 1 : 1.3, st.p === 'laser' || st.p === 'plasma' ? .5 : 1, st.p === 'laser' || st.p === 'plasma' ? .8 : .78, st.p === 'laser' || st.p === 'plasma' ? 1 : .4);
+    if (st.p !== 'vulcan') for (const sx of [-.45, .45]) muzzle(x + sx, AIR + .5, z - .5, 0, 1.3, st.p === 'laser' || st.p === 'plasma' ? .5 : 1, st.p === 'laser' || st.p === 'plasma' ? .8 : .78, st.p === 'laser' || st.p === 'plasma' ? 1 : .4);
   }
   // secondary
   if (st.s) {
@@ -1624,14 +1640,16 @@ function updatePlayer(dt) {
   // flight controls: surfaces follow the stick, burner lights up when pushing forward or in Drive
   const od = P.odT > 0, pz = (P.z - (P.pz ?? P.z)) / M.max(dt, 1e-3); P.pz = P.z;
   P.pitch = lerp(P.pitch || 0, clamp(-pz / 40, -.35, .35), M.min(1, dt * 8));
-  P.body.rotation.x = -P.pitch * .5;
+  P.body.rotation.x = -P.pitch * .5; P.recoil = M.max(0, (P.recoil || 0) - dt * 2); P.body.position.z = P.recoil * (M.random() * .6 + .4); // cannon kick
   animJet(P.body, dt, clamp(-P.vx / 25, -1, 1), clamp(-pz / 30, -1, 1), clamp(-P.vx / 40, -1, 1), od ? 1.6 : pz < -4 ? 1.25 : .75);
   jetVapour(P.body, P.x, AIR, P.z, M.max(0, M.abs(P.bank) - .35) * 2.2 + (od ? .5 : 0));
   if (od && M.random() < .5) FXA.add({ x: P.x + rnd(-1, 1), y: AIR, z: P.z + 1, vz: 16, life: .35, s0: 1.4, s1: .2, f0: 0, r: 1, g: .55, b: .25, a0: .5, a1: 0 });
   shadowOf(P.x, P.z, 3.2);
   // drones follow in formation
   for (const d of P.drones) { d.x = lerp(d.x, P.x + d.s * 3.2, M.min(1, dt * 7)); d.z = lerp(d.z, P.z + 1.4, M.min(1, dt * 7)); d.m.position.set(d.x, AIR, d.z); d.m.rotation.z = -P.bank * .8; FXA.once({ x: d.x, y: AIR, z: d.z + .9, s: .9, f: 0, r: .6, g: 1, b: .6, a: .8 }) }
-  fireWeapons(dt);
+  // guns fire only while you're on the stick: finger or mouse held down, Z / J / Enter held, or a gamepad trigger (Sky Force-style)
+  const firing = IN.drag || IN.fire || KEY.KeyZ || KEY.KeyJ || KEY.Enter || IN.gpFire;
+  if (firing) fireWeapons(dt); else { P.fireT = M.max(P.fireT - dt, 0); P.secT = M.max(P.secT - dt, 0) }
 }
 // air units' shadows on the ground, offset by the sun
 function shadowOf(x, z, s) { if (sun.castShadow) return; const k = 1 / FIELD.k; SOFT.once({ x: gX(x + SUN_OFF.x * 3), y: .2, z: gZ(z + SUN_OFF.z * 3), s: s * 1.15, sx: .8, f: 0, r: 0, g: 0, b: 0, a: .38 }) }
@@ -1823,13 +1841,14 @@ const TIMERS = [];
 function setTimeoutG(f, t) { TIMERS.push({ f, t }) }
 function updateTimers(dt) { for (let i = TIMERS.length - 1; i >= 0; i--) { TIMERS[i].t -= dt; if (TIMERS[i].t <= 0) { const f = TIMERS[i].f; TIMERS.splice(i, 1); f() } } }
 
-function flashEnemy(e) { if (e.flashT > 0) return; e.flashT = .05; for (const [o] of e.mats) o.material = o.userData.flashMat || FLASHMAT }
-function unflash(e, dt) { if (e.flashT > 0) { e.flashT -= dt; if (e.flashT <= 0) for (const [o, m] of e.mats) o.material = m } }
+// hits: jets glow hot for a frame (their own paint, lit from inside) instead of turning into a white cut-out
+function flashEnemy(e) { if (e.flashT > 0) return; e.flashT = .05; const J = e.m.userData.jet; if (J) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(.55, .3, .12) } else for (const [o] of e.mats) o.material = o.userData.flashMat || FLASHMAT }
+function unflash(e, dt) { if (e.flashT > 0) { e.flashT -= dt; if (e.flashT <= 0) { const J = e.m.userData.jet; if (J) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(0, 0, 0) } else for (const [o, m] of e.mats) o.material = m } } }
 function hitEnemy(e, d, x, z, noFx) {
   if (!e.alive) return;
   if (P.st.crit && M.random() < P.st.crit) d *= 2;
   e.hp -= d; flashEnemy(e);
-  if (!noFx) { impact(x, AIR + .6, z, 1); sparks(x, AIR + .5, z, 2, 10, 1, .85, .5); sfx('hit', .16, rnd(.9, 1.2), .07) }
+  if (!noFx) { if (e.air) { hitFx(x, AIR + .6, z, d > 8 ? 1.4 : 1); e.z -= .08 * M.min(4, d / 3) } else hitFx(gX(x), e.y + 1, gZ(z), d > 8 ? 1.4 : 1, 1); sfx('hit', .16, rnd(.9, 1.2), .07) }
   if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
@@ -2649,7 +2668,8 @@ function renderHangar3D(dt) {
 let perfAvg = 16, perfN = 0;
 function applyQuality() {
   const dpr = window.devicePixelRatio || 1, q = S.set.q;
-  PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : M.min(dpr, 1.6);
+  // phones and iPads have 2-3x screens: rendering at 1.25x looks the same in motion and roughly halves the pixel work
+  PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : M.min(dpr, IS_TOUCH ? 1.25 : 1.6);
   PR = PR_CAP;
   // low quality: no post stack, smaller shadow map (iPad mini safety valve)
   POST = q !== 'low'; const ms = q === 'low' ? 1024 : 2048;

@@ -61,9 +61,6 @@ function fitShadow() { // shadow box covers the visible field plus room for thin
 // post: bloom on hot things only, then ACES, then the grade and vignette from the style guide
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-// guard: a single NaN pixel would be smeared into black squares by the bloom blur, so clear any before it
-composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); bvec4 bad = bvec4(isnan(c.r) || isinf(c.r), isnan(c.g) || isinf(c.g), isnan(c.b) || isinf(c.b), false); if (any(bad)) c = vec4(0., 0., 0., 1.); gl_FragColor = vec4(min(c.rgb, vec3(64.)), c.a); }' }));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .7, .5, 1.35); composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const GRADE = { tDiffuse: { value: null }, uCon: { value: 1.12 }, uSat: { value: .94 }, uVig: { value: .3 }, uWarm: { value: new THREE.Color(1.04, 1.0, .93) }, uCool: { value: new THREE.Color(.9, .97, 1.06) }, uT: { value: 0 }, uAsp: { value: 1 } };
@@ -252,6 +249,7 @@ function pollInput() {
     if (p.buttons[14] && p.buttons[14].pressed) IN.kx = -1; if (p.buttons[15] && p.buttons[15].pressed) IN.kx = 1;
     if (p.buttons[12] && p.buttons[12].pressed) IN.kz = -1; if (p.buttons[13] && p.buttons[13].pressed) IN.kz = 1;
     const b = i => p.buttons[i] && p.buttons[i].pressed, edge = i => { const v = b(i), was = gpPrev[i]; gpPrev[i] = v; return v && !was };
+    IN.gpFire = b(2) || b(6) || (p.buttons[6] && p.buttons[6].value > .3);
     if (edge(0) || edge(5)) IN.roll = true; if (edge(1) || edge(4)) IN.bomb = true; if (edge(3) || edge(7)) IN.od = true; if (edge(9)) IN.pause = true;
     break;
   }

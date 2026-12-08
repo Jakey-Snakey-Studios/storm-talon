@@ -132,7 +132,7 @@ function makeChunk() {
   const m = new THREE.Mesh(g, terrMat); m.matrixAutoUpdate = true; scene.add(m);
   // trees and rocks: Quaternius Stylized Nature MegaKit models (CC0), one instanced mesh per model per chunk
   const nat = {};
-  for (const k in NAT) { const N = NAT[k], im = new THREE.InstancedMesh(N.geo, N.mats, N.rock ? 24 : 36); im.count = 0; im.visible = false; im.castShadow = true; im.receiveShadow = !!N.rock; if (N.depth) im.customDepthMaterial = N.depth; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); nat[k] = im }
+  for (const k in NAT) { const N = NAT[k], im = new THREE.InstancedMesh(N.geo, N.mats, N.rock ? 10 : 15); im.count = 0; im.visible = false; im.castShadow = true; im.receiveShadow = !!N.rock; if (N.depth) im.customDepthMaterial = N.depth; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); nat[k] = im }
   const RS = 41, rg = new THREE.BufferGeometry(), rp = new Float32Array(RS * 2 * 3), ru = new Float32Array(RS * 2 * 2), ri = [];
   for (let i = 0; i < RS - 1; i++) { const a = i * 2; ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
   rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.BufferAttribute(ru, 2)); rg.setIndex(ri);

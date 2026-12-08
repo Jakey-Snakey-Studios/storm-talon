@@ -2,7 +2,8 @@
 let perfAvg = 16, perfN = 0;
 function applyQuality() {
   const dpr = window.devicePixelRatio || 1, q = S.set.q;
-  PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : M.min(dpr, 1.6);
+  // phones and iPads have 2-3x screens: rendering at 1.25x looks the same in motion and roughly halves the pixel work
+  PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : M.min(dpr, IS_TOUCH ? 1.25 : 1.6);
   PR = PR_CAP;
   // low quality: no post stack, smaller shadow map (iPad mini safety valve)
   POST = q !== 'low'; const ms = q === 'low' ? 1024 : 2048;

@@ -13,26 +13,24 @@ for o in [x for x in bpy.data.objects if x.type == 'MESH']:
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
     leafmat = {i for i, s in enumerate(o.material_slots) if s.material and 'leaf' in s.material.name.lower()}
-    # islands of leaf faces
-    seen = set(); kill = []
+    # leaf cards in this pack share vertices, so thin them per card: faces are paired into quads by shared edges,
+    # roughly (1 - keep) of the cards are removed and each kept card grows a little to keep the crown full
+    seen = set(); kill = []; grow = []
     for f in bm.faces:
         if f.index in seen or f.material_index not in leafmat: continue
-        stack = [f]; isl = []
-        while stack:
-            g = stack.pop()
-            if g.index in seen: continue
-            seen.add(g.index); isl.append(g)
-            for e in g.edges:
-                for h in e.link_faces:
-                    if h.index not in seen and h.material_index in leafmat: stack.append(h)
-        if random.random() > keep: kill.extend(isl)
-        else:
-            vs = {v for g in isl for v in g.verts}; c = sum((v.co for v in vs), Vector()) / len(vs)
-            for v in vs: v.co = c + (v.co - c) * 1.28
+        card = [f]; seen.add(f.index)
+        for e in f.edges:
+            for h in e.link_faces:
+                if h is not f and h.index not in seen and h.material_index in leafmat and len(card) < 2: card.append(h); seen.add(h.index)
+        (kill if random.random() > keep else grow).append(card)
+    kill = [f for c in kill for f in c]
+    for c in grow:
+        vs = {v for g in c for v in g.verts}; ctr = sum((v.co for v in vs), Vector()) / len(vs)
+        for v in vs: v.co = ctr + (v.co - ctr) * 1.25
     bmesh.ops.delete(bm, geom=list(set(kill)), context='FACES')
     bm.to_mesh(o.data); bm.free()
     if len(leafmat) < len(o.material_slots):
-        d = o.modifiers.new('d', 'DECIMATE'); d.ratio = .5
+        d = o.modifiers.new('d', 'DECIMATE'); d.ratio = .22
         bpy.ops.object.modifier_apply(modifier='d')
 bpy.ops.export_scene.gltf(filepath=dst, export_format='GLB', export_image_format='WEBP')
 print('TRIS', sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH'))

@@ -85,7 +85,7 @@ async function loadJets3D() {
 function jet3D(key, len, scheme) {
   const J = J3[key], P0 = JPAINT[scheme || JSCHEME[key]];
   const mats = { main: jetPaintMat(P0[0], P0[3]), sec: jetPaintMat(P0[1], null), acc: jetPaintMat(P0[2], null),
-    glass: new THREE.MeshStandardMaterial({ color: 0x1b2733, roughness: .05, metalness: .2, envMapIntensity: 1.6 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x1b2733, roughness: .22, metalness: .2, envMapIntensity: 1.6 }), // not glassier: a sharper sun glint overflows the half-float buffer and bloom turns it into black squares
     dark: new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: .55, metalness: .75 }) };
   const m = J.root.clone(true); const parts = {};
   m.traverse(o => {

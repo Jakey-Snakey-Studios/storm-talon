@@ -119,7 +119,7 @@ const GROUNDS = {
   mech: { hp: 55, val: 220, xp: 16, r: 1.7 },
 };
 const TIPS = [
-  'Drag anywhere on the screen to fly. Your jet follows your finger, so it never hides under it.',
+  'Touch and drag anywhere to fly. Your guns fire while your finger is down; lift off to stop.',
   'Double tap or press Roll to dodge. You can\'t be hit while rolling.',
   'Kills in quick succession build a combo. Higher combos pay more credits.',
   'The Drive meter fills as you fight. Fire it for double fire rate and extra damage.',

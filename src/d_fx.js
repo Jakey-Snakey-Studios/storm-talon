@@ -110,6 +110,22 @@ function impact(x, y, z, s = 1, r = 1, g = .85, b = .5) {
   if (M.random() < .35) BOOMS.add({ x, y, z, life: .2, s0: 1.3 * s, s1: 1.6 * s, f0: BF.flash, fn: 9, fps: 45, rot: rnd(TAU), a0: .9, a1: .5 });
 }
 function muzzle(x, y, z, ang, s = 1, r = 1, g = .8, b = .45) { FXA.add({ x, y, z, life: .05, s0: 1.7 * s, s1: 2 * s, sx: .7, f0: pick(PX.muzzle), rot: ang, r, g, b, a0: 1, a1: .3 }) }
+// cannon fire, the barrel end: a white-hot star, a forward flame tongue, a hot glow and a puff of gun smoke left behind
+function muzzleBurst(x, y, z, s = 1) {
+  FXA.add({ x, y, z: z - .3 * s, life: .045, s0: 2.4 * s, s1: 2.9 * s, f0: pick(PX.muzzle), rot: rnd(-.3, .3), r: 1, g: .9, b: .65, a0: 1, a1: .4 });
+  FXA.add({ x, y, z: z - 1.1 * s, life: .04, s0: 2.6 * s, s1: 3.2 * s, sx: .28, f0: PX.streak, rot: 0, r: 1, g: .75, b: .4, a0: .9, a1: 0 });
+  FXA.add({ x, y: y + .1, z, life: .07, s0: 2.2 * s, s1: 3 * s, f0: PX.glow, r: 1, g: .7, b: .35, a0: .55, a1: 0 });
+  if (M.random() < .35) SOFT.add({ x: x + rnd(-.15, .15), y, z: z + .2, vz: 9, vx: rnd(-.6, .6), life: .45, s0: .35, s1: 1.3, f0: pick(PX.smoke), rot: rnd(TAU), r: .7, g: .68, b: .64, a0: .3, a1: 0, drag: 1.5 });
+}
+// a round striking a target: hot flash, sparks thrown back and out, dark fragments, a wisp of smoke;
+// heavier hits (or ground hits) kick up more
+function hitFx(x, y, z, s = 1, ground = 0) {
+  FXA.add({ x, y, z, life: .08, s0: 3 * s, s1: 4 * s, f0: pick(PX.star), rot: rnd(TAU), r: 1, g: .9, b: .65, a0: 1, a1: 0, gs: ground });
+  FXA.add({ x, y, z, life: .12, s0: 4.2 * s, s1: 1.6 * s, f0: PX.glow, r: 1, g: .65, b: .3, a0: .8, a1: 0, gs: ground });
+  for (let i = 0; i < 4 + s * 3; i++) { const a = PI + rnd(-1.3, 1.3), v = rnd(8, 22) * s; FXA.add({ x, y, z, vx: M.sin(a) * v, vz: -M.cos(a) * v, rot: M.atan2(M.sin(a), M.cos(a)), life: rnd(.14, .34), s0: rnd(1.4, 2.4), s1: .2, sx: .2, f0: PX.streak, r: 1, g: rnd(.6, .85), b: .3, a0: 1, a1: 0, drag: 5, gs: ground }) }
+  for (let i = 0; i < 2 + s; i++) { const a = rnd(TAU), v = rnd(3, 9); SOFT.add({ x, y, z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.3, .6), s0: rnd(.25, .45), s1: .1, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-12, 12), r: .1, g: .09, b: .08, a0: 1, a1: 0, drag: 3, gs: ground }) }
+  if (M.random() < .5) SOFT.add({ x, y, z, vz: 3, life: .7, s0: .6 * s, s1: 1.8 * s, f0: pick(PX.smoke), rot: rnd(TAU), r: .35, g: .34, b: .32, a0: .4, a1: 0, gs: ground });
+}
 function smoke(x, y, z, n, s = 2, gs = 0, dark = .25) {
   for (let i = 0; i < n; i++) { const a = rnd(TAU), v = rnd(.5, 3); const c = dark + rnd(0, .12); SOFT.add({ x: x + rnd(-.6, .6), y, z: z + rnd(-.6, .6), vx: M.sin(a) * v, vz: M.cos(a) * v - 2, life: rnd(1, 2.2), s0: s * rnd(.6, 1), s1: s * rnd(1.8, 2.8), rot: rnd(TAU), vr: rnd(-.6, .6), f0: pick(PX.smoke), r: c, g: c, b: c, a0: .8, a1: 0, drag: 1.2, gs }) }
 }
