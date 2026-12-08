@@ -200,3 +200,19 @@ function updateHud() {
   hudSet('side', side, (e, v) => e.textContent = v);
   if (G.boss) { const B = G.boss, hp = B.parts.reduce((a, p) => a + M.max(0, p.hp), 0) + M.max(0, B.core.hp); hudSet('bossI', M.round(hp / B.hpMax * 300) / 300, (e, v) => e.style.transform = `scaleX(${v})`) }
 }
+
+// studio tools
+if (window.JSSDEV) JSSDEV.setup({
+  game: 'Storm Talon', logo: '.logo',
+  save: () => { save(); try { refreshTop() } catch (e) { } try { if ($('hangar') && !$('hangar').hidden) renderHangar() } catch (e) { } },
+  reset: () => { DBG.god = false },
+  actions: [
+    { label: '+ 100,000 Credits', run: () => { S.cr += 100000 }, done: 'Added 100,000 credits.' },
+    { label: '+ 1,000,000 Credits', run: () => { S.cr += 1000000 }, done: 'Added 1,000,000 credits.' },
+    { label: 'Unlock All Jets', run: () => { for (const k in JETS) if (!S.jets[k]) S.jets[k] = { a: 0, s: 0, e: 0, r: 0 } }, done: 'Every jet unlocked.' },
+    { label: 'Unlock All Weapons', run: () => { for (const k in ARMS) if (!S.arms[k]) S.arms[k] = 1 }, done: 'Every weapon unlocked.' },
+    { label: 'Max This Jet', run: () => { const u = S.jets[S.jet]; for (const k in u) u[k] = 5; for (const k in S.arms) S.arms[k] = 5 }, done: 'Jet and weapons maxed.' },
+    { label: 'Unlock All Sectors', run: () => { SECTORS.forEach((s, i) => { if ((S.prog[i] || 0) < 5) S.prog[i] = 5 }) }, done: 'Every sector open.' },
+    { label: 'No Damage', toggle: { get: () => !!DBG.god, set: v => { DBG.god = !!v } } },
+  ]
+});
