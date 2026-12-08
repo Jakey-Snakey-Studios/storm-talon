@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Storm Talon · Water Test</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b2c3c;touch-action:none;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+canvas{display:block;width:100vw;height:100dvh}
+#hud{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));color:#fff;text-shadow:0 1px 3px #0008;font-size:14px;line-height:1.35;pointer-events:none}
+#hud b{font-size:17px;letter-spacing:.5px}
+#btns{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:8px}
+#btns button{font:600 14px system-ui,sans-serif;color:#fff;background:#0009;border:1px solid #fff5;border-radius:10px;padding:9px 13px;min-height:44px}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font-size:18px;background:#0b2c3c;transition:opacity .6s}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
+</head>
+<body>
+<div id="hud"><b>Storm Talon · Water Test</b><br><span id="tip">Drag To Fly · It Flies Itself If You Let Go</span><br><span id="fps"></span></div>
+<div id="btns"><button id="bSun">Sunset</button><button id="bSea">Choppy Sea</button></div>
+<div id="load">Loading…</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const M = Math, $ = id => document.getElementById(id);
+const fail = e => { $('load').textContent = 'Could not load: ' + (e && e.message || e); console.error(e) };
+addEventListener('error', e => fail(e.error || e.message));
+
+// ---------- renderer, scene, camera ----------
+const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+R.setPixelRatio(M.min(devicePixelRatio, 1.6)); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+document.body.prepend(R.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, 1, 600);
+const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
+const sunL = new THREE.DirectionalLight(0xfff3dc, 2.6), hemi = new THREE.HemisphereLight(0xbfe4ff, 0x2a5560, 1.1);
+scene.add(sunL, sunL.target, hemi);
+
+// ---------- one height map shared by the GPU and the game code (so trees, boats and shores agree) ----------
+const N = 256, HD = new Float32Array(N * N), HH = new Uint16Array(N * N);
+{
+  let s = 1234567; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const acc = new Float32Array(N * N);
+  for (const [cells, amp] of [[8, 1], [16, .5], [32, .25], [64, .12]]) {
+    const g = []; for (let i = 0; i < cells * cells; i++) g.push(rnd());
+    const c = N / cells, sm = t => t * t * (3 - 2 * t);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const gx = x / c, gy = y / c, ix = M.floor(gx), iy = M.floor(gy), fx = sm(gx - ix), fy = sm(gy - iy);
+      const G = (a, b) => g[((b % cells) * cells) + (a % cells)];
+      const v = G(ix, iy) * (1 - fx) * (1 - fy) + G(ix + 1, iy) * fx * (1 - fy) + G(ix, iy + 1) * (1 - fx) * fy + G(ix + 1, iy + 1) * fx * fy;
+      acc[y * N + x] += v * amp;
+    }
+  }
+  let lo = 1e9, hi = -1e9; for (const v of acc) { lo = M.min(lo, v); hi = M.max(hi, v) }
+  for (let i = 0; i < N * N; i++) { HH[i] = THREE.DataUtils.toHalfFloat((acc[i] - lo) / (hi - lo)); HD[i] = THREE.DataUtils.fromHalfFloat(HH[i]) }
+}
+const hTex = new THREE.DataTexture(HH, N, N, THREE.RedFormat, THREE.HalfFloatType);
+hTex.wrapS = hTex.wrapT = THREE.RepeatWrapping; hTex.magFilter = hTex.minFilter = THREE.LinearFilter; hTex.needsUpdate = true;
+const samp = (u, v) => { // bilinear, same as the GPU
+  const x = u * N - .5, y = v * N - .5, ix = M.floor(x), iy = M.floor(y), fx = x - ix, fy = y - iy;
+  const g = (a, b) => HD[(((b % N) + N) % N) * N + (((a % N) + N) % N)];
+  return (g(ix, iy) * (1 - fx) + g(ix + 1, iy) * fx) * (1 - fy) + (g(ix, iy + 1) * (1 - fx) + g(ix + 1, iy + 1) * fx) * fy;
+};
+const SEA = .86; // larger = less land
+const H = (x, z) => samp(x / 520, z / 520) + .3 * samp(x / 150 + .31, z / 150 + .31) - SEA; // >0 is land
+const HGLSL = `uniform sampler2D uH;
+float H(vec2 p){ return texture2D(uH,p/520.).r + .3*texture2D(uH,p/150.+.31).r - ${SEA.toFixed(3)}; }`;
+const LANDY = 18; // land height scale
+window.__H = H;
+
+// ---------- shared uniforms ----------
+const U = {
+  uH: { value: hTex }, uT: { value: 0 }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() },
+  uDeep: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uShal: { value: new THREE.Color() },
+  uSkyH: { value: new THREE.Color() }, uSkyZ: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() },
+  uChop: { value: 1 }, uShips: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, -1)) },
+  uN: { value: null }
+};
+const CLOUD = `float cloud(vec2 p){ vec2 q=p+uT*vec2(1.2,-2.4); return smoothstep(.52,.78, texture2D(uH,q/300.+.5).r*.7 + texture2D(uH,q/90.+.2).r*.3); }`;
+
+// ---------- the ocean ----------
+const water = new THREE.Mesh(new THREE.PlaneGeometry(420, 420).rotateX(-M.PI / 2), new THREE.ShaderMaterial({
+  uniforms: U,
+  vertexShader: `varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `${HGLSL}
+uniform sampler2D uN; uniform float uT, uChop; uniform vec3 uSun, uSunC, uDeep, uMid, uShal, uSkyH, uSkyZ, uHaze; uniform vec4 uShips[4];
+varying vec3 vP;
+${CLOUD}
+vec3 nm(vec2 uv){ vec3 c=texture2D(uN,uv).rgb*2.-1.; return vec3(c.r,c.b,c.g); }
+void main(){
+  vec2 p=vP.xz; float h=H(p); float dep=clamp(-h/.2,0.,1.);           // 0 at the shore, 1 in deep water
+  float calm=mix(.35,1.,smoothstep(0.,.5,dep));
+  vec3 a=nm(p*.050+vec2(uT*.010,-uT*.022)), b=nm(p*.120+vec2(-uT*.028,-uT*.010)), c=nm(p*.016+vec2(uT*.004,-uT*.008));
+  vec2 s=(a.xz+b.xz*.55+c.xz*1.1)*uChop*calm;
+  vec3 n=normalize(vec3(s.x,3.2,s.y));
+  vec3 V=normalize(cameraPosition-vP);
+  float F=.02+.98*pow(1.-max(dot(n,V),0.),5.);
+  vec3 Rr=reflect(-V,n); vec3 sky=mix(uSkyH,uSkyZ,pow(clamp(Rr.y,0.,1.),.6));
+  // body colour: deep blue, teal, then turquoise over sand
+  vec3 body=mix(uShal,uMid,smoothstep(0.,.32,dep)); body=mix(body,uDeep,smoothstep(.3,1.,dep));
+  float crest=clamp((s.x+s.y)*.5+.1,0.,1.); body+=uMid*crest*.25*dep;            // light through wave crests
+  // sunlight dancing on the sand in the shallows
+  float ca=texture2D(uN,p*.21+uT*vec2(.03,.02)).r*texture2D(uN,p*.17-uT*vec2(.02,.035)).g;
+  body+=vec3(.55,.6,.5)*smoothstep(.22,.42,ca)*(1.-smoothstep(.0,.35,dep))*.55;
+  float cs=cloud(p);
+  body*=1.-.38*cs;
+  body+=uSkyZ*.07; body*=1.+dot(n.xz,normalize(uSun.xz))*2.2; vec3 col=mix(body,sky*(1.-.3*cs),F*.85);
+  vec3 Hh=normalize(uSun+V); float nh=max(dot(n,Hh),0.);
+  col+=uSunC*(pow(nh,900.)*4.+pow(nh,140.)*.05)*(1.-.85*cs)*calm;
+  // foam: surf rolling onto the beach, whitecaps, ship wakes
+  float fn=texture2D(uN,p*.33+uT*vec2(.02,-.03)).g;
+  float band=fract(dep*7.+uT*.18);
+  float surf=(1.-smoothstep(.0,.16,dep))*smoothstep(.55,.95,band*.6+fn*.7)*.9 + (1.-smoothstep(0.,.03,dep+(fn-.5)*.04));
+  float caps=smoothstep(.9,1.,fn*texture2D(uN,p*.07-uT*.01).b*1.5)*smoothstep(.55,.8,texture2D(uH,p/60.+uT*.004).r)*.6*dep*max(uChop-1.,0.);
+  float wake=0.;
+  for(int i=0;i<4;i++){ vec4 sh=uShips[i]; if(sh.w<0.) continue;
+    vec2 f=vec2(sin(sh.z),cos(sh.z)), r=vec2(f.y,-f.x), d=p-sh.xy; float bk=-dot(d,f), l=dot(d,r), L=sh.w;
+    if(bk>-L*.5 && bk<45.){ float back=max(bk,0.), fade=1.-back/45.;
+      float arm=abs(abs(l)-back*.36-L*.12);                                       // the V of the Kelvin wake
+      wake+=smoothstep(.45+back*.018,0.,arm)*fade*fade*smoothstep(.3,.8,fn)*.32;
+      wake+=smoothstep(L*.1+back*.03,0.,abs(l))*smoothstep(30.,0.,back)*(.15+fn*.4)*step(-L*.45,bk); // churned water behind
+    }}
+  float foam=clamp(surf+caps+wake,0.,1.);
+  col=mix(col,vec3(.93,.97,.98)*(1.-.3*cs),foam);
+  if(h>0.) col=vec3(.62,.56,.42)*(uSunC*max(uSun.y,0.)*1.1+uSkyZ*.4)*(1.-.5*cs);   // wet sand where the land mesh dips between grid points
+  float dist=length(cameraPosition-vP); col=mix(col,uHaze,smoothstep(70.,230.,dist)*.55);
+  gl_FragColor=vec4(col,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`
+}));
+scene.add(water);
+
+// ---------- islands (same height map, lifted out of the sea) ----------
+const land = new THREE.Mesh(new THREE.PlaneGeometry(240, 300, 240, 300).rotateX(-M.PI / 2), new THREE.ShaderMaterial({
+  uniforms: U,
+  vertexShader: `${HGLSL}
+varying vec3 vP; varying float vH;
+void main(){ vec4 w=modelMatrix*vec4(position,1.); float h=H(w.xz); vH=h; w.y= h>0. ? h*${LANDY}. : h*8.-.4; vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `uniform sampler2D uH; uniform float uT; uniform vec3 uSun, uSunC, uHaze, uSkyZ;
+varying vec3 vP; varying float vH;
+${CLOUD}
+void main(){
+  vec3 n=normalize(cross(dFdx(vP),dFdy(vP))); if(n.y<0.) n=-n;
+  float h=vH;
+  vec3 sand=vec3(.86,.78,.58), grass=vec3(.36,.56,.24), forest=vec3(.18,.36,.16), rock=vec3(.48,.46,.42);
+  vec3 c=mix(sand,grass,smoothstep(.012,.03,h)); c=mix(c,forest,smoothstep(.06,.12,h)); c=mix(c,rock,smoothstep(.17,.26,h)*smoothstep(.75,.45,n.y));
+  c=mix(c,rock,smoothstep(.6,.4,n.y)*.6);
+  c*=.85+.3*texture2D(uH,vP.xz/6.).r;
+  float cs=cloud(vP.xz);
+  float dif=max(dot(n,uSun),0.)*(1.-.6*cs);
+  vec3 col=c*(uSunC*dif*1.1+uSkyZ*.45);
+  float dist=length(cameraPosition-vP); col=mix(col,uHaze,smoothstep(70.,230.,dist)*.55);
+  gl_FragColor=vec4(col,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`
+}));
+scene.add(land);
+
+// ---------- palm-ish trees on the islands ----------
+const treeGeo = (() => {
+  const t = new THREE.CylinderGeometry(.12, .2, 1.6, 5).translate(0, .8, 0), c = new THREE.ConeGeometry(1.1, 2.2, 6).translate(0, 2.4, 0);
+  const col = (g, h) => { const a = []; for (let i = 0; i < g.attributes.position.count; i++) a.push(...new THREE.Color(h).toArray()); g.setAttribute('color', new THREE.Float32BufferAttribute(a, 3)); return g };
+  const g = new THREE.BufferGeometry(), A = col(t, 0x6b4a2e), B = col(c, 0x2f6a2a);
+  const merge = k => [...A.attributes[k].array, ...B.attributes[k].array];
+  g.setAttribute('position', new THREE.Float32BufferAttribute(merge('position'), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(merge('normal'), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(merge('color'), 3));
+  const ia = A.index ? [...A.index.array] : [], ib = B.index ? [...B.index.array].map(i => i + A.attributes.position.count) : []; g.setIndex([...ia, ...ib]);
+  return g;
+})();
+const TN = 900, trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), TN);
+trees.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(trees);
+const tz = new Float32Array(TN).fill(1e9); let tNext = 0, rowZ = 60;
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), hide = new THREE.Matrix4().makeScale(0, 0, 0);
+for (let i = 0; i < TN; i++) trees.setMatrixAt(i, hide);
+let tseed = 99; const tr = () => (tseed = (tseed * 16807) % 2147483647) / 2147483647;
+function growTrees(frontZ) {
+  while (rowZ > frontZ) {
+    for (let x = -110; x < 110; x += 2.6) {
+      const px = x + tr() * 2, pz = rowZ + tr() * 2, h = H(px, pz);
+      if (h > .03 && h < .17 && tr() < .7) {
+        const s = .7 + tr() * .7; _p.set(px, h * LANDY - .1, pz); _q.setFromAxisAngle(_s.set(0, 1, 0), tr() * 6.3); _s.setScalar(s);
+        trees.setMatrixAt(tNext, _m.compose(_p, _q, _s)); tz[tNext] = pz; tNext = (tNext + 1) % TN;
+      }
+    }
+    rowZ -= 2.6;
+  }
+  trees.instanceMatrix.needsUpdate = true;
+}
+
+// ---------- models ----------
+const gl = new GLTFLoader(), texL = new THREE.TextureLoader();
+const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer };
+const parse = (buf, base = '') => new Promise((res, rej) => gl.parse(buf, base, g => res(g.scene), rej));
+const fitZ = (g, len) => { const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), k = len / M.max(s.z, s.x); g.position.set(-c.x * k, -b.min.y * k, -c.z * k); g.scale.setScalar(k); const w = new THREE.Group(); w.add(g); return w };
+
+let jet, jetShadow; const boats = [];
+async function load() {
+  const [nTex, jj, jTex, cargo, speed, tug] = await Promise.all([
+    texL.loadAsync('tex/waternormals.jpg'), fetch('models/ship_Striker.json').then(r => r.json()), texL.loadAsync('tex/striker_blue.webp'),
+    fetch('models/water/ship-cargo-a.glb').then(r => r.arrayBuffer()).then(b => parse(b, 'models/water/')),
+    fetch('models/water/boat-speed-a.glb').then(r => r.arrayBuffer()).then(b => parse(b, 'models/water/')),
+    fetch('models/water/boat-tug-a.glb').then(r => r.arrayBuffer()).then(b => parse(b, 'models/water/'))]);
+  nTex.wrapS = nTex.wrapT = THREE.RepeatWrapping; nTex.anisotropy = 4; U.uN.value = nTex;
+  jTex.colorSpace = THREE.SRGBColorSpace; jTex.flipY = false;
+  const js = await parse(b64(jj.glb));
+  const mat = new THREE.MeshStandardMaterial({ map: jTex, metalness: .45, roughness: .45, envMapIntensity: 1.2 });
+  js.traverse(o => { if (o.isMesh) o.material = mat });
+  jet = new THREE.Group(); const inner = fitZ(js, 5.2); inner.position.y -= .6; inner.rotation.y = M.PI; jet.add(inner); scene.add(jet);
+  // flat dark copy of the jet = its shadow on the water
+  jetShadow = inner.clone(true); const sm = new THREE.MeshBasicMaterial({ color: 0x001018, transparent: true, opacity: .32, depthWrite: false });
+  jetShadow.traverse(o => { if (o.isMesh) o.material = sm }); const sg = new THREE.Group(); sg.add(jetShadow); sg.scale.y = .02; scene.add(sg); jetShadow = sg;
+  const kinds = { cargo: [cargo, 12, 3.2], speed: [speed, 3.6, 11], tug: [tug, 5, 5] };
+  for (const [k, n] of [['cargo', 1], ['speed', 2], ['tug', 1]]) for (let i = 0; i < n; i++) {
+    const [src, len, v] = kinds[k], g = fitZ(src.clone(true), len); g.position.y = -len * .04; scene.add(g);
+    boats.push({ g, len, v, alive: false });
+  }
+}
+
+// ---------- looks ----------
+const LOOKS = {
+  noon: { sun: [.62, .74, -.12], sunC: 0xfff1d8, deep: 0x0e5a84, mid: 0x168aa2, shal: 0x52dccd, skyH: 0xd6ecf6, skyZ: 0x5fa6d8, haze: 0x9fd0e6, exp: 1.05, hemi: 1.1 },
+  sunset: { sun: [-.72, .34, -.36], sunC: 0xffb070, deep: 0x24577e, mid: 0x347a94, shal: 0x6cc0b0, skyH: 0xffc89a, skyZ: 0x9aa0d0, haze: 0xc9a2a8, exp: 1.0, hemi: .75 }
+};
+let look = 'noon';
+function applyLook() {
+  const L = LOOKS[look]; U.uSun.value.set(...L.sun).normalize(); U.uSunC.value.setHex(L.sunC);
+  U.uDeep.value.setHex(L.deep); U.uMid.value.setHex(L.mid); U.uShal.value.setHex(L.shal);
+  U.uSkyH.value.setHex(L.skyH); U.uSkyZ.value.setHex(L.skyZ); U.uHaze.value.setHex(L.haze);
+  for (const k of ['uDeep', 'uMid', 'uShal', 'uSkyH', 'uSkyZ', 'uHaze', 'uSunC']) U[k].value.convertSRGBToLinear();
+  sunL.color.setHex(L.sunC); hemi.intensity = L.hemi; R.toneMappingExposure = L.exp; scene.background = new THREE.Color(L.haze);
+  $('bSun').textContent = look === 'noon' ? 'Sunset' : 'Noon';
+}
+$('bSun').onclick = e => { e.stopPropagation(); look = look === 'noon' ? 'sunset' : 'noon'; applyLook() };
+$('bSea').onclick = e => { e.stopPropagation(); const c = U.uChop.value < 1.2; U.uChop.value = c ? 1.7 : 1; $('bSea').textContent = c ? 'Calm Sea' : 'Choppy Sea' };
+applyLook();
+
+// ---------- post ----------
+const comp = new EffectComposer(R); comp.addPass(new RenderPass(scene, cam));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .55, .35, .92); comp.addPass(bloom); comp.addPass(new OutputPass());
+function fit() {
+  const w = innerWidth, h = innerHeight; R.setSize(w, h, false); comp.setSize(w, h); cam.aspect = w / h;
+  cam.fov = w / h < 1 ? 50 : 38; cam.updateProjectionMatrix(); bloom.resolution.set(w / 2, h / 2);
+}
+addEventListener('resize', fit); fit();
+
+// ---------- input ----------
+const J = { x: 0, z: 0, vx: 0, roll: 0, tx: 0, touch: false, idle: 0 };
+let dragX = null;
+addEventListener('pointerdown', e => { dragX = e.clientX; J.touch = true });
+addEventListener('pointermove', e => { if (dragX === null) return; J.tx += (e.clientX - dragX) * (60 / innerWidth) * (innerWidth < innerHeight ? 1.4 : 1); dragX = e.clientX; J.idle = 0 });
+addEventListener('pointerup', () => { dragX = null; J.touch = false });
+const keys = {}; addEventListener('keydown', e => { keys[e.key] = 1; J.touch = true; J.idle = 0 }); addEventListener('keyup', e => { keys[e.key] = 0; J.touch = false });
+
+// ---------- loop ----------
+const SPEED = 16, ALT = 13; let last = performance.now(), t = 0, fr = 0, fAcc = 0;
+function spawnBoat(b) {
+  for (let k = 0; k < 20; k++) {
+    const x = (M.random() - .5) * 90, z = J.z - 110 - M.random() * 40, ang = (M.random() - .5) * 2.4 + (M.random() < .5 ? 0 : M.PI);
+    if (H(x, z) < -.08 && H(x + M.sin(ang) * 20, z + M.cos(ang) * 20) < -.08) { b.g.position.x = x; b.g.position.z = z; b.ang = ang; b.alive = true; b.g.visible = true; return }
+  }
+}
+function frame(now) {
+  const dt = M.min((now - last) / 1000, .05); last = now; t += dt; U.uT.value = t;
+  fAcc += dt; fr++; if (fAcc > .5) { $('fps').textContent = M.round(fr / fAcc) + ' fps'; fr = 0; fAcc = 0 }
+  // jet
+  J.idle += dt; J.z -= SPEED * dt;
+  if (keys.ArrowLeft) J.tx -= 30 * dt; if (keys.ArrowRight) J.tx += 30 * dt;
+  if (!J.touch && J.idle > 1.5) J.tx += (M.sin(t * .45) * 16 - J.tx) * dt * .8;        // flies itself
+  J.tx = M.max(-24, M.min(24, J.tx));
+  const px = J.x; J.x += (J.tx - J.x) * M.min(1, dt * 6); J.vx = (J.x - px) / dt;
+  J.roll += (-J.vx * .045 - J.roll) * M.min(1, dt * 5);
+  if (jet) {
+    jet.position.set(J.x, ALT + M.sin(t * 1.3) * .15, J.z); jet.rotation.set(-.08, 0, M.max(-.9, M.min(.9, J.roll)));
+    const s = U.uSun.value, gy = M.max(0, H(J.x, J.z) * LANDY);
+    jetShadow.position.set(J.x - s.x / s.y * (ALT - gy), gy + .06, J.z - s.z / s.y * (ALT - gy)); jetShadow.rotation.copy(jet.rotation); jetShadow.rotation.x = 0;
+  }
+  // camera, ocean and land follow the jet
+  const cx = J.x * .55; cam.position.set(cx, 62, J.z + 30); cam.lookAt(cx, 0, J.z - 16);
+  water.position.set(M.round(cx), 0, M.round(J.z - 60)); land.position.set(M.round(cx), 0, M.round(J.z - 70));
+  sunL.position.set(J.x + U.uSun.value.x * 50, U.uSun.value.y * 50, J.z + U.uSun.value.z * 50); sunL.target.position.set(J.x, 0, J.z);
+  growTrees(J.z - 150);
+  for (let i = 0; i < TN; i++) if (tz[i] < 1e8 && tz[i] > J.z + 60) { trees.setMatrixAt(i, hide); tz[i] = 1e9 }
+  // boats and their wakes
+  boats.forEach((b, i) => {
+    const sh = U.uShips.value[i];
+    if (!b.alive) { b.g.visible = false; sh.w = -1; if (M.random() < dt * .5) spawnBoat(b); return }
+    b.g.position.x += M.sin(b.ang) * b.v * dt; b.g.position.z += M.cos(b.ang) * b.v * dt; b.g.rotation.y = b.ang;
+    b.g.rotation.z = M.sin(t * 1.7 + i) * .03; b.g.rotation.x = M.sin(t * 1.3 + i * 2) * .02;
+    sh.set(b.g.position.x, b.g.position.z, b.ang, b.len);
+    if (b.g.position.z > J.z + 70 || M.abs(b.g.position.x - J.x) > 120 || H(b.g.position.x + M.sin(b.ang) * b.len, b.g.position.z + M.cos(b.ang) * b.len) > -.05) b.alive = false;
+  });
+  comp.render();
+  requestAnimationFrame(frame);
+}
+load().then(() => { growTrees(J.z - 150); boats.forEach(spawnBoat); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700); last = performance.now(); requestAnimationFrame(frame) }).catch(fail);
+</script>
+</body>
+</html>
