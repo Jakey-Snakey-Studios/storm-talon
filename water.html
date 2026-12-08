@@ -322,7 +322,7 @@ function frame(now) {
   // boats and their wakes
   boats.forEach((b, i) => {
     const sh = U.uShips.value[i];
-    if (!b.alive) { b.g.visible = false; sh.w = -1; if (M.random() < dt * (b.len > 20 ? .12 : .35)) spawnBoat(b); return }
+    if (!b.alive) { b.g.visible = false; sh.w = -1; if (M.random() < dt * .3) spawnBoat(b); return }
     b.g.position.x += M.sin(b.ang) * b.v * dt; b.g.position.z += M.cos(b.ang) * b.v * dt; b.g.rotation.y = b.ang;
     b.g.rotation.z = M.sin(t * 1.7 + i) * .03; b.g.rotation.x = M.sin(t * 1.3 + i * 2) * .02;
     sh.set(b.g.position.x, b.g.position.z, b.ang, b.len);
