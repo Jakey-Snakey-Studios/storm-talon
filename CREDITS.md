@@ -35,3 +35,13 @@ Tanks, trucks, boats, base buildings and gun pits: the game's existing CC0 model
 - Cargo Ship by hungry_drifter - https://sketchfab.com/3d-models/b7c97df584824ca682d26daabf401f87
 - Fishing Ship Game-Ready Asset by Dominik Bialy (@crazyyuan) - https://sketchfab.com/3d-models/f791868a8b5f4996a49a3c8cd99336f6
 Models were reduced to about 20,000 triangles and 512px textures for phones and tablets.
+
+## Storm Talon Rebuild (play.html) - Sketchfab, CC Attribution 4.0
+- Player ship: Death Row Spaceship by BlackniboGamestudio (@blacknibogamestudio) - https://sketchfab.com/3d-models/712057c4562d413594beb723f6ec6dd6 (re-skinned)
+- MAX Delta DL Spaceship by miru302 - https://sketchfab.com/3d-models/364b8b1821164c9c83c9102c235dc331
+- The Sonic Wing, Silver Wing, Vtol Glider, Helicopter Space Ship, Escursion Air Support Platform by VertaScan - https://sketchfab.com/VertaScan
+- Northstar Fighter Ship by bcfbox - https://sketchfab.com/3d-models/a45170bb77fc4c568b7d94050ecbf54c
+- Heavy VTOL Gunship by kirikom9000 - https://sketchfab.com/3d-models/86d336e0fa6f40329de8cda4a71d8a17
+- Mammoth Tank Mk II by GoobNoob - https://sketchfab.com/3d-models/cfee8882ce274e6c88f729e4ef9ec25f (re-skinned)
+- Stealth Tank by artmanbox - https://sketchfab.com/3d-models/b7fbbcf93a2e4631b89de82f1ae63ef6
+Models were reduced to 25,000 triangles or fewer with 512px textures for phones and tablets.
