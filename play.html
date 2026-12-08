@@ -54,13 +54,18 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const M = Math, $ = id => document.getElementById(id);
-const fail = e => { $('load').textContent = 'Could not load: ' + (e && e.message || e); console.error(e) };
-addEventListener('error', e => fail(e.error || e.message));
+const fail = e => { let l = $('load'); if (!l) { l = document.createElement('div'); l.id = 'load'; document.body.appendChild(l) } l.style.opacity = 1; l.style.fontSize = '15px'; l.style.padding = '20px'; l.textContent = 'Something went wrong: ' + (e && (e.message || e.reason) || e) + (e && e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''); console.error(e) };
+addEventListener('unhandledrejection', e => fail(e.reason));
+addEventListener('error', e => fail(e.error ? Object.assign(e.error, {filename: e.filename, lineno: e.lineno}) : e.message));
 
 // ---------- renderer, scene, camera ----------
-const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-R.setPixelRatio(M.min(devicePixelRatio, 1.6)); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+const COARSE = matchMedia('(pointer:coarse)').matches, SMALL = M.min(screen.width, screen.height) < 600;
+let QL = COARSE ? (SMALL ? 2 : 1) : 0; { const q = /[?&]q=(\d)/.exec(location.search); if (q) QL = +q[1] }   // 0 computer, 1 tablet, 2 phone (lighter ocean, no glow pass, lower resolution)
+const DPR0 = [1.6, 1.25, 1][QL]; let DPR = M.min(devicePixelRatio, DPR0);
+const R = new THREE.WebGLRenderer({ antialias: QL < 2, powerPreference: 'high-performance' });
+R.setPixelRatio(DPR); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 document.body.prepend(R.domElement);
+R.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); fail('the graphics memory ran out on this device') });
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, 1, 600);
 const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
 const sunL = new THREE.DirectionalLight(0xfff3dc, 2.6), hemi = new THREE.HemisphereLight(0xbfe4ff, 0x2a5560, 1.1);
@@ -106,13 +111,20 @@ const U = {
   uChop: { value: 1 }, uTw: { value: 0 }, uShips: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 0, 0, -1)) },
   uN: { value: null }
 };
-const CLOUD = `float cloud(vec2 p){ vec2 q=p+uT*vec2(1.2,-2.4); return smoothstep(.52,.78, texture2D(uH,q/300.+.5).r*.7 + texture2D(uH,q/90.+.2).r*.3); }`;
+const CLOUD = `float cloud(vec2 p){ vec2 q=p+uT*vec2(1.2,-2.4);
+#ifdef LOW
+ return smoothstep(.55,.8, texture2D(uH,q/300.+.5).r);
+#else
+ return smoothstep(.52,.78, texture2D(uH,q/300.+.5).r*.7 + texture2D(uH,q/90.+.2).r*.3);
+#endif
+}`;
 
 // ---------- the ocean ----------
 const water = new THREE.Mesh(new THREE.PlaneGeometry(420, 420).rotateX(-M.PI / 2), new THREE.ShaderMaterial({
   uniforms: U,
   vertexShader: `varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `${HGLSL}
+  fragmentShader: `${QL > 1 ? '#define LOW 1' : ''}
+${HGLSL}
 uniform sampler2D uN; uniform float uT, uChop, uTw; uniform vec3 uSun, uSunC, uDeep, uMid, uShal, uSkyH, uSkyZ, uHaze; uniform vec4 uShips[6];
 varying vec3 vP;
 ${CLOUD}
@@ -120,7 +132,12 @@ vec3 nm(vec2 uv){ vec3 c=texture2D(uN,uv).rgb*2.-1.; return vec3(c.r,c.b,c.g); }
 void main(){
   vec2 p=vP.xz; float h=H(p); float dep=clamp(-h/.2,0.,1.);           // 0 at the shore, 1 in deep water
   float calm=mix(.35,1.,smoothstep(0.,.5,dep));
-  vec3 a=nm(p*.050+vec2(uTw*.010,-uTw*.022)), b=nm(p*.120+vec2(-uTw*.028,-uTw*.010)), c=nm(p*.016+vec2(uTw*.004,-uTw*.008));
+  vec3 a=nm(p*.050+vec2(uTw*.010,-uTw*.022)), c=nm(p*.016+vec2(uTw*.004,-uTw*.008));
+  #ifdef LOW
+  vec3 b=a.zyx;
+  #else
+  vec3 b=nm(p*.120+vec2(-uTw*.028,-uTw*.010));
+  #endif
   float ch=clamp(uChop-1.,0.,1.);                                        // 0 calm, 1 choppy
   vec2 s=(a.xz+b.xz*.55+c.xz*1.1)*uChop*calm;
   vec3 n=normalize(vec3(s.x,mix(3.2,1.6,ch),s.y));
@@ -131,7 +148,11 @@ void main(){
   vec3 body=mix(uShal,uMid,smoothstep(0.,.32,dep)); body=mix(body,uDeep,smoothstep(.3,1.,dep));
   float crest=clamp((s.x+s.y)*.5+.1,0.,1.); body+=uMid*crest*.25*dep;            // light through wave crests
   // sunlight dancing on the sand in the shallows
+  #ifdef LOW
+  float ca=0.;
+  #else
   float ca=texture2D(uN,p*.21+uT*vec2(.03,.02)).r*texture2D(uN,p*.17-uT*vec2(.02,.035)).g;
+  #endif
   body+=vec3(.55,.6,.5)*smoothstep(.22,.42,ca)*(1.-smoothstep(.0,.35,dep))*.55;
   float cs=cloud(p);
   body*=1.-.38*cs;
@@ -144,7 +165,11 @@ void main(){
   float band=fract(dep*7.+uT*(.18+ch*.17));
   float surf=(1.-smoothstep(.0,.16+ch*.12,dep))*smoothstep(.55-ch*.15,.95,band*.6+fn*.7)*.9 + (1.-smoothstep(0.,.03,dep+(fn-.5)*.04));
   float fc=texture2D(uN,p*.19+uTw*vec2(.03,-.05)).g;
+  #ifdef LOW
+  float caps=0.;
+  #else
   float caps=smoothstep(1.02,1.22,fc*texture2D(uN,p*.07-uTw*.012).b*1.7)*smoothstep(.5,.72,texture2D(uH,p/45.+uTw*.006).r)*.85*dep*ch;
+  #endif
   float wake=0.;
   for(int i=0;i<6;i++){ vec4 sh=uShips[i]; if(sh.w<0.) continue;
     vec2 f=vec2(sin(sh.z),cos(sh.z)), r=vec2(f.y,-f.x), d=p-sh.xy; float bk=-dot(d,f), l=dot(d,r), L=sh.w;
@@ -165,18 +190,20 @@ void main(){
 scene.add(water);
 
 // ---------- islands (same height map, lifted out of the sea) ----------
-const land = new THREE.Mesh(new THREE.PlaneGeometry(240, 300, 240, 300).rotateX(-M.PI / 2), new THREE.ShaderMaterial({
+const LG = QL > 1 ? 1.6 : 1, land = new THREE.Mesh(new THREE.PlaneGeometry(240, 300, 240 / LG | 0, 300 / LG | 0).rotateX(-M.PI / 2), new THREE.ShaderMaterial({
   uniforms: U,
   vertexShader: `${HGLSL}
-varying vec3 vP; varying float vH;
-void main(){ vec4 w=modelMatrix*vec4(position,1.); float h=H(w.xz); vH=h; w.y= h>0. ? h*${LANDY}. : h*2.; vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `${HGLSL}
+varying vec3 vP; varying float vH; varying vec3 vN;
+void main(){ vec4 w=modelMatrix*vec4(position,1.); float h=H(w.xz); vH=h; w.y= h>0. ? h*${LANDY}. : h*2.; vP=w.xyz;
+  float e=.7, dx=(H(w.xz+vec2(e,0.))-H(w.xz-vec2(e,0.)))*${LANDY}./(2.*e), dz=(H(w.xz+vec2(0.,e))-H(w.xz-vec2(0.,e)))*${LANDY}./(2.*e); vN=vec3(-dx,1.,-dz);
+  gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `${QL > 1 ? '#define LOW 1' : ''}
+uniform sampler2D uH;
 uniform float uT; uniform vec3 uSun, uSunC, uHaze, uSkyZ;
-varying vec3 vP; varying float vH;
+varying vec3 vP; varying float vH; varying vec3 vN;
 ${CLOUD}
 void main(){
-  float h=H(vP.xz), e=.35; float dx=(H(vP.xz+vec2(e,0.))-H(vP.xz-vec2(e,0.)))*${LANDY}./(2.*e), dz=(H(vP.xz+vec2(0.,e))-H(vP.xz-vec2(0.,e)))*${LANDY}./(2.*e);
-  vec3 n=normalize(vec3(-dx,1.,-dz));   // smooth slope from the height map, not the mesh's flat tiles
+  float h=vH; vec3 n=normalize(vN);   // smooth slope from the height map, not the mesh's flat tiles
   vec3 sand=vec3(.86,.78,.58), grass=vec3(.36,.56,.24), forest=vec3(.18,.36,.16), rock=vec3(.48,.46,.42);
   vec3 c=mix(sand,grass,smoothstep(.012,.03,h)); c=mix(c,forest,smoothstep(.06,.12,h)); c=mix(c,rock,smoothstep(.17,.26,h)*smoothstep(.75,.45,n.y));
   c=mix(c,rock,smoothstep(.6,.4,n.y)*.6);
@@ -202,7 +229,7 @@ const treeGeo = (() => {
   const ia = A.index ? [...A.index.array] : [], ib = B.index ? [...B.index.array].map(i => i + A.attributes.position.count) : []; g.setIndex([...ia, ...ib]);
   return g;
 })();
-const TN = 3000, trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), TN);
+const TN = QL > 1 ? 1400 : 3000, trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), TN);
 trees.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(trees);
 const tz = new Float32Array(TN).fill(1e9); let tNext = 0, rowZ = 60;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), hide = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -226,6 +253,8 @@ function growTrees(frontZ) {
 const gl = new GLTFLoader(), texL = new THREE.TextureLoader();
 const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer };
 const parse = (buf, base = '') => new Promise((res, rej) => gl.parse(buf, base, g => res(g.scene), rej));
+let LDN = 0, LDT = 21; const ldTick = what => { LDN++; const l = document.getElementById('load'); if (l) l.textContent = 'Loading ' + M.min(LDN, LDT) + ' of ' + LDT + (what ? ' · ' + what : '') };
+const getGlb = (url, what) => fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.arrayBuffer() }).then(x => parse(x)).then(g => (ldTick(what), g));
 const fitZ = (g, len) => { const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), k = len / M.max(s.z, s.x); g.position.set(-c.x * k, -b.min.y * k, -c.z * k); g.scale.setScalar(k); const w = new THREE.Group(); w.add(g); return w };
 
 let jet, jetShadow; const boats = []; window.__B = boats;
@@ -236,10 +265,10 @@ const BOATS = [
   { f: 'cargo', len: 32, v: 2.6, yaw: -M.PI / 2, sink: .1, hp: 30, pts: 400, gun: 0 }, { f: 'fishing', len: 8, v: 3, yaw: 0, sink: .12, hp: 6, pts: 50, gun: 0 }];
 async function load() {
   const [nTex, js, ...hulls] = await Promise.all([
-    texL.loadAsync('tex/waternormals.jpg'), fetch('models/st/deathrow.glb').then(r => r.arrayBuffer()).then(x => parse(x)),
-    ...BOATS.map(b => fetch('models/boats/' + b.f + '.glb').then(r => r.arrayBuffer()).then(x => parse(x)))]);
+    texL.loadAsync('tex/waternormals.jpg'), getGlb('models/st/deathrow.glb', 'Scout'),
+    ...BOATS.map(b => getGlb('models/boats/' + b.f + '.glb', 'Ships'))]);
   nTex.wrapS = nTex.wrapT = THREE.RepeatWrapping; nTex.anisotropy = 4; U.uN.value = nTex;
-  jet = new THREE.Group(); const inner = fitZ(js, 5.6); inner.position.y -= .4; jet.add(inner); scene.add(jet);
+  jet = new THREE.Group(); const inner = fitZ(js, 5.6); inner.position.y -= .4; inner.rotation.y = M.PI; jet.add(inner); scene.add(jet);
   await loadEnemies();
   // flat dark copy of the jet = its shadow on the water
   jetShadow = inner.clone(true); const sm = new THREE.MeshBasicMaterial({ color: 0x001018, transparent: true, opacity: .32, depthWrite: false });
@@ -342,7 +371,10 @@ function frame(now) {
     sh.set(b.g.position.x, b.g.position.z, b.ang, b.len);
     if (b.g.position.z > J.z + 70 || M.abs(b.g.position.x - J.x) > 120 || H(b.g.position.x + M.sin(b.ang) * b.len, b.g.position.z + M.cos(b.ang) * b.len) > -.05) b.alive = false;
   });
-  comp.render();
+  if (QL < 2) comp.render(); else R.render(scene, cam);
+  if (GAME.on && dt > 0) { perf.t += dt; perf.n++; if (perf.t > 2) { const avg = perf.t / perf.n; perf.t = perf.n = 0;
+    if (avg > 1 / 42) { if (QL < 2) { QL = 2 } else if (DPR > .62) { DPR = M.max(.62, DPR - .12); R.setPixelRatio(DPR); fit() } }
+    else if (avg < 1 / 57 && DPR < M.min(devicePixelRatio, DPR0)) { DPR = M.min(M.min(devicePixelRatio, DPR0), DPR + .06); R.setPixelRatio(DPR); fit() } } }
   requestAnimationFrame(frame);
 }
 
@@ -395,7 +427,7 @@ async function loadEnemies() {
   DETAIL = dc.image; DETAIL_N = dn; dn.wrapS = dn.wrapT = THREE.RepeatWrapping; dn.repeat.set(4, 4);
   retex(jet, 'alien');
   await Promise.all(Object.entries(KINDS).map(async ([k, d]) => {
-    const src = await fetch('models/st/' + k + '.glb').then(r => r.arrayBuffer()).then(x => parse(x));
+    const src = await getGlb('models/st/' + k + '.glb', 'Earth Forces');
     if (k === 'mammoth') retex(src, 'army');
     else src.traverse(o => { if (!o.isMesh) return; const fix = m => { m = m.clone(); if (m.emissiveMap && !m.map) { m.map = m.emissiveMap; m.emissiveMap = null; m.emissive.setRGB(0, 0, 0); m.color.setRGB(.8, .82, .86); m.metalness = .6; m.roughness = .45 } if (m.emissive) m.emissiveIntensity = M.min(m.emissiveIntensity ?? 1, .35); if (m.clearcoat) m.clearcoat = M.min(m.clearcoat, .3); if (m.color) m.color.multiplyScalar(.82); m.envMapIntensity = .8; if (m.metalness < .3) m.roughness = M.max(m.roughness, .55); return m }; o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material) });   // no glare: Earth's craft read as painted metal, not lamps
     src.rotation.y = d.yaw; const t = new THREE.Group(); t.add(src); const g = fitZ(t, d.len);
@@ -453,7 +485,7 @@ const MUSIC = new Audio('music/assault.mp3'); MUSIC.loop = true; MUSIC.volume = 
 const _d = new THREE.Vector3();
 function proxy(pos, out) { if (M.abs(pos.y - ALT) < .6) return out.set(pos.x, ALT, pos.z); _d.copy(pos).sub(cam.position); return out.copy(cam.position).addScaledVector(_d, (ALT - cam.position.y) / _d.y) }
 
-let SHAKE = 0;
+let SHAKE = 0; const perf = { t: 0, n: 0 };
 const GAME = { on: false, t: 0, score: 0, shield: 100, lv: 1, fireT: 0, mslT: 0, hitT: 0, dead: false, done: false, boss: null, ev: 0 };
 const EN = [], SH = [], EB = [], PK = [];   // enemies, player shots, enemy bullets, pickups
 function spawn(kind, o) {
@@ -616,7 +648,7 @@ function startGame() {
 }
 $('bGo').onclick = e => { e.stopPropagation(); startGame() };
 $('bAgain').onclick = e => { e.stopPropagation(); startGame() };
-window.__ST = { GAME, EN, startGame, spawn, J };
+window.__ST = { GAME, EN, startGame, spawn, J }; window.__dbg = () => ({ QL, DPR, calls: R.info.render.calls, cam: cam.position.toArray().map(v => v.toFixed(1)), aspect: cam.aspect.toFixed(2) });
 
 load().then(() => { growTrees(J.z - 150); boats.forEach(b => M.random() < .4 && spawnBoat(b)); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700); last = performance.now(); requestAnimationFrame(frame) }).catch(fail);
 </script>
