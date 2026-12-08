@@ -113,8 +113,20 @@ function applyField(h) {
 const PJ = { sx: 0, sz: 0 };
 function proj(x, y, z) { const t = (FIELD.cy - AIR) / (FIELD.cy - y); PJ.sx = x * t; PJ.sz = FIELD.cz + t * (z - FIELD.cz); return PJ }
 const gX = sx => sx / FIELD.k, gZ = sz => FIELD.cz + (sz - FIELD.cz) / FIELD.k;
+// Portrait only. Phones and tablets held sideways get a "turn it upright" card and the game pauses;
+// a computer screen shows the game as a portrait column in the middle (body becomes the column).
+const COL_A = .62;
+function VW() { return document.body.classList.contains('col') ? document.body.clientWidth : window.innerWidth }
+function portraitMode() {
+  const land = window.innerWidth > window.innerHeight * .9;
+  document.body.classList.toggle('col', land && !IS_TOUCH);
+  document.body.classList.toggle('turn', land && IS_TOUCH);
+  if (land && IS_TOUCH) { try { if (G.on && !G.paused && SCREEN === 'hud') pauseGame(true) } catch (e) { } }
+}
+try { screen.orientation.lock('portrait').catch(() => { }) } catch (e) { }
 function resize(snap) {
-  const w = window.innerWidth, h = window.innerHeight, a = w / h;
+  portraitMode();
+  const w = VW(), h = window.innerHeight, a = w / h;
   renderer.setPixelRatio(PR); renderer.setSize(w, h, false);
   composer.setPixelRatio(PR); composer.setSize(w, h); bloom.resolution.set(w * PR / 2, h * PR / 2); GRADE.uAsp.value = a;
   camera.aspect = a;

@@ -257,12 +257,20 @@ input[type=text]{font:400 18px 'Audiowide';padding:10px 12px;border-radius:9px;b
 .logo small{font-size:max(15px,.22em);letter-spacing:.32em}
 @media (max-height:520px) and (min-width:700px){.act{width:62px;height:62px}#title .btn{min-height:46px}}
 
+/* portrait only: desktop shows a centred portrait column; sideways phones and tablets get a turn-upright card */
+html{background:#05070a}
+body.col{width:min(100vw,62vh);margin:0 auto;transform:translateZ(0);box-shadow:0 0 0 1px #ffffff14,0 0 80px #000}
+#turn{display:none;position:fixed;inset:0;z-index:200;background:#07090c;color:#e8eef2;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;font:600 18px 'Rajdhani',system-ui,sans-serif}
+#turn svg{width:84px;height:84px;animation:tilt 2.4s ease-in-out infinite}
+@keyframes tilt{0%,30%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
+body.turn #turn{display:flex}
 body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transition:none!important}
 </style>
 <script src="jss-dev.js"></script>
 </head>
 <body>
 <canvas id="gl"></canvas>
+<div id="turn"><svg viewBox="0 0 64 64" fill="none" stroke="#ffb000" stroke-width="3"><rect x="18" y="6" width="28" height="52" rx="5"/><line x1="28" y1="51" x2="36" y2="51"/></svg><div>Turn your device upright</div><div style="font-size:14px;opacity:.7">Storm Talon plays in portrait</div></div>
 
 <div id="veil"></div>
 <div id="load" class="scr on">
@@ -495,8 +503,20 @@ function applyField(h) {
 const PJ = { sx: 0, sz: 0 };
 function proj(x, y, z) { const t = (FIELD.cy - AIR) / (FIELD.cy - y); PJ.sx = x * t; PJ.sz = FIELD.cz + t * (z - FIELD.cz); return PJ }
 const gX = sx => sx / FIELD.k, gZ = sz => FIELD.cz + (sz - FIELD.cz) / FIELD.k;
+// Portrait only. Phones and tablets held sideways get a "turn it upright" card and the game pauses;
+// a computer screen shows the game as a portrait column in the middle (body becomes the column).
+const COL_A = .62;
+function VW() { return document.body.classList.contains('col') ? document.body.clientWidth : window.innerWidth }
+function portraitMode() {
+  const land = window.innerWidth > window.innerHeight * .9;
+  document.body.classList.toggle('col', land && !IS_TOUCH);
+  document.body.classList.toggle('turn', land && IS_TOUCH);
+  if (land && IS_TOUCH) { try { if (G.on && !G.paused && SCREEN === 'hud') pauseGame(true) } catch (e) { } }
+}
+try { screen.orientation.lock('portrait').catch(() => { }) } catch (e) { }
 function resize(snap) {
-  const w = window.innerWidth, h = window.innerHeight, a = w / h;
+  portraitMode();
+  const w = VW(), h = window.innerHeight, a = w / h;
   renderer.setPixelRatio(PR); renderer.setSize(w, h, false);
   composer.setPixelRatio(PR); composer.setSize(w, h); bloom.resolution.set(w * PR / 2, h * PR / 2); GRADE.uAsp.value = a;
   camera.aspect = a;
@@ -2480,7 +2500,7 @@ let HG = null;
 function hgTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]) } return t }
 function buildHangar() {
   if (HG) return HG;
-  const S = new THREE.Scene(), C = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .5, 3000);
+  const S = new THREE.Scene(), C = new THREE.PerspectiveCamera(40, VW() / innerHeight, .5, 3000);
   S.fog = new THREE.Fog(0x0a1220, 120, 420);
   const LEN = 220, WID = 120, HT = 48, OPEN = 74, OPH = 30;
   // --- surfaces ---
@@ -2660,7 +2680,7 @@ function hangarTick(dt) {
   for (let j = 0; j < H0.sparkL.length; j++) { if (H0.sparkL[j] <= 0) { H0.sparkP[j * 3 + 1] = -99; continue } H0.sparkL[j] -= dt; H0.sparkV[j * 3 + 1] -= 30 * dt; for (let a = 0; a < 3; a++) H0.sparkP[j * 3 + a] += H0.sparkV[j * 3 + a] * dt }
   H0.sparkG.attributes.position.needsUpdate = true;
   // fixed three-quarter shot of the pad, shifted so the jet sits in the middle of the view box
-  const W0 = innerWidth, H1 = innerHeight, r = $('hgView').getBoundingClientRect();
+  const W0 = VW(), H1 = innerHeight, bl = document.body.getBoundingClientRect().left, r0 = $('hgView').getBoundingClientRect(), r = { left: r0.left - bl, top: r0.top, width: r0.width, height: r0.height };
   const C = H0.C, far = W0 / H1 < 1 ? 1.35 : 1;
   C.position.set(-30 * far, 22 * far, -34 * far); C.lookAt(0, 6, 0); C.aspect = W0 / H1; C.fov = 40;
   const ox = (W0 / 2 - (r.left + r.width / 2)), oy = (H1 / 2 - (r.top + r.height / 2));

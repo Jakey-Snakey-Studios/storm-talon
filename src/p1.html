@@ -253,12 +253,20 @@ input[type=text]{font:400 18px 'Audiowide';padding:10px 12px;border-radius:9px;b
 .logo small{font-size:max(15px,.22em);letter-spacing:.32em}
 @media (max-height:520px) and (min-width:700px){.act{width:62px;height:62px}#title .btn{min-height:46px}}
 
+/* portrait only: desktop shows a centred portrait column; sideways phones and tablets get a turn-upright card */
+html{background:#05070a}
+body.col{width:min(100vw,62vh);margin:0 auto;transform:translateZ(0);box-shadow:0 0 0 1px #ffffff14,0 0 80px #000}
+#turn{display:none;position:fixed;inset:0;z-index:200;background:#07090c;color:#e8eef2;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;font:600 18px 'Rajdhani',system-ui,sans-serif}
+#turn svg{width:84px;height:84px;animation:tilt 2.4s ease-in-out infinite}
+@keyframes tilt{0%,30%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
+body.turn #turn{display:flex}
 body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transition:none!important}
 </style>
 <script src="jss-dev.js"></script>
 </head>
 <body>
 <canvas id="gl"></canvas>
+<div id="turn"><svg viewBox="0 0 64 64" fill="none" stroke="#ffb000" stroke-width="3"><rect x="18" y="6" width="28" height="52" rx="5"/><line x1="28" y1="51" x2="36" y2="51"/></svg><div>Turn your device upright</div><div style="font-size:14px;opacity:.7">Storm Talon plays in portrait</div></div>
 
 <div id="veil"></div>
 <div id="load" class="scr on">

@@ -3,7 +3,7 @@ let HG = null;
 function hgTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]) } return t }
 function buildHangar() {
   if (HG) return HG;
-  const S = new THREE.Scene(), C = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .5, 3000);
+  const S = new THREE.Scene(), C = new THREE.PerspectiveCamera(40, VW() / innerHeight, .5, 3000);
   S.fog = new THREE.Fog(0x0a1220, 120, 420);
   const LEN = 220, WID = 120, HT = 48, OPEN = 74, OPH = 30;
   // --- surfaces ---
@@ -183,7 +183,7 @@ function hangarTick(dt) {
   for (let j = 0; j < H0.sparkL.length; j++) { if (H0.sparkL[j] <= 0) { H0.sparkP[j * 3 + 1] = -99; continue } H0.sparkL[j] -= dt; H0.sparkV[j * 3 + 1] -= 30 * dt; for (let a = 0; a < 3; a++) H0.sparkP[j * 3 + a] += H0.sparkV[j * 3 + a] * dt }
   H0.sparkG.attributes.position.needsUpdate = true;
   // fixed three-quarter shot of the pad, shifted so the jet sits in the middle of the view box
-  const W0 = innerWidth, H1 = innerHeight, r = $('hgView').getBoundingClientRect();
+  const W0 = VW(), H1 = innerHeight, bl = document.body.getBoundingClientRect().left, r0 = $('hgView').getBoundingClientRect(), r = { left: r0.left - bl, top: r0.top, width: r0.width, height: r0.height };
   const C = H0.C, far = W0 / H1 < 1 ? 1.35 : 1;
   C.position.set(-30 * far, 22 * far, -34 * far); C.lookAt(0, 6, 0); C.aspect = W0 / H1; C.fov = 40;
   const ox = (W0 / 2 - (r.left + r.width / 2)), oy = (H1 / 2 - (r.top + r.height / 2));
