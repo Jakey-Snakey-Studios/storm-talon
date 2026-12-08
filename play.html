@@ -25,7 +25,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 #bPause{pointer-events:auto;width:44px;height:44px;flex:none;border:1px solid #ffb00066;background:#12171cf0;display:grid;place-items:center;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
 #bPause svg{width:18px;height:18px;fill:var(--ink)}
 #wlv{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 42px);font:700 14px Rajdhani,sans-serif;color:#ffc24a;text-shadow:0 1px 3px #000;pointer-events:none}
-#combo{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + 112px);top:calc(max(8px,env(safe-area-inset-top)) + 43px);font:400 15px Audiowide,sans-serif;color:#ff9a3a;text-shadow:0 1px 4px #000;pointer-events:none;opacity:0;transition:opacity .2s}
+#combo{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 64px);font:400 15px Audiowide,sans-serif;color:#ff9a3a;text-shadow:0 1px 4px #000;pointer-events:none;opacity:0;transition:opacity .2s}
 #boss{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 46px);width:min(78%,320px);text-align:center;pointer-events:none;font:400 13px Audiowide,sans-serif;letter-spacing:1px;color:#ffd0e8;text-shadow:0 1px 4px #000}
 #boss i{display:block;height:8px;background:#000b;border:1px solid #ff3da6;margin-top:4px;overflow:hidden}#boss u{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3da6,#ff7ac8)}
 #msg{position:absolute;left:0;right:0;top:34%;text-align:center;font:400 24px Audiowide,sans-serif;letter-spacing:1px;text-shadow:0 2px 14px #000,0 0 22px #ffb00055;pointer-events:none;opacity:0;transition:opacity .35s;padding:0 18px}
@@ -66,7 +66,7 @@ body.turn #turn{display:flex}
 <div id="app">
 <canvas id="c"></canvas>
 <div id="hud" class="hide"><div class="plate"><span id="score">0</span></div><div class="plate" id="armW"><span class="lbl">Armour</span><div id="arm"><i></i></div></div><div class="plate"><span id="sal">0</span></div><button id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/></svg></button></div>
-<div id="wlv" class="hide">Plasma I</div>
+<div id="wlv" class="hide">Guns 1 · Twin Guns</div>
 <div id="combo"></div>
 <div id="boss" class="hide">Sky Fortress<i><u></u></i></div>
 <div id="msg"></div>
@@ -77,7 +77,7 @@ body.turn #turn{display:flex}
   <div class="menu"><button class="mb go" data-a="go">Launch</button><button class="mb" data-a="how">How To Play</button><div class="row"><button class="mb" data-a="set">Settings</button><button class="mb" data-a="cred">Credits</button></div></div>
   <div class="best">Best Score <b id="best">0</b></div></div>
 <div id="sPause" class="scr dim hide"><div class="card plate"><h2>Paused</h2><div class="menu" style="width:100%"><button class="mb go" data-a="resume">Resume</button><button class="mb" data-a="go">Restart</button><button class="mb" data-a="set">Settings</button><button class="mb" data-a="quit">Quit To Title</button></div></div></div>
-<div id="sHow" class="scr dim hide"><div class="card plate"><h2>How To Play</h2><ul><li><b>Drag anywhere</b> to fly.</li><li>Your <b>cannons spin up and fire on their own</b> whenever an enemy is in your sights. Line them up and they do the rest.</li><li>Once your guns are upgraded, the <b>wing turrets</b> track targets all around you.</li><li><b>Nova Pulse</b> wipes out every enemy shot around you and blasts anything close. It recharges.</li><li><b>Missiles</b> fire a homing volley. Pick up more from wrecks.</li><li>Gold <b>P</b> upgrades your guns, green <b>S</b> repairs armour, red <b>M</b> adds missiles.</li><li>Kill fast to build a <b>chain</b>. A long chain multiplies your score.</li></ul><button class="mb" data-a="back" style="width:100%">Back</button></div></div>
+<div id="sHow" class="scr dim hide"><div class="card plate"><h2>How To Play</h2><ul><li><b>Drag anywhere</b> to fly.</li><li>Your <b>cannons spin up and fire on their own</b> whenever an enemy is in your sights. Line them up and they do the rest.</li><li>Every gold <b>P</b> bolts a new gun onto your ship: twelve levels, from twin guns up to miniguns, turrets, rocket pods, a heavy cannon, lasers, shredders and a rail gun. Turrets swing round to anything nearby.</li><li><b>Nova Pulse</b> wipes out every enemy shot around you and blasts anything close. It recharges.</li><li><b>Missiles</b> fire a homing volley. Pick up more from wrecks.</li><li>Green <b>S</b> repairs armour, red <b>M</b> adds missiles.</li><li>Kill fast to build a <b>chain</b>. A long chain multiplies your score.</li></ul><button class="mb" data-a="back" style="width:100%">Back</button></div></div>
 <div id="sSet" class="scr dim hide"><div class="card plate"><h2>Settings</h2>
   <div class="set">Music<button class="tog" data-s="music"></button></div><div class="set">Sound Effects<button class="tog" data-s="sfx"></button></div><div class="set">Screen Shake<button class="tog" data-s="shake"></button></div><div class="set">Swap Button Sides<button class="tog" data-s="swap"></button></div>
   <button class="mb" data-a="back" style="width:100%;margin-top:12px">Back</button></div></div>
@@ -114,7 +114,8 @@ try { screen.orientation.lock('landscape').catch(() => { }) } catch (e) { }
 // ---------------- assets ----------------
 const KINDS = ['player', 'silverwing', 'sonicwing', 'northstar', 'vtolglider', 'helo', 'gunship', 'mammoth', 'stealthtank', 'patrol', 'missile', 'hurricane', 'destroyer', 'cargo', 'fishing'];
 const IMG = {}, SZ = {}, WHITE = {}, SHADOW = {}, CHAR = {}, SHARDS = {}; let MAP = [], BOOM = null, LAND = null;
-let nDone = 0; const nAll = KINDS.length + TILES + 3;
+const GUNS = ['mg', 'mg2', 'mini', 'hmg', 'shred', 'laser', 'beam', 'rockets', 'tgun', 'tgun2', 'tcannon'], GIMG = {};
+let nDone = 0; const nAll = KINDS.length + TILES + 3 + GUNS.length;
 const tick = () => { nDone++; $('load').textContent = 'Loading ' + M.min(nDone, nAll) + ' of ' + nAll };
 const img = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => { tick(); res(i) }; i.onerror = () => rej(new Error('could not load ' + src)); i.src = src });
 function tinted(im, col, a) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c }
@@ -135,6 +136,7 @@ async function loadAll() {
   await Promise.all([
     ...KINDS.map(async k => { const i = await img('2d/spr/' + k + '.webp'); IMG[k] = i; SZ[k] = meta[k]; WHITE[k] = tinted(i, '#fff', 1); SHADOW[k] = tinted(i, '#00121c', 1); CHAR[k] = tinted(i, '#17110c', .82); SHARDS[k] = shatter(i) }),
     ...Array.from({ length: TILES }, async (_, i) => { MAP[i] = await img('2d/map/m' + String(i).padStart(2, '0') + '.webp') }),
+    ...GUNS.map(async g => { GIMG[g] = await img('2d/guns/' + g + '.webp') }),
     img('fx/boom.png').then(i => BOOM = i),
     img('2d/land.png').then(i => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); LAND = g.getImageData(0, 0, i.width, i.height).data })
   ]);
@@ -144,6 +146,9 @@ function glow(stops, n = 64) { const c = document.createElement('canvas'); c.wid
 const G_GOLD = glow([[0, '#fff'], [.22, '#fff2c0'], [.5, 'rgba(255,194,74,.55)'], [1, 'rgba(255,194,74,0)']]);
 const G_PINK = glow([[0, '#fff'], [.3, '#ffb0dc'], [.6, 'rgba(255,61,166,.6)'], [1, 'rgba(255,61,166,0)']]);
 const G_CYAN = glow([[0, '#fff'], [.3, '#bff8ff'], [.6, 'rgba(53,227,255,.6)'], [1, 'rgba(53,227,255,0)']]);
+const G_RED = glow([[0, '#fff'], [.3, '#ffb8c0'], [.6, 'rgba(255,40,70,.65)'], [1, 'rgba(255,40,70,0)']]);
+const G_BLUE = glow([[0, '#fff'], [.3, '#c8f4ff'], [.6, 'rgba(40,200,255,.7)'], [1, 'rgba(40,200,255,0)']]);
+const G_ORNG = glow([[0, '#fff'], [.3, '#ffe0a0'], [.6, 'rgba(255,140,30,.7)'], [1, 'rgba(255,120,20,0)']]);
 const G_VIO = glow([[0, '#fff'], [.3, '#d6c8ff'], [.6, 'rgba(154,123,255,.55)'], [1, 'rgba(154,123,255,0)']]);
 const G_FIRE = glow([[0, '#fff6d8'], [.25, '#ffc860'], [.55, 'rgba(255,110,30,.6)'], [1, 'rgba(200,40,0,0)']]);
 // the fireball: white-hot core that cools through yellow and orange to dark red as it grows
@@ -259,10 +264,14 @@ function salvage(x, ry, n) { for (let i = 0; i < n; i++) CH.push({ x, ry, vx: rn
 // ---------------- combat ----------------
 const posOf = e => e.air ? e.ry : e.wy - G.camY;
 const live = e => !e.dead && e.dying === undefined;
+// enemy fire is fast but sloppy, like stormtroopers: bolts and tracers fly at two and a half times the old speed and scatter wide
 function fireAt(x, ry, speed, col, spread = 0, n = 1, aim = true, a1 = 0) {
-  const a0 = aim ? M.atan2(P.x - x, P.y - ry) : a1;
-  for (let i = 0; i < n; i++) { const a = a0 + (n > 1 ? (i - (n - 1) / 2) * spread : 0); EB.push({ x, ry, vx: M.sin(a) * speed, vy: M.cos(a) * speed, col, t: 0 }) }
+  const a0 = aim ? M.atan2(P.x - x, P.y - ry) : a1, sp = speed * (aim ? 2.6 : 1.7);
+  for (let i = 0; i < n; i++) { const a = a0 + (n > 1 ? (i - (n - 1) / 2) * spread : 0) + (aim ? rnd(-.22, .22) : 0); EB.push({ x, ry, vx: M.sin(a) * sp, vy: M.cos(a) * sp, col, t: 0 }) }
 }
+// beams: a thin warning line, then a searing beam along it for a moment
+let BM = [];
+function beamAt(x, ry, ang, warn = .7, life = .45) { BM.push({ x, ry, ang: ang ?? M.atan2(P.x - x, P.y - ry) + rnd(-.12, .12), t: 0, warn, life, hit: 0 }); sfx('alarm', .2, 1.6) }
 function enemyStep(e, dt) {
   e.t += dt; e.age += dt; e.flash = M.max(0, e.flash - dt);
   if (e.dying !== undefined) { dying(e, dt); return }
@@ -288,22 +297,24 @@ function enemyStep(e, dt) {
       if (e.boss) {
         const ph = e.hp / e.hp0; e.pat = ((e.pat || 0) + 1) % 5;
         if (e.pat === 0) { const n = ph < .5 ? 26 : 18; for (let i = 0; i < n; i++) { const a = i / n * M.PI * 2 + e.t; EB.push({ x: ex, ry: ry - 3, vx: M.sin(a) * 11, vy: M.cos(a) * 11, col: 'p', t: 0 }) } }
-        else if (e.pat === 1) fireAt(ex, ry - 6, 20, 'c', .13, ph < .5 ? 11 : 8);
+        else if (e.pat === 1) { for (let i = -2; i <= 2; i++) beamAt(ex + i * 3, ry - 6, M.PI + i * .22 + rnd(-.05, .05), .8, .5) }
         else if (e.pat === 2) { for (const s of [-1, 1]) fireAt(ex + s * 9, ry - 1, 17, 'p', .1, 5) }
         else if (e.pat === 3) { for (let i = 0; i < 12; i++) later(i * .07, () => { if (live(e) && G.on) fireAt(e.x - G.camX, posOf(e) - 6, 24, 'c', .05, 2) }) }
         else { for (let i = 0; i < 28; i++) later(i * .04, () => { if (live(e) && G.on) { const a = M.PI + M.sin(i * .5) * 1.1; fireAt(e.x - G.camX, posOf(e) - 4, 15, 'p', 0, 1, false, a) } }) }
         sfx('elaser');
-      } else if (e.ground) { e.rec = 1; fireAt(ex, ry, 15, 'c', .18, 3); puff(ex + M.sin(e.rot) * e.size * .45, ry + M.cos(e.rot) * e.size * .45, 1.6); sfx('cannon', .5) }
+      } else if (e.ground) { e.rec = 1; fireAt(ex, ry, 15, 't', .18, 3); puff(ex + M.sin(e.rot) * e.size * .45, ry + M.cos(e.rot) * e.size * .45, 1.6); sfx('cannon', .5) }
       else if (e.sea) { if (e.flak) for (let i = 0; i < 3; i++) later(i * .16, () => { if (live(e) && G.on) fireAt(e.x - G.camX, posOf(e), 13, 'c', .25, 5) }); else fireAt(ex, ry, 14, 'c', .22, e.spread ? 3 : 1); sfx('cannon', .45) }
       else if (e.sweep) { for (let i = 0; i < 9; i++) later(i * .055, () => { if (live(e) && G.on) { const a = M.PI + (i / 8 - .5) * 1.4; fireAt(e.x - G.camX, posOf(e) - 1, 15, 'p', 0, 1, false, a) } }) }
-      else if (e.gun) fireAt(ex, ry - 3, 18, 'c', .11, 9);
+      else if (e.gun) { if (M.random() < .45) beamAt(ex, ry - 3); else fireAt(ex, ry - 3, 18, 't', .11, 9) }
       else { fireAt(ex, ry - 1, e.k === 'northstar' ? 21 : 16, e.spread ? 'c' : 'p', .2, e.spread ? 3 : e.k === 'silverwing' ? 2 : 1); sfx('elaser', .6) }
     }
   }
 }
 function damage(e, d, x, ry) {
   if (!live(e)) return;
-  e.hp -= d; e.flash = .05; if (M.random() < .5) sparks(x, ry, 3); if (M.random() < .25) puff(x, ry, rnd(.9, 1.6));
+  e.hp -= d; e.flash = .05;
+  // no white flash: every hit throws a little explosion where it lands (rate-limited so a stream doesn't flood the screen)
+  if ((e.ifx = (e.ifx || 0) - 1) <= 0) { e.ifx = e.boss ? 2 : 3; puff(x, ry, e.boss || e.size > 9 ? rnd(2, 3.4) : rnd(1.2, 2)); sparks(x, ry, 4) } else if (M.random() < .4) sparks(x, ry, 2);
   if (e.hp <= 0) kill(e);
 }
 // death: planes spin and fall burning, tanks go up and leave a burning wreck, ships list, burn and sink
@@ -327,7 +338,7 @@ function finalBlast(e, ex, ry) {
   if (big) G.slow = .12;
   if (e.boss) later(2.4, () => finish(true));
 }
-function drop(e, ex, ry) { if (!e.boss && M.random() < (PTS[e.k] >= 400 ? .8 : .09)) PK.push({ x: ex, ry, t: 0, k: P.lv < 3 && M.random() < .5 ? 'P' : M.random() < .5 ? 'M' : 'S' }) }
+function drop(e, ex, ry) { if (!e.boss && M.random() < (PTS[e.k] >= 400 ? .85 : .11)) PK.push({ x: ex, ry, t: 0, k: P.lv < 12 && M.random() < .6 ? 'P' : M.random() < .5 ? 'M' : 'S' }) }
 function dying(e, dt) {
   e.dying -= dt; e.dyT = (e.dyT || 0) + dt; const ex = e.x - G.camX;
   if (e.boss) {   // the fortress comes apart in stages
@@ -353,15 +364,23 @@ function hurt(d) {
   P.arm -= d; P.hitT = 0; P.inv = .22; sfx('hit'); if (SET.shake) G.shake = M.max(G.shake, .55); sparks(P.x, P.y, 10, 1); G.combo = 0;
   if (P.arm <= 0) { P.arm = 0; P.dead = true; boom(P.x, P.y, 7, true); debris({ k: 'player', size: SZ.player, sc: 1, rot: 0 }, P.x, P.y, 12); sfx('bigboom'); later(2, () => finish(false)) }
 }
+// Nova Pulse: a shock wave rolls out from the scout to the edges of the screen, wiping out enemy fire and hammering everything it passes
+let WAVE = null;
 function nova() {
   if (!G.on || P.dead || P.nova < 1 || paused) return; P.nova = 0; sfx('mega');
-  addFx({ t: 0, life: .75, x: P.x, ry: P.y, s: 48, ring: 1, vio: 1 }); addFx({ t: 0, life: .5, x: P.x, ry: P.y, s: 44, light: 1, vio: 1 }); if (SET.shake) G.shake = 1.2; G.flash = .3;
-  EB = EB.filter(b => { const k = M.hypot(b.x - P.x, b.ry - P.y) > 24; if (!k) addFx({ t: 0, life: .3, x: b.x, ry: b.ry, s: .7, spark: 1, col: 1 }); return k });
-  for (const e of EN) if (live(e) && M.hypot(e.x - G.camX - P.x, posOf(e) - P.y) < 24) damage(e, e.boss ? 60 : 18, e.x - G.camX, posOf(e));
+  WAVE = { x: P.x, y: P.y, r: 0, max: M.hypot(VIEW, VH) + 10, hit: new Set() }; BM = [];
+  addFx({ t: 0, life: .5, x: P.x, ry: P.y, s: 30, light: 1, vio: 1 }); if (SET.shake) G.shake = 1.2; G.flash = .3;
+}
+function waveStep(dt) {
+  if (!WAVE) return; const w = WAVE; w.r += 85 * dt;
+  EB = EB.filter(b => { const k = M.hypot(b.x - w.x, b.ry - w.y) > w.r; if (!k && M.random() < .5) addFx({ t: 0, life: .3, x: b.x, ry: b.ry, s: .7, spark: 1, col: 1 }, 1); return k });
+  for (const e of EN) if (live(e) && !w.hit.has(e) && M.hypot(e.x - G.camX - w.x, posOf(e) - w.y) < w.r + e.r) { w.hit.add(e); damage(e, e.boss ? 80 : 22, e.x - G.camX, posOf(e)); puff(e.x - G.camX, posOf(e), 2.5) }
+  if (w.r > w.max) WAVE = null;
 }
 function missiles() {
   if (!G.on || P.dead || P.msl < 1 || paused) return; P.msl--; sfx('missile');
-  for (let i = 0; i < 10; i++) PB.push({ x: P.x + (i - 4.5) * .6, ry: P.y, vx: (i - 4.5) * 6, vy: 6, d: 6, home: 1, msl: 1, t: 0 });
+  // a swarm: they burst out every which way, weave, and each one hunts its own target
+  for (let i = 0; i < 12; i++) { const a = rnd(-2.2, 2.2); PB.push({ x: P.x + rnd(-1, 1), ry: P.y + rnd(-1, 1), vx: M.sin(a) * rnd(25, 40), vy: M.cos(a) * rnd(15, 35), d: 6, home: 1, msl: 1, swarm: 1, ph: rnd(0, 6.28), wob: rnd(5, 9), t: -i * .03 }) }
 }
 function finish(won) {
   if (G.done) return; G.done = true; G.on = false; music(false);
@@ -388,31 +407,80 @@ function turretTarget(sx) {
   for (const e of EN) { if (!live(e)) continue; const ry = posOf(e); if (ry < 1 || ry > VH - 1) continue; const d = M.hypot(e.x - G.camX - sx, ry - P.y); if (d < 42 && d < bd) { bd = d; best = e } }
   return best;
 }
+// Twelve gun levels. Every P bolts real gun models onto the ship (top-down renders of Quaternius' CC0 gun kit).
+// x, y: mount position on the ship (y forward); len: model length in world units; a: fixed angle; kind: how it shoots.
+const LVN = ['', 'Twin Guns', 'Double Guns', 'Wing Guns', 'Miniguns', 'Wing Turrets', 'Rocket Pods', 'Double Turrets', 'Heavy Cannon', 'Laser Lances', 'Shredders', 'Rail Gun And Flak Turrets', 'Overdrive'];
+const MNT = {
+  mg: (x, y, a = 0) => ({ g: 'mg', x, y, len: 2.1, a, kind: 'bul', rate: .1, d: 1, sp: 88, col: 'g' }),
+  mg2: (x, y) => ({ g: 'mg2', x, y, len: 2.2, a: 0, kind: 'bul', rate: .1, d: 1, sp: 88, col: 'g', twin: .2 }),
+  mini: (x, y) => ({ g: 'mini', x, y, len: 2.2, a: 0, kind: 'bul', rate: .045, d: 1, sp: 95, col: 'g', jit: .05 }),
+  tgun: (x, y) => ({ g: 'tgun', x, y, len: 1.8, kind: 'bul', rate: .12, d: 1, sp: 85, col: 'c', tur: 1 }),
+  tgun2: (x, y) => ({ g: 'tgun2', x, y, len: 1.85, kind: 'bul', rate: .1, d: 1, sp: 85, col: 'c', tur: 1, twin: .28 }),
+  tcannon: (x, y) => ({ g: 'tcannon', x, y, len: 1.95, kind: 'shell', rate: .32, d: 3, sp: 70, col: 'o', tur: 1, splash: 2.6 }),
+  rockets: (x, y) => ({ g: 'rockets', x, y, len: 1.5, a: 0, kind: 'rocket', rate: .9, d: 4, any: 1 }),
+  hmg: (x, y) => ({ g: 'hmg', x, y, len: 2.6, a: 0, kind: 'shell', rate: .3, d: 4, sp: 75, col: 'o', splash: 3.2, twin: .22 }),
+  beam: (x, y) => ({ g: 'beam', x, y, len: 2.6, a: 0, kind: 'rail', rate: 1, d: 9, sp: 230, col: 'b', pierce: 99 }),
+  laser: (x, y, a = 0) => ({ g: 'laser', x, y, len: 2, a, kind: 'bul', rate: .13, d: 1.6, sp: 140, col: 'r', pierce: 3 }),
+  shred: (x, y, a = 0) => ({ g: 'shred', x, y, len: 1.8, a, kind: 'pellet', rate: .42, d: .8, sp: 80, col: 'g', n: 6, spread: .5 })
+};
+function loadout(lv) {
+  const L = [], both = (f, x, y, a) => { L.push(f(-x, y, a ? -a : 0)); L.push(f(x, y, a || 0)) };
+  both(lv >= 4 ? MNT.mini : lv >= 2 ? MNT.mg2 : MNT.mg, .9, 1.4);
+  if (lv === 3 || lv === 4) both(MNT.mg, 2.5, .1, .06);
+  if (lv >= 5) both(lv >= 11 ? MNT.tcannon : lv >= 7 ? MNT.tgun2 : MNT.tgun, 2.05, -.35);
+  if (lv >= 6) both(MNT.rockets, 1.55, -1.5);
+  if (lv >= 8) L.push((lv >= 11 ? MNT.beam : MNT.hmg)(0, 2.3));
+  if (lv >= 9) both(MNT.laser, 2.95, -1, .04);
+  if (lv >= 10) both(MNT.shred, 1.7, .3, .1);
+  if (lv >= 12) for (const m of L) m.rate *= .7;
+  return L;
+}
+let MT = []; const PSC = 1.25;   // the scout and its guns are drawn a bit larger than life so the upgrades read on a phone
+function arm() { const old = MT; MT = loadout(P.lv).map((m, i) => Object.assign(m, { ang: old[i] ? old[i].ang : 0, cd: rnd(0, m.rate), rec: 0, mf: 0 })) }
+function shoot(m, wx, wy, ang) {
+  const tip = m.len * .46, x = wx + M.sin(ang) * tip, y = wy + M.cos(ang) * tip;
+  m.rec = 1; m.mf = .05;
+  if (m.kind === 'rocket') { for (const s of [-1, 1]) PB.push({ x: x + s * .3, ry: y, vx: s * 8 + rnd(-2, 2), vy: 14, d: m.d, home: 1, msl: 1, t: 0 }); sfx('missile', .35, 1.3); return }
+  if (m.kind === 'pellet') { for (let i = 0; i < m.n; i++) { const a = ang + (i / (m.n - 1) - .5) * m.spread + rnd(-.04, .04); PB.push({ x, ry: y, vx: M.sin(a) * m.sp, vy: M.cos(a) * m.sp, d: m.d, col: m.col, life: .45 }) } puff(x, y, 1); sfx('cannon', .35, 1.4); return }
+  const offs = m.twin ? [-m.twin, m.twin] : [0];
+  for (const o of offs) { const a = ang + rnd(-1, 1) * (m.jit || .02), ox = M.cos(ang) * o, oy = -M.sin(ang) * o;
+    PB.push({ x: x + ox, ry: y + oy, vx: M.sin(a) * m.sp, vy: M.cos(a) * m.sp, d: m.d, col: m.col, pierce: m.pierce, splash: m.splash, rail: m.kind === 'rail', hit: m.pierce ? new Set() : null }) }
+  if (m.kind === 'shell') { puff(x, y, 1.2); sfx('cannon', .4, 1.2) } else if (m.kind === 'rail') { addFx({ t: 0, life: .25, x, ry: y, s: 6, light: 1 }); sfx('elaser', 1, .6); if (SET.shake) G.shake = M.max(G.shake, .35) }
+  else if (m.col === 'r') sfx('elaser', .5, 1.4);
+}
+// guns: like Scrap Dome, the forward guns spin up and fire on their own whenever something is in your sights;
+// turrets and rocket pods pick their own targets
 function guns(dt) {
   const t = sights(); P.tgt = t;
   P.spin = clamp(P.spin + (t ? dt * 5 : -dt * 1.6), 0, 1);
-  // aim assist: the stream leans toward whatever is in the sights, a little at a time
   const want = t ? clamp(M.atan2(t.x - G.camX - P.x, posOf(t) - P.y), -.3, .3) : 0;
   P.aim += (want - P.aim) * M.min(1, dt * 10);
-  P.fireT -= dt;
-  if (t && P.spin > .25 && P.fireT <= 0) {
-    P.fireT = .1 - P.spin * .05; const x = P.x, y = P.y + 2.6, j = () => rnd(-.04, .04), sp = 88;
-    for (const o of [-.7, .7]) { const a = P.aim + j(); PB.push({ x: x + o, ry: y, vx: M.sin(a) * sp, vy: M.cos(a) * sp, d: 1 }) }
-    if (P.lv >= 2) for (const o of [-1.4, 1.4]) { const a = P.aim + o * .05 + j(); PB.push({ x: x + o, ry: y - .4, vx: M.sin(a) * sp, vy: M.cos(a) * sp, d: .9 }) }
-    P.mf = .045; sfx('gun', .8 + P.spin * .3, .9 + P.spin * .25);
-    if (M.random() < .5) addFx({ t: 0, life: .5, x: x + rnd(-1, 1), ry: P.y + rnd(-.5, .5), vx: rnd(-6, 6), vy: rnd(-8, -3), s: .25, casing: 1 });
-  }
-  // wing turrets (Plasma II and up): they swing round to anything in range, front or side
-  if (P.lv >= 2) {
-    P.wgT -= dt;
-    for (let i = 0; i < 2; i++) {
-      const sx = P.x + (i ? 2.3 : -2.3), tg = turretTarget(sx);
-      const want2 = tg ? M.atan2(tg.x - G.camX - sx, posOf(tg) - P.y) : 0; let d = want2 - P.wg[i]; d = M.atan2(M.sin(d), M.cos(d)); P.wg[i] += clamp(d, -dt * 8, dt * 8);
-      if (tg && P.wgT <= 0 && M.abs(d) < .2) { const a = P.wg[i] + rnd(-.03, .03); PB.push({ x: sx, ry: P.y + .5, vx: M.sin(a) * 80, vy: M.cos(a) * 80, d: .8, tur: 1 }) }
+  let fired = 0; const any = !!t || EN.some(e => live(e) && posOf(e) > 1 && posOf(e) < VH - 1);
+  for (const m of MT) {
+    m.cd -= dt; m.rec = M.max(0, m.rec - dt * 9); m.mf -= dt;
+    const wx = P.x + m.x, wy = P.y + m.y;
+    if (m.tur) {
+      const tg = turretTarget(wx); const w2 = tg ? M.atan2(tg.x - G.camX - wx, posOf(tg) - wy) : 0; let d = w2 - m.ang; d = M.atan2(M.sin(d), M.cos(d)); m.ang += clamp(d, -dt * 7, dt * 7);
+      if (tg && m.cd <= 0 && M.abs(d) < .2) { m.cd = m.rate; shoot(m, wx, wy, m.ang); fired = 1 }
+    } else {
+      m.ang = m.a + P.aim;
+      if (m.cd <= 0 && (m.any ? any : t && P.spin > .25)) { m.cd = m.rate * (m.any ? 1 : 1.6 - P.spin * .6); shoot(m, wx, wy, m.ang); fired = 1 }
     }
-    if (P.wgT <= 0) P.wgT = P.lv >= 3 ? .08 : .12;
   }
-  if (P.lv >= 3 && P.tgt) { P.hmT -= dt; if (P.hmT <= 0) { P.hmT = .5; for (const s of [-1, 1]) PB.push({ x: P.x + s * 2, ry: P.y, vx: s * 10, vy: 10, d: 2, home: 1, t: 0 }) } }
+  if (fired) { P.mf = .045; sfx('gun', .8 + P.spin * .3, .9 + P.spin * .25); if (M.random() < .4) addFx({ t: 0, life: .5, x: P.x + rnd(-1, 1), ry: P.y + rnd(-.5, .5), vx: rnd(-6, 6), vy: rnd(-8, -3), s: .25, casing: 1 }, 1) }
+}
+function drawGuns() {   // the bolted-on guns ride the ship, bank with it, kick back when they fire
+  const d0 = S * PSC; cx.save(); cx.translate(sxs(P.x), sy(P.y)); cx.rotate(P.roll * .25); cx.scale(M.max(.55, 1 - M.abs(P.roll) * .45), 1);
+  for (const m of MT) {
+    const im = GIMG[m.g]; if (!im) continue; const L = m.len * d0;
+    cx.save(); cx.translate(m.x * d0, -m.y * d0); cx.rotate(m.ang); cx.translate(0, m.rec * .25 * d0);
+    cx.globalAlpha = .35; cx.drawImage(im, -L / 2 + .25 * d0, -L / 2 + .35 * d0, L, L); cx.globalAlpha = 1;   // a little drop shadow
+    cx.drawImage(im, -L / 2, -L / 2, L, L);
+    if (m.mf > 0) { cx.globalCompositeOperation = 'lighter'; const g = m.col === 'c' ? G_CYAN : m.col === 'r' ? G_RED : m.col === 'b' ? G_BLUE : G_GOLD, f = (m.kind === 'shell' || m.kind === 'rail' ? 3.4 : 2.2) * d0; cx.drawImage(g, -f / 2, -m.len * .5 * d0 - f / 2, f, f); cx.globalCompositeOperation = 'source-over' }
+    cx.restore();
+  }
+  if (P.lv >= 12) { cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = .1 + M.random() * .06; const f = 10 * d0; cx.drawImage(G_GOLD, -f / 2, -f / 2, f, f); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1 }
+  cx.restore();
 }
 
 // ---------------- update ----------------
@@ -434,26 +502,41 @@ function update(dt) {
   }
   for (const e of EN) if (!e.dead) enemyStep(e, dt);
   for (const b of PB) {
-    if (b.home) { b.t += dt; let best = null, bd = 1e9; for (const e of EN) { if (!live(e)) continue; const ry = posOf(e); if (ry < 0 || ry > VH) continue; const d = (e.x - G.camX - b.x) ** 2 + (ry - b.ry) ** 2; if (d < bd) { bd = d; best = e } }
+    if (b.swarm) { b.t += dt;
+      if (!b.tg || !live(b.tg) || posOf(b.tg) < 0 || posOf(b.tg) > VH) { const c = EN.filter(e => live(e) && posOf(e) > 0 && posOf(e) < VH); b.tg = c.length ? pick(c) : null }
+      const sp = 46, cur = M.atan2(b.vx, b.vy); let want = b.tg ? M.atan2(b.tg.x - G.camX - b.x, posOf(b.tg) - b.ry) : 0;
+      want += M.sin(b.t * b.wob + b.ph) * (b.t < .5 ? 1.2 : .5);   // weave
+      let d = want - cur; d = M.atan2(M.sin(d), M.cos(d)); const na = cur + clamp(d, -dt * 6, dt * 6), v = M.min(sp, M.hypot(b.vx, b.vy) + dt * 60);
+      b.vx = M.sin(na) * v; b.vy = M.cos(na) * v; if (b.t > 4) b.gone = true;
+      if (M.random() < .8) addFx({ t: 0, life: .7, x: b.x, ry: b.ry, s: rnd(.7, 1.1), f0: M.random() * 9 | 0, row: 2 }, 1) }
+    else if (b.home) { b.t += dt; let best = null, bd = 1e9; for (const e of EN) { if (!live(e)) continue; const ry = posOf(e); if (ry < 0 || ry > VH) continue; const d = (e.x - G.camX - b.x) ** 2 + (ry - b.ry) ** 2; if (d < bd) { bd = d; best = e } }
       if (best && b.t > .12) { const a = M.atan2(best.x - G.camX - b.x, posOf(best) - b.ry), sp = 50; b.vx += (M.sin(a) * sp - b.vx) * dt * 6; b.vy += (M.cos(a) * sp - b.vy) * dt * 6 } else b.vy += 45 * dt;
       if (M.random() < .6) addFx({ t: 0, life: .55, x: b.x, ry: b.ry, s: rnd(.6, 1), f0: M.random() * 9 | 0, row: 2 }, 1) }
     b.x += b.vx * dt; b.ry += b.vy * dt;
     for (const e of EN) {
       if (!live(e)) continue; const ry = posOf(e), r = e.r * (e.sc || 1) + .4;
-      if ((e.x - G.camX - b.x) ** 2 + (ry - b.ry) ** 2 < r * r) { b.gone = true; damage(e, b.d, b.x, b.ry); addFx({ t: 0, life: .08, x: b.x, ry: b.ry, s: 2.4, light: 1 }); if (b.home) boom(b.x, b.ry, b.msl ? 1.6 : 1.1); break }
+      if ((e.x - G.camX - b.x) ** 2 + (ry - b.ry) ** 2 < r * r) {
+        if (b.hit) { if (b.hit.has(e)) continue; b.hit.add(e); if (b.hit.size >= b.pierce) b.gone = true } else b.gone = true;
+        damage(e, b.d, b.x, b.ry); addFx({ t: 0, life: .08, x: b.x, ry: b.ry, s: 2.4, light: 1 });
+        if (b.home) boom(b.x, b.ry, b.msl ? 1.6 : 1.1);
+        if (b.splash) { boom(b.x, b.ry, b.splash * .45); for (const o of EN) if (o !== e && live(o) && M.hypot(o.x - G.camX - b.x, posOf(o) - b.ry) < b.splash + o.r) damage(o, b.d * .5, o.x - G.camX, posOf(o)) }
+        if (!b.hit) break }
     }
-    if (b.ry > VH + 5 || M.abs(b.x) > VIEW / 2 + 8 || b.ry < -5) b.gone = true;
+    if (!b.swarm && (b.ry > VH + 5 || M.abs(b.x) > VIEW / 2 + 8 || b.ry < -5)) b.gone = true; if (b.swarm && (b.ry > VH + 15 || M.abs(b.x) > VIEW / 2 + 15 || b.ry < -15)) b.gone = true; if (b.life !== undefined && (b.life -= dt) <= 0) b.gone = true;
   }
+  waveStep(dt);
+  for (const m of BM) { m.t += dt; if (m.t > m.warn && !m.hit && !P.dead) { const dx = P.x - m.x, dy = P.y - m.ry, along = dx * M.sin(m.ang) + dy * M.cos(m.ang), off = M.abs(dx * M.cos(m.ang) - dy * M.sin(m.ang)); if (along > 0 && off < 1.3) { m.hit = 1; hurt(14) } } if (m.t > m.warn + m.life) m.gone = true }
+  BM = BM.filter(m => !m.gone);
   for (const b of EB) {
-    b.x += b.vx * dt; b.ry += b.vy * dt; b.t += dt;
-    if (!P.dead && (b.x - P.x) ** 2 + (b.ry - P.y) ** 2 < 1.2 * 1.2) { b.gone = true; hurt(7) }
+    const ox = b.x, oy = b.ry; b.x += b.vx * dt; b.ry += b.vy * dt; b.t += dt;
+    if (!P.dead) { const sx2 = b.x - ox, sy2 = b.ry - oy, L2 = sx2 * sx2 + sy2 * sy2 || 1, u = clamp(((P.x - ox) * sx2 + (P.y - oy) * sy2) / L2, 0, 1), qx = ox + sx2 * u - P.x, qy = oy + sy2 * u - P.y; if (qx * qx + qy * qy < 1.1 * 1.1) { b.gone = true; hurt(6) } }
     if (b.ry < -4 || b.ry > VH + 12 || M.abs(b.x) > VIEW / 2 + 10 || b.t > 9) b.gone = true;
   }
   if (!P.dead && G.on) for (const e of EN) if (live(e) && e.air && (e.x - G.camX - P.x) ** 2 + (posOf(e) - P.y) ** 2 < (e.r + 1.2) ** 2) { hurt(e.boss ? 35 : 20); if (!e.boss) { e.hp = 0; kill(e) } }
   for (const k of PK) {
     k.t += dt; k.ry -= 4 * dt;
     if (!P.dead && (k.x - P.x) ** 2 + (k.ry - P.y) ** 2 < 2.8 * 2.8) { k.gone = true; sfx('pickup');
-      if (k.k === 'P') { P.lv = M.min(3, P.lv + 1); msg(['', 'Plasma I', 'Plasma II · Wing Turrets', 'Plasma III · Faster Turrets And Seekers'][P.lv], 1.4) } else if (k.k === 'S') { P.arm = M.min(100, P.arm + 40); msg('Armour Repaired', 1.1) } else { P.msl = M.min(9, P.msl + 3); msg('Missiles +3', 1.1) } }
+      if (k.k === 'P') { if (P.lv < 12) { P.lv++; arm(); msg('Guns Level ' + P.lv + ' · ' + LVN[P.lv], 1.6) } else { G.score += 2000; msg('Guns Maxed · +2,000', 1.1) } } else if (k.k === 'S') { P.arm = M.min(100, P.arm + 40); msg('Armour Repaired', 1.1) } else { P.msl = M.min(9, P.msl + 3); msg('Missiles +3', 1.1) } }
     if (k.ry < -4) k.gone = true;
   }
   for (const c of CH) {
@@ -509,13 +592,13 @@ function draw() {
       cx.lineWidth = M.max(1, L * .05); cx.beginPath(); cx.moveTo(x - L * .1, st); cx.lineTo(x - L * .75, end); cx.moveTo(x + L * .1, st); cx.lineTo(x + L * .75, end); cx.stroke();
     }
     const rec = e.rec ? e.rec * .25 : 0;
-    spr(IMG[e.k], x - M.sin(e.rot) * rec * S, y + M.cos(e.rot) * rec * S, e.size * (e.sc || 1), e.rot + (e.list || 0) + (e.bob || 0), e.dying !== undefined && e.sea ? M.max(.2, 1 - e.dyT * .3) : 1, e.flash > 0 ? .85 : 0, 0, e.k);
+    spr(IMG[e.k], x - M.sin(e.rot) * rec * S, y + M.cos(e.rot) * rec * S, e.size * (e.sc || 1), e.rot + (e.list || 0) + (e.bob || 0), e.dying !== undefined && e.sea ? M.max(.2, 1 - e.dyT * .3) : 1, 0, 0, e.k);
   }
   for (const e of EN) if (e.air) shadow(e.k, sx(e.x), sy(e.ry), e.size * e.sc, e.rot, (e.boss ? 10 : 6) * e.sc, e.bank);
   if (!P.dead && (G.on || !G.done)) shadow('player', sxs(P.x), sy(P.y), SZ.player, 0, 7, P.roll);
   for (const e of EN) if (e.air) {
     const x = sx(e.x), y = sy(e.ry);
-    spr(IMG[e.k], x, y, e.size * e.sc, e.rot, 1, e.flash > 0 ? .85 : 0, e.bank, e.k);
+    spr(IMG[e.k], x, y, e.size * e.sc, e.rot, 1, 0, e.bank, e.k);
     cx.globalCompositeOperation = 'lighter'; if (e.dying === undefined) engines(e, x, y);
     if (e.k === 'helo' || e.k === 'vtolglider') { cx.save(); cx.translate(x, y); cx.rotate(e.t * 22); for (const s of [-1, 1]) cx.drawImage(G_ROTOR, s * e.size * .33 * S - e.size * .17 * S, -e.size * .17 * S, e.size * .34 * S, e.size * .34 * S); cx.restore() }
     cx.globalCompositeOperation = 'source-over';
@@ -530,16 +613,23 @@ function draw() {
   // sights: a faint lock bracket on whatever the guns are chewing on
   if (G.on && P.tgt && live(P.tgt)) { const t = P.tgt, x = sx(t.x), y = sy(posOf(t)), r = (t.r + 1.2) * S; cx.strokeStyle = 'rgba(255,190,60,.75)'; cx.lineWidth = 2; cx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { cx.moveTo(x + a * r, y + b * r * .5); cx.lineTo(x + a * r, y + b * r); cx.lineTo(x + a * r * .5, y + b * r) } cx.stroke() }
   if (!P.dead && (G.on || !G.done)) {
-    spr(IMG.player, sxs(P.x), sy(P.y), SZ.player * (1 + M.sin(G.camY * .3) * .015), P.roll * .25, P.inv > 0 && (performance.now() / 33 | 0) % 2 ? .45 : 1, 0, P.roll);
+    spr(IMG.player, sxs(P.x), sy(P.y), SZ.player * PSC * (1 + M.sin(G.camY * .3) * .015), P.roll * .25, P.inv > 0 && (performance.now() / 33 | 0) % 2 ? .45 : 1, 0, P.roll);
     cx.globalCompositeOperation = 'lighter';
     glowAt(G_VIO, sxs(P.x), sy(P.y - 2.7), 2.4 * S, 3.4 * S, .75 + M.random() * .25);
-    if (P.spin > 0) for (const s of [-.7, .7]) glowAt(G_FIRE, sxs(P.x + s), sy(P.y + 2.4), .9 * S, .9 * S, P.spin * .6);   // barrels glow as they spin
-    if (G.on && P.mf > 0) for (const s of [-.7, .7]) glowAt(G_GOLD, sxs(P.x + s), sy(P.y + 2.9), 2.4 * S, 2.4 * S);
-    if (P.lv >= 2) for (let i = 0; i < 2; i++) { const tx = sxs(P.x + (i ? 2.3 : -2.3)), ty = sy(P.y + .5); cx.strokeStyle = '#ffd27a'; cx.lineWidth = .35 * S; cx.globalAlpha = .9; cx.beginPath(); cx.moveTo(tx, ty); cx.lineTo(tx + M.sin(P.wg[i]) * 1.4 * S, ty - M.cos(P.wg[i]) * 1.4 * S); cx.stroke() }
+    cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; drawGuns();
   }
   cx.globalCompositeOperation = 'lighter';
-  for (const b of PB) { if (b.home) glowAt(b.msl ? G_FIRE : G_PINK, sxs(b.x), sy(b.ry), (b.msl ? 1.7 : 1.3) * S, (b.msl ? 1.7 : 1.3) * S); else streak(b.tur ? G_CYAN : G_GOLD, sxs(b.x), sy(b.ry), b.vx, b.vy, 3.4 * S, .8 * S) }
-  for (const b of EB) { const g = b.col === 'p' ? G_PINK : G_CYAN, p = 1.6 + M.sin(b.t * 18) * .2; glowAt(g, sxs(b.x), sy(b.ry), p * S, p * S) }
+  for (const b of PB) { if (b.home) glowAt(b.msl ? G_FIRE : G_PINK, sxs(b.x), sy(b.ry), (b.msl ? 1.7 : 1.3) * S, (b.msl ? 1.7 : 1.3) * S); else { const g = { c: G_CYAN, r: G_RED, b: G_BLUE, o: G_ORNG }[b.col] || G_GOLD; if (b.rail) streak(g, sxs(b.x), sy(b.ry), b.vx, b.vy, 16 * S, 1.6 * S); else if (b.col === 'o') glowAt(g, sxs(b.x), sy(b.ry), 1.5 * S, 1.5 * S); else streak(g, sxs(b.x), sy(b.ry), b.vx, b.vy, (b.col === 'r' ? 5 : 3.4) * S, (b.col === 'r' ? 1 : .8) * S) } }
+  for (const b of EB) { if (b.col === 't') streak(G_ORNG, sxs(b.x), sy(b.ry), b.vx, b.vy, 3.2 * S, .7 * S); else streak(b.col === 'p' ? G_RED : G_CYAN, sxs(b.x), sy(b.ry), b.vx, b.vy, 5.5 * S, 1.1 * S) }
+  for (const m of BM) { const x = sxs(m.x), y = sy(m.ry), L = 140 * S, ex = x + M.sin(m.ang) * L, ey = y - M.cos(m.ang) * L;
+    if (m.t < m.warn) { cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = .35 + .4 * ((m.t * 12 | 0) % 2); cx.strokeStyle = '#ff3a4a'; cx.lineWidth = 1.5; cx.setLineDash([8, 6]); cx.beginPath(); cx.moveTo(x, y); cx.lineTo(ex, ey); cx.stroke(); cx.setLineDash([]) }
+    else { const k = (m.t - m.warn) / m.life, w = (1 - k * k) * 2.4 * S; cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round';
+      cx.globalAlpha = .45; cx.strokeStyle = '#ff2a50'; cx.lineWidth = w * 2.2; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(ex, ey); cx.stroke();
+      cx.globalAlpha = .95; cx.strokeStyle = '#ffe0e6'; cx.lineWidth = w * .55; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(ex, ey); cx.stroke(); glowAt(G_RED, x, y, 4 * S, 4 * S, 1 - k) } }
+  if (WAVE) { const w = WAVE, x = sxs(w.x), y = sy(w.y), r = w.r * S, k = w.r / w.max; cx.globalCompositeOperation = 'lighter';
+    cx.globalAlpha = .18 * (1 - k); cx.fillStyle = '#9a7bff'; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill();
+    cx.globalAlpha = .5 * (1 - k * .6); cx.strokeStyle = '#8a6bff'; cx.lineWidth = 5 * S; cx.beginPath(); cx.arc(x, y, M.max(1, r - 2 * S), 0, 7); cx.stroke();
+    cx.globalAlpha = .95 * (1 - k * .5); cx.strokeStyle = '#efe8ff'; cx.lineWidth = 1.2 * S; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke() }
   const cw = BOOM.width / 9, ch = BOOM.height / 4;
   for (const f of FX) {
     if (f.t < 0) continue; const k = f.t / f.life, x = sxs(f.x), y = sy(f.ry);
@@ -570,7 +660,7 @@ function hud(dt) {
   hudT += dt; if (hudT < .08) return; hudT = 0;
   $('score').textContent = G.score.toLocaleString(); $('sal').textContent = G.sal.toLocaleString();
   $('arm').firstChild.style.width = P.arm + '%'; $('arm').classList.toggle('low', P.arm < 30);
-  $('wlv').textContent = ['', 'Plasma I', 'Plasma II', 'Plasma III'][P.lv]; $('mslN').textContent = 'Missiles ' + P.msl;
+  $('wlv').textContent = 'Guns ' + P.lv + ' · ' + LVN[P.lv]; $('mslN').textContent = 'Missiles ' + P.msl;
   const cb = $('combo'); if (G.combo >= 3) { cb.textContent = G.combo + ' Chain'; cb.style.opacity = 1 } else cb.style.opacity = 0;
   $('bNova').style.setProperty('--cd', 1 - P.nova); $('bNova').classList.toggle('ready', P.nova >= 1); $('bMsl').classList.toggle('ready', P.msl > 0);
   if (G.boss) $('boss').querySelector('u').style.width = M.max(0, G.boss.hp / G.boss.hp0 * 100) + '%';
@@ -603,10 +693,10 @@ $('bMsl').addEventListener('pointerdown', e => { e.stopPropagation(); missiles()
 
 function start() {
   audioOn = true; MUSIC.currentTime = 0; music(true); paused = false;
-  EN = []; PB = []; EB = []; FX = []; PK = []; CH = []; WRECK = []; DEB = []; LATER = [];
+  EN = []; PB = []; EB = []; FX = []; PK = []; CH = []; WRECK = []; DEB = []; LATER = []; BM = []; WAVE = null;
   Object.assign(P, { x: 0, y: 16, tx: 0, ty: 16, roll: 0, arm: 100, hitT: 9, inv: 0, lv: 1, fireT: 0, hmT: 0, wgT: 0, msl: 3, nova: 1, dead: false, spin: 0, aim: 0, tgt: null, wg: [0, 0] });
   Object.assign(G, { on: true, t: 0, camY: 0, camX: 0, score: 0, sal: 0, kills: 0, ev: 0, boss: null, done: false, slow: 0, shake: 0, flash: 0, fodT: 2.5, combo: 0, comboT: 0, best: 0 });
-  show(null); ['hud', 'bNova', 'bMsl', 'wlv', 'combo'].forEach(i => $(i).classList.remove('hide')); $('boss').classList.add('hide');
+  arm(); show(null); ['hud', 'bNova', 'bMsl', 'wlv', 'combo'].forEach(i => $(i).classList.remove('hide')); $('boss').classList.add('hide');
 }
 
 // if the device can't keep up, step the sharpness and the effect count down until it runs smooth again
@@ -624,7 +714,7 @@ function frame(now) {
 }
 syncSet();
 loadAll().then(() => { $('load').style.opacity = 0; setTimeout(() => $('load').classList.add('hide'), 500); show('sTitle'); last = performance.now(); requestAnimationFrame(frame) }).catch(fail);
-window.__ST = { G, P, start, get Q() { return Q }, get EN() { return EN }, get FX() { return FX }, spawn, boom };
+window.__ST = { G, P, start, arm, get MT() { return MT }, get Q() { return Q }, get EN() { return EN }, get FX() { return FX }, spawn, boom };
 </script>
 </body>
 </html>

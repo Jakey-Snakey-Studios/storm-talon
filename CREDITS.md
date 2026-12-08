@@ -45,3 +45,6 @@ Models were reduced to about 20,000 triangles and 512px textures for phones and 
 - Mammoth Tank Mk II by GoobNoob - https://sketchfab.com/3d-models/cfee8882ce274e6c88f729e4ef9ec25f (re-skinned)
 - Stealth Tank by artmanbox - https://sketchfab.com/3d-models/b7fbbcf93a2e4631b89de82f1ae63ef6
 Models were reduced to 25,000 triangles or fewer with 512px textures for phones and tablets.
+
+## Gun Upgrades (2D)
+Gun, turret and rocket pod models: Quaternius (quaternius.com), CC0 public domain (Sci-Fi Modular Gun Pack and Cyberpunk Game Kit turrets), rendered top-down to sprites in `2d/guns/`.
