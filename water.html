@@ -155,12 +155,13 @@ const land = new THREE.Mesh(new THREE.PlaneGeometry(240, 300, 240, 300).rotateX(
   vertexShader: `${HGLSL}
 varying vec3 vP; varying float vH;
 void main(){ vec4 w=modelMatrix*vec4(position,1.); float h=H(w.xz); vH=h; w.y= h>0. ? h*${LANDY}. : h*2.; vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `uniform sampler2D uH; uniform float uT; uniform vec3 uSun, uSunC, uHaze, uSkyZ;
+  fragmentShader: `${HGLSL}
+uniform float uT; uniform vec3 uSun, uSunC, uHaze, uSkyZ;
 varying vec3 vP; varying float vH;
 ${CLOUD}
 void main(){
-  vec3 n=normalize(cross(dFdx(vP),dFdy(vP))); if(n.y<0.) n=-n;
-  float h=vH;
+  float h=H(vP.xz), e=.35; float dx=(H(vP.xz+vec2(e,0.))-H(vP.xz-vec2(e,0.)))*${LANDY}./(2.*e), dz=(H(vP.xz+vec2(0.,e))-H(vP.xz-vec2(0.,e)))*${LANDY}./(2.*e);
+  vec3 n=normalize(vec3(-dx,1.,-dz));   // smooth slope from the height map, not the mesh's flat tiles
   vec3 sand=vec3(.86,.78,.58), grass=vec3(.36,.56,.24), forest=vec3(.18,.36,.16), rock=vec3(.48,.46,.42);
   vec3 c=mix(sand,grass,smoothstep(.012,.03,h)); c=mix(c,forest,smoothstep(.06,.12,h)); c=mix(c,rock,smoothstep(.17,.26,h)*smoothstep(.75,.45,n.y));
   c=mix(c,rock,smoothstep(.6,.4,n.y)*.6);
