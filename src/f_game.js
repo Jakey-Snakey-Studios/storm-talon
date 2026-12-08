@@ -8,7 +8,7 @@ function startMission(sec, idx, mode = 'mission') {
   G.score = 0; G.cr = 0; G.xp = 0; G.kills = G.air = G.ground = G.boats = G.fuel = G.spawned = G.escaped = G.hits = 0;
   G.combo = 0; G.comboT = 0; G.best = 0; G.tookDmg = false; G.nextWave = 2.5; G.boss = null; G.bossDue = false; G.ending = false; G.endT = 0; G.failT = 0; G.won = false; G.waveN = 0; G.finale = false;
   G.bspd = [0, .82, 1, 1.12][S.set.diff] * (1 + (G.diff - 1) * .08); G.dmgK = .9 + G.diff * .15;
-  clearEnemies(); clearFx(); PICKS.length = 0; TIMERS.length = 0; if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null }
+  clearEnemies(); clearFx(); for (const k of PICKS) dropCrate(k); PICKS.length = 0; TIMERS.length = 0; if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null }
   const biome = mode === 'gauntlet' ? ['coast', 'desert', 'arctic'][rint(0, 2)] : SECTORS[sec].biome;
   W.spd = 7; W.seaT = m.boss === 'levi' ? m.len * 7 - 80 : 1e9; W.bias = m.obj.k === 'boats' ? -.12 : 0; W.landT = m.boss === 'crown' ? m.len * 7 - 60 : 1e9;
   resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), 0);
@@ -40,7 +40,6 @@ function populate(t0) {
       if (G.mis.obj.k === 'fuel' && r() < .3) { spawnGround('fuel', x, tz); placed++; continue }
       const q = r(); let type = q < .32 ? 'aa' : q < .5 ? 'tank' : q < .6 ? 'bunker' : q < .7 ? 'radar' : q < .82 ? 'fuel' : q < .9 ? 'depot' : 'quad';
       if (type === 'quad' && dK < 1.3) type = 'aa';
-      if (W.biome === 'arctic' && r() < .3) type = 'mech';
       spawnGround(type, x, tz); placed++;
     }
   }
@@ -55,7 +54,7 @@ function populate(t0) {
       if (kind === 'airbase') { at('hangar', 0, 0); at('aa', -6, 4); at('aa', 6, -4); at('fuel', 6, 4); at('truck', -5, -5).m.rotation.y = PI / 2 }
       else if (kind === 'refinery') { at('factory', -2, 0); at('fuel', 5.5, 3); at('fuel', 5.5, -3); at('silo', -7, -5); if (dK > 1.3) at('quad', 3, 7); else at('aa', 3, 7) }
       else if (kind === 'outpost') { at('bunker', 0, 0); at('depot', -6, 2); at('radar', 6, 3); at('aa', 0, -6) }
-      else { for (let i = 0; i < 3; i++) at(W.biome === 'arctic' && i === 1 ? 'mech' : 'tank', (i - 1) * 4.5, (i % 2) * 3); at('truck', 0, -5) }
+      else { for (let i = 0; i < 3; i++) at('tank', (i - 1) * 4.5, (i % 2) * 3); at('truck', 0, -5) }
       break;
     }
   }
@@ -110,9 +109,7 @@ function onKill(e) {
   G.combo++; G.comboT = 2.4; G.best = M.max(G.best, G.combo);
   const cm = 1 + M.min(G.combo, 50) * .02, val = e.val * .35 * (1 + G.sec * .5) * P.st.cr * [0, .8, 1, 1.25][S.set.diff] * cm;
   G.score += M.round(e.val * (1 + G.combo * .1)); G.xp += e.xp * .6;
-  G.cr += M.round(val * .55);
-  const coins = M.min(3, 1 + M.floor(e.val / 250)), each = M.round(val * .45 / coins);
-  for (let i = 0; i < coins; i++) dropPick('cr', e.sx, e.sz, each);
+  G.cr += M.round(val); // kills pay straight into the account: no coins to chase
   const q = M.random(), rare = e.r > 2.3 ? 3 : 1;
   if (q < .025 * rare) dropPick('shield', e.sx, e.sz); else if (q < .045 * rare) dropPick('power', e.sx, e.sz); else if (q < .055 * rare) dropPick('bomb', e.sx, e.sz); else if (q < .065 * rare) dropPick('hull', e.sx, e.sz);
   P.od = M.min(100, P.od + (2 + e.val / 60) * P.st.odK);
@@ -122,7 +119,7 @@ function updateCombo(dt) { if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0
 
 // ================= boss fights =================
 function warnBoss() {
-  msg('WARNING', G.mis.boss === 'levi' ? 'Leviathan Battleship approaching' : G.mis.boss === 'vex' ? 'Dreadnought Vex inbound' : 'The Iron Crown ahead', 3);
+  msg('WARNING', G.mis.boss === 'levi' ? 'Leviathan Battleship approaching' : G.mis.boss === 'vex' ? 'The Black Talon inbound' : 'The Iron Crown ahead', 3);
   sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3);
   MUS.play('destiny'); setTimeoutG(() => spawnBoss(G.mis.boss), 3);
 }
@@ -131,27 +128,27 @@ function spawnBoss(kind) {
   const B = { kind, t: 0, x: 0, z: -FIELD.hz - 30, parts: [], core: null, ground: kind !== 'vex', name: SECTORS[G.sec].boss, ph: 0, dead: false };
   const root = new THREE.Group(); scene.add(root); G.bossObj = root; B.root = root;
   const hpK = .8 + G.diff * .35;
-  const turret = (lx, lz, model, hp, s = 3) => { const p = propProto(model, s, 'y'); const m = p.g.clone(true); m.traverse(o => { if (o.isMesh) { o.material = shipMat('insurgent_red'); o.castShadow = true } }); m.position.set(lx, 0, lz); root.add(m); const pt = mkPart({ lx, lz, m, hp: hp * hpK, hpMax: hp * hpK, r: 1.8 }); m.traverse(o => { if (o.isMesh) pt.mats.push([o, o.material]) }); B.parts.push(pt); return pt };
+  const turret = (lx, lz, model, hp, s = 3) => { const m = tankTurret() || new THREE.Group(); m.scale.multiplyScalar(s / 1.6); m.traverse(o => { if (o.isMesh) o.castShadow = true }); m.position.set(lx, 0, lz); root.add(m); const pt = mkPart({ lx, lz, m, hp: hp * hpK, hpMax: hp * hpK, r: 1.8 }); m.traverse(o => { if (o.isMesh) pt.mats.push([o, o.material]) }); B.parts.push(pt); return pt };
   if (kind === 'levi') {
     const hull = skinModel(propProto('ship_large', 34).g.clone(true), 'ship'); hull.rotation.y = PI; root.add(hull); const hy = propProto('ship_large', 34).s.y * .55;
     for (const [lx, lz] of [[-2.6, -9], [2.6, -9], [-2.6, 3], [2.6, 3], [0, 10]]) { const t = turret(lx, lz, lz === 10 ? 'turret_Laser_Quad' : 'turret_Laser_Doble', 160); t.m.position.y = hy; t.y = hy }
     B.core = mkPart({ lx: 0, lz: -3, hp: 900 * hpK, hpMax: 900 * hpK, r: 3.5, on: false, m: hull }); hull.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.y = 0;
   } else if (kind === 'vex') {
-    const hull = shipMesh('Imperial', 26, 'imperial_red'); root.add(hull);
+    const hull = J3.f22 ? jet3D('f22', 24, 'dark') : shipMesh('Imperial', 26, 'imperial_red'); root.add(hull);
     const wl = mkPart({ lx: -8, lz: 0, hp: 380 * hpK, hpMax: 380 * hpK, r: 2.8 }), wr = mkPart({ lx: 8, lz: 0, hp: 380 * hpK, hpMax: 380 * hpK, r: 2.8 });
     B.parts.push(wl, wr); B.core = mkPart({ lx: 0, lz: 2, hp: 1300 * hpK, hpMax: 1300 * hpK, r: 4.2, on: false, m: hull }); hull.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.y = AIR + .5;
   } else {
     // the fortress: KayKit base modules in a ring around a domed command core, a gun on every module
-    const core = skinModel(propProto('g_kk_basemodule_E', 13).g.clone(true), 'bld'); root.add(core);
+    const core = milPaint(skinModel(propProto('g_kk_basemodule_E', 13).g.clone(true), 'bld')); root.add(core);
     const ch = new THREE.Box3().setFromObject(core).max.y;
     for (let i = 0; i < 6; i++) {
       const a = i * TAU / 6 + PI / 6, lx = M.sin(a) * 11, lz = M.cos(a) * 11;
-      const mod = skinModel(propProto(i % 2 ? 'g_kk_basemodule_C' : 'g_kk_basemodule_A', 7).g.clone(true), 'bld'); mod.position.set(lx, 0, lz); mod.rotation.y = a; root.add(mod);
+      const mod = milPaint(skinModel(propProto(i % 2 ? 'g_kk_basemodule_C' : 'g_kk_basemodule_A', 7).g.clone(true), 'bld')); mod.position.set(lx, 0, lz); mod.rotation.y = a; root.add(mod);
       const my = new THREE.Box3().setFromObject(mod).max.y;
-      const link = skinModel(propProto('g_kk_structure_low', 4).g.clone(true), 'bld'); link.position.set(lx * .55, 0, lz * .55); link.rotation.y = a; root.add(link);
+      const link = milPaint(skinModel(propProto('g_kk_structure_low', 4).g.clone(true), 'bld')); link.position.set(lx * .55, 0, lz * .55); link.rotation.y = a; root.add(link);
       const t = turret(lx, lz, i % 2 ? 'turret_Laser_Quad' : 'turret_Laser_Doble', 220, 3.2); t.m.position.y = my; t.y = my;
     }
-    for (const [x, z] of [[-17, -4], [17, -4], [0, 17]]) { const c = skinModel(propProto('g_kk_containers_A', 5).g.clone(true), 'veh'); c.position.set(x, 0, z); root.add(c) }
+    for (const [x, z] of [[-17, -4], [17, -4], [0, 17]]) { const c = skinModel(propProto('g_ki_detail-tank', 5).g.clone(true), 'veh'); c.position.set(x, 0, z); root.add(c) }
     B.core = mkPart({ lx: 0, lz: 0, hp: 1500 * hpK, hpMax: 1500 * hpK, r: 4.8, on: false, m: core }); core.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.core.y = ch; B.y = 0;
   }
   B.hpMax = B.parts.reduce((a, p) => a + p.hpMax, 0) + B.core.hpMax;
@@ -167,18 +164,17 @@ function updateBoss(dt) {
   if (B.kind === 'crown') W.spd = lerp(W.spd, B.z > stopZ - 4 ? 0 : 7, M.min(1, dt));
   if (B.kind === 'levi') { W.spd = lerp(W.spd, 3, M.min(1, dt)); B.x = M.sin(B.t * .25) * 5 }
   if (B.kind === 'vex') B.x = M.sin(B.t * .4) * (FIELD.hx - 10) * (B.ph >= 1 ? 1 : .6);
-  const k = B.ground ? FIELD.k : 1;
-  B.root.position.set(B.x / k, B.y, B.z / k);
+  const bx = B.ground ? gX(B.x) : B.x, bz = B.ground ? gZ(B.z) : B.z;
+  B.root.position.set(bx, B.y, bz);
   if (B.kind === 'vex') B.root.rotation.z = -M.cos(B.t * .4) * .12;
-  if (B.ground) SOFT.once({ x: B.x / k, y: .15, z: B.z / k + 2, s: 30, sx: .6, f: 0, r: 0, g: 0, b: 0, a: .3 }); else shadowOf(B.x, B.z, 22);
+  if (B.ground) SOFT.once({ x: bx, y: .15, z: bz + 2, s: 30, sx: .6, f: 0, r: 0, g: 0, b: 0, a: .3 }); else shadowOf(B.x, B.z, 22);
   const alive = B.parts.filter(p => p.alive).length;
   if (!B.core.on && alive <= (B.kind === 'crown' ? 2 : B.kind === 'levi' ? 2 : 0)) { B.core.on = true; B.ph = 1; msg('CORE EXPOSED', 'Hit the centre', 1.6); sfx('alert', .6) }
   if (B.core.on && B.core.hp < B.core.hpMax * .45 && B.ph < 2) { B.ph = 2; msg('IT\'S ANGRY', '', 1.2); if (B.kind !== 'levi') for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i - 1.5) * 7, -FIELD.hz - 4, 'line', { v: 9 }), i * .3) }
   for (const pt of [...B.parts, B.core]) {
-    const py = pt.y ?? B.y, pk = B.ground ? FIELD.d / (FIELD.d + AIR - py) : 1;
-    pt.sx = (B.x / k + pt.lx) * pk; pt.sz = (B.z / k + pt.lz) * pk;
+    const py = pt.y ?? B.y; if (B.ground) { proj(bx + pt.lx, py, bz + pt.lz); pt.sx = PJ.sx; pt.sz = PJ.sz } else { pt.sx = bx + pt.lx; pt.sz = bz + pt.lz }
     if (pt.flashT > 0) { pt.flashT -= dt; if (pt.flashT <= 0) for (const [o, m] of pt.mats) o.material = m }
-    if (pt.m && pt !== B.core && pt.alive) pt.m.rotation.y = M.atan2(P.x / k - (B.x / k + pt.lx), P.z / k - (B.z / k + pt.lz));
+    if (pt.m && pt !== B.core && pt.alive) pt.m.rotation.y = M.atan2((B.ground ? gX(P.x) : P.x) - (bx + pt.lx), (B.ground ? gZ(P.z) : P.z) - (bz + pt.lz));
     if (!pt.alive || !P.alive || B.z < -FIELD.hz) continue;
     if (pt === B.core && !pt.on) continue;
     pt.fireT -= dt * (.7 + dK * .25);
@@ -213,21 +209,21 @@ function hitPart(B, pt, d) {
   if (!pt.alive || B.dead) return; if (pt === B.core && !pt.on) return;
   pt.hp -= d; if (pt.flashT <= 0) { pt.flashT = .05; for (const [o] of pt.mats) o.material = FLASHMAT }
   if (pt.hp <= 0) {
-    pt.alive = false; pt.hp = 0; const k = B.ground ? FIELD.k : 1;
-    const wx = B.x / k + pt.lx, wz = B.z / k + pt.lz;
+    pt.alive = false; pt.hp = 0;
+    const wx = (B.ground ? gX(B.x) : B.x) + pt.lx, wz = (B.ground ? gZ(B.z) : B.z) + pt.lz;
     if (pt === B.core) { bossDown(); return }
     boom(wx, (pt.y ?? B.y) + 1, wz, 1.5, B.ground ? 1 : 0); smoke(wx, (pt.y ?? B.y) + 1, wz, 4, 2.6); sfx('bigboom', .6); addTrauma(.3); buzz(2);
     if (pt.m) { if (pt.m.parent) pt.m.parent.remove(pt.m) }
     G.score += 1500; G.cr += M.round(350 * P.st.cr); G.xp += 40;
-    for (let i = 0; i < 4; i++) dropPick('cr', pt.sx, pt.sz, M.round(60 * P.st.cr));
+    G.cr += M.round(240 * P.st.cr);
   }
 }
 function bossDown() {
   const B = G.boss; B.dead = true; $('boss').style.display = 'none';
   msg('TARGET DESTROYED', B.name, 2.4); sfx('nuke', 1); addTrauma(1); buzz(3);
-  for (let i = 0; i < 14; i++) setTimeoutG(() => { const k = B.ground ? FIELD.k : 1; boom(B.x / k + rnd(-10, 10), B.y + 1, B.z / k + rnd(-8, 8), rnd(1, 2.2), B.ground ? 1 : 0); sfx('boom', .5, rnd(.7, 1.1), .02); addTrauma(.2) }, i * .14);
+  for (let i = 0; i < 14; i++) setTimeoutG(() => { boom((B.ground ? gX(B.x) : B.x) + rnd(-10, 10), B.y + 1, (B.ground ? gZ(B.z) : B.z) + rnd(-8, 8), rnd(1, 2.2), B.ground ? 1 : 0); sfx('boom', .5, rnd(.7, 1.1), .02); addTrauma(.2) }, i * .14);
   G.score += 20000; G.cr += M.round(2500 * P.st.cr * (1 + G.sec * .5)); G.xp += 400 + G.sec * 200;
-  for (let i = 0; i < 16; i++) dropPick('cr', B.x + rnd(-6, 6), B.z + rnd(-4, 4), M.round(80 * P.st.cr));
+  G.cr += M.round(1280 * P.st.cr);
   clearShots(0, 0, 0, true);
   setTimeoutG(() => { if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null } G.boss = null; W.spd = 7; missionWon() }, 3.4);
 }

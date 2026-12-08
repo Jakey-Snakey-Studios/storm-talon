@@ -1,4 +1,4 @@
-# Renders fx/bullets.png: the projectile sheet (4 cells: orb, kunai, comet tracer, beam).
+# Renders fx/bullets.png: the projectile sheet (4 cells: tracer slug, heavy shell, comet tracer, beam).
 # Channels: R = brightness (dark outline ring for contrast), G = white-hot core, A = shape. The game tints per shot.
 import numpy as np
 from PIL import Image
@@ -8,9 +8,10 @@ def cell(d, core, outline=.07, edge=.035):
     a=np.clip(.5-d/edge,0,1); rim=np.clip((d+outline)/outline,0,1)
     return 1-.72*np.clip((rim-.55)/.45,0,1), core*a, a
 out=[]
-r=np.hypot(u,v); out.append(cell(r-.82, np.clip(1-r/.42,0,1)**1.5))                                   # 0 orb
-w=np.where(v<0,.62*(1+v)**.9,.62*np.sqrt(np.clip(1-(v/.92)**2,0,1)))
-out.append(cell(np.maximum(np.abs(u)-w,np.abs(v)-.95), np.clip(1-np.hypot(u/.26,(v-.12)/.48),0,1)**1.4))  # 1 kunai
+seg=np.clip(v,-.62,.62); d0=np.hypot(u,v-seg)-.3
+out.append(cell(d0, np.clip(1-np.hypot(u/.16,(v+.25)/.62),0,1)**1.3, outline=.12))                     # 0 tracer slug (capsule, hot front)
+d1=np.hypot(u/.5,(v+.05)/.85)-1
+out.append(cell(d1*.45, np.clip(1-np.hypot(u/.24,(v+.3)/.42),0,1)**1.3, outline=.12))                  # 1 heavy shell
 head=np.hypot(u/.8,(v+.6)/.36)-1; tw=.7*np.clip(1-(v+.6)/1.5,0,1); tail=np.where(v>-.6,np.abs(u)-tw,9)
 l,c,a=cell(np.minimum(head*.4,tail),np.clip(1-np.hypot(u/.38,(v+.58)/.3),0,1),outline=1e-4)
 a=a*np.where(v>-.6,np.clip(1-(v+.6)/1.5,0,1)**1.2,1); out.append((np.ones_like(l),c,a))             # 2 comet tracer

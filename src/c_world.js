@@ -80,7 +80,7 @@ function H01(x, t) { // 0..1 terrain field
   if (t > W.seaT) h -= M.min(.6, (t - W.seaT) * .006); // open sea for the battleship
   return clamp(h, 0, 1);
 }
-function hY(h) { const sea = W.B.sea; return h < sea ? -(sea - h) * 12 : (h - sea) * (W.biome === 'desert' ? 9 : 6) } // world height
+function hY(h) { const sea = W.B.sea; return h < sea ? -(sea - h) * 12 : (h - sea) * (W.biome === 'desert' ? 12 : 8) } // world height
 const W_SEA = () => W.B.sea;
 const groundY = (x, t) => M.max(0, hY(H01(x, t)));
 const isWater = (x, t) => H01(x, t) < W.B.sea + .005;
@@ -130,17 +130,15 @@ function makeChunk() {
   const n = g.attributes.position.count;
   g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aW', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('aT', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
   const m = new THREE.Mesh(g, terrMat); m.matrixAutoUpdate = true; scene.add(m);
-  const tq = () => { const g = TREEQ.clone(); g.setAttribute('iV', new THREE.InstancedBufferAttribute(new Float32Array(70), 1)); return g };
-  const trees = new THREE.InstancedMesh(TSPR.broad ? tq() : TREE.tree_oak, TSPR.broad ? TSPR.broad.mat : TREE.mat, 70); trees.count = 0; scene.add(trees);
-  const trees2 = new THREE.InstancedMesh(TSPR.broad ? tq() : TREE.tree_palm, TSPR.broad ? TSPR.broad.mat : TREE.mat, 40); trees2.count = 0; scene.add(trees2);
-  if (TSPR.broad) for (const im of [trees, trees2]) im.customDepthMaterial = TSPR.broad.depth;
-  const rocks = new THREE.InstancedMesh(ROCK.geo, ROCK.mat, 30); rocks.count = 0; scene.add(rocks);
+  // trees and rocks: Quaternius Stylized Nature MegaKit models (CC0), one instanced mesh per model per chunk
+  const nat = {};
+  for (const k in NAT) { const N = NAT[k], im = new THREE.InstancedMesh(N.geo, N.mats, N.rock ? 24 : 36); im.count = 0; im.visible = false; im.castShadow = true; im.receiveShadow = !!N.rock; if (N.depth) im.customDepthMaterial = N.depth; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); nat[k] = im }
   const RS = 41, rg = new THREE.BufferGeometry(), rp = new Float32Array(RS * 2 * 3), ru = new Float32Array(RS * 2 * 2), ri = [];
   for (let i = 0; i < RS - 1; i++) { const a = i * 2; ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
   rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.BufferAttribute(ru, 2)); rg.setIndex(ri);
   const road = new THREE.Mesh(rg, ROADMAT); road.renderOrder = 2; road.receiveShadow = true; scene.add(road);
-  m.receiveShadow = true; for (const im of [trees, trees2, rocks]) { im.castShadow = true; im.receiveShadow = im === rocks }
-  return { m, g, trees, trees2, rocks, road, t0: 0 };
+  m.receiveShadow = true;
+  return { m, g, nat, road, t0: 0 };
 }
 const _mx = new THREE.Matrix4(), _q = new THREE.Quaternion(), _sv = V3(), _pv = V3(), _up = V3(0, 1, 0);
 function buildChunk(ch, t0) {
@@ -172,47 +170,58 @@ function buildChunk(ch, t0) {
     }
     rp.needsUpdate = ru.needsUpdate = true; R.geometry.computeVertexNormals(); R.geometry.computeBoundingSphere(); R.visible = any }
   base.dispose(); P.needsUpdate = true; C.needsUpdate = true; AW.needsUpdate = true; AT.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
-  // trees and rocks
-  const r = RNG((t0 * 7 + W.seed * 991) | 0); let nt = 0, nt2 = 0, nr = 0; const set = TREE_SETS[W.biome];
-  const spr = TSPR.broad && TSPRSET[W.biome];
-  if (spr) { for (const [im, k] of [[ch.trees, spr[0]], [ch.trees2, spr[1]]]) { im.material = TSPR[k].mat; im.customDepthMaterial = TSPR[k].depth } }
-  else { ch.trees.geometry = TREE[set[0]]; ch.trees2.geometry = TREE[set[1]] }
-  for (let k = 0; k < 140 && nt < 70; k++) {
+  // trees and rocks: a few models per region, scattered on land, kept off the road and the shore
+  const r = RNG((t0 * 7 + W.seed * 991) | 0), set = NATSET[W.biome], cnt = {};
+  for (const k in ch.nat) cnt[k] = 0;
+  const put = (k, x, y, lz, s, rx = 0) => { const im = ch.nat[k]; if (!im || cnt[k] >= im.instanceMatrix.count) return; _q.setFromEuler(_eu.set(rx, r() * TAU, rx * .5)); _mx.compose(_pv.set(x, y, lz), _q, _sv.set(s, s, s)); im.setMatrixAt(cnt[k]++, _mx) };
+  for (let k = 0; k < 220; k++) {
     const x = (r() - .5) * CW, lz = (r() - .5) * CL, t = t0 + CL / 2 - lz, h = H01(x, t);
-    if (h < W.B.sea + .05 || h > .86 || M.abs(x - roadX(t)) < 3.5) continue;
+    if (h < W.B.sea + .05 || h > .86 || M.abs(x - roadX(t)) < 4) continue;
     const dens = W.B.tree * (W.biome === 'coast' ? clamp((h - .52) * 5, 0, 1) : 1);
     if (r() > dens) continue;
-    const s = .8 + r() * .6; _q.setFromAxisAngle(_up, r() * TAU);
-    const two = (W.biome === 'coast' ? h < .56 : r() < .4) && nt2 < 40, im = two ? ch.trees2 : ch.trees, j = two ? nt2++ : nt++;
-    if (spr) { const k = 3.6 * s; _mx.compose(_pv.set(x, hY(h) + 2.2 * s, lz), _q, _sv.set(k, k, k)); im.geometry.attributes.iV.setX(j, M.floor(r() * 6)) } // pre-rendered canopy, lifted so its shadow falls beside it
-    else _mx.compose(_pv.set(x, hY(h) - .1, lz), _q, _sv.set(s, s, s));
-    im.setMatrixAt(j, _mx); const v = .85 + r() * .3; im.setColorAt(j, _c.setRGB(v, v, v));
+    // clumps: most trees grow near another one
+    const n = r() < .5 ? 1 : 2 + M.floor(r() * 3);
+    for (let i = 0; i < n; i++) { const xx = x + (i ? rnd(-3, 3) : 0), zz = lz + (i ? rnd(-3, 3) : 0), tt = t0 + CL / 2 - zz, hh = H01(xx, tt); if (hh < W.B.sea + .05 || M.abs(xx - roadX(tt)) < 4) continue; put(set.t[M.floor(r() * set.t.length)], xx, hY(hh) - .2, zz, NAT_H * (.75 + r() * .5)) }
   }
-  for (let k = 0; k < 40 && nr < 30; k++) {
+  for (let k = 0; k < 40; k++) {
     const x = (r() - .5) * CW, lz = (r() - .5) * CL, t = t0 + CL / 2 - lz, h = H01(x, t);
-    if (h < W.B.sea + .03 || r() > W.B.rock || M.abs(x - roadX(t)) < 3.5) continue;
-    const s = .5 + r() * .7; _q.setFromAxisAngle(_up, r() * TAU);
-    _mx.compose(_pv.set(x, hY(h) - .1, lz), _q, _sv.set(s, s * (.7 + r() * .6), s)); ch.rocks.setMatrixAt(nr, _mx);
-    ch.rocks.setColorAt(nr, W.biome === 'arctic' ? _c.setRGB(1, 1.03, 1.08) : W.biome === 'desert' ? _c.setRGB(.75, .56, .42) : _c.setRGB(.8, .78, .74)); nr++;
+    if (h < W.B.sea + .03 || r() > W.B.rock * 1.6 + .1 || M.abs(x - roadX(t)) < 3.5) continue;
+    put(set.r[M.floor(r() * set.r.length)], x, hY(h) - .3, lz, (.9 + r() * 1.6), r() * .3);
   }
-  ch.trees.count = nt; ch.trees2.count = nt2; ch.rocks.count = nr;
-  if (spr) for (const im of [ch.trees, ch.trees2]) im.geometry.attributes.iV.needsUpdate = true;
-  for (const im of [ch.trees, ch.trees2, ch.rocks]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere() }
-  if (W.onChunk) W.onChunk(t0);
+  for (const k in ch.nat) { const im = ch.nat[k]; im.count = cnt[k]; im.visible = cnt[k] > 0; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere() }
 }
-const TREE = {}, ROCK = {};
-// pre-rendered tree canopies (Cycles, leaf clusters from ambientCG photos): 6 variants per set, one quad per tree
-const TSPR = {}, TSPRSET = { coast: ['broad', 'broad'], desert: ['dry', 'dry'], arctic: ['pine', 'pine'] };
-const TREEQ = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2);
-function treeVariant(m) { m.onBeforeCompile = sh => { sh.vertexShader = 'attribute float iV;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv.x = (uv.x + iV) / 6.;\n#endif') }; m.customProgramCacheKey = () => 'treev'; return m }
-async function loadTreeSprites() {
-  await Promise.all(['broad', 'dry', 'pine'].map(async k => {
-    const t = await texL.loadAsync('fx/trees/' + k + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    const mat = treeVariant(new THREE.MeshBasicMaterial({ map: t, alphaTest: .45 }));
-    const depth = treeVariant(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .45 }));
-    TSPR[k] = { mat, depth };
+// Quaternius Stylized Nature MegaKit (CC0): textured trees with leaf cards and rocks, thinned for mobile
+// (src/tools/thin_trees.py). Each model becomes one geometry with a bark group and a leaf group.
+const NAT = {}, NAT_H = 4.6, _eu = new THREE.Euler();
+const TREE = {}, ROCK = {}; // older Kenney sets, still used for the hangar and title props
+const NATSET = {
+  coast: { t: ['commontree-1', 'commontree-2', 'commontree-3', 'commontree-1', 'pine-2'], r: ['rock-medium-1', 'rock-medium-2'] },
+  desert: { t: ['deadtree-1', 'deadtree-2'], r: ['rock-medium-1', 'rock-medium-2', 'rock-medium-3'] },
+  arctic: { t: ['pine-1', 'pine-2', 'pine-3'], r: ['rock-medium-1', 'rock-medium-3'] }
+};
+async function loadNature() {
+  const names = ['commontree-1', 'commontree-2', 'commontree-3', 'pine-1', 'pine-2', 'pine-3', 'deadtree-1', 'deadtree-2', 'rock-medium-1', 'rock-medium-2', 'rock-medium-3'];
+  await Promise.all(names.map(async k => {
+    const g = await gltfL.loadAsync('models/nature/' + k + '.glb'); const root = g.scene; root.updateMatrixWorld(true);
+    const gs = [], mats = []; let leafMap = null;
+    root.traverse(o => {
+      if (!o.isMesh) return; const gg = o.geometry.clone().applyMatrix4(o.matrixWorld);
+      for (const a of Object.keys(gg.attributes)) if (!['position', 'normal', 'uv'].includes(a)) gg.deleteAttribute(a);
+      const src = o.material, leaf = /leaf|leaves/i.test(src.name);
+      const m = new THREE.MeshStandardMaterial({ map: src.map, normalMap: leaf ? null : src.normalMap, roughness: .85, metalness: 0, envMapIntensity: .45, alphaTest: leaf ? .5 : 0, side: leaf ? THREE.DoubleSide : THREE.FrontSide });
+      if (src.map) src.map.anisotropy = 4; if (leaf) { leafMap = src.map; m.color.setRGB(1.45, 1.5, 1.35) } // the pack's leaf art is dark: lift it to sit with the sunlit grass
+      if (leaf) { // foliage normals point out from the crown centre, so leaf cards light like a canopy, not as dark flat cards
+        gg.computeBoundingBox(); const c = gg.boundingBox.getCenter(V3()), P_ = gg.attributes.position, N_ = gg.attributes.normal, v = V3();
+        for (let i = 0; i < P_.count; i++) { v.fromBufferAttribute(P_, i).sub(c); v.y = v.y * .6 + (gg.boundingBox.max.y - gg.boundingBox.min.y) * .25; v.normalize(); N_.setXYZ(i, v.x, v.y, v.z) } N_.needsUpdate = true }
+      gs.push(gg); mats.push(m);
+    });
+    const geo = mergeGeometries(gs.map(x => x.index ? x.toNonIndexed() : x), true); geo.computeBoundingBox();
+    const b = geo.boundingBox, rock = k.startsWith('rock'), h = b.max.y - b.min.y, sc = rock ? 1 / M.max(b.max.x - b.min.x, b.max.z - b.min.z) : 1 / h;
+    geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); geo.scale(sc, sc, sc); geo.computeBoundingSphere();
+    NAT[k] = { geo, mats, rock, depth: leafMap ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafMap, alphaTest: .5 }) : null };
   }));
 }
+
 // trees and rocks: Kenney Nature Kit models, merged with their colours baked into the vertices
 const TREE_SETS = { coast: ['tree_oak', 'tree_palm'], desert: ['tree_palmTall', 'tree_fat'], arctic: ['tree_pineRoundA', 'tree_pineDefaultA'] };
 function bakeGeo(root, h, leaf, rock) {
@@ -288,7 +297,7 @@ function resetWorld(b, seed, s = 0) {
   for (const ch of W.chunks) { buildChunk(ch, W.next); W.next += CL }
   placeChunks();
 }
-function placeChunks() { for (const ch of W.chunks) { const z = W.s - (ch.t0 + CL / 2); ch.m.position.z = z; ch.trees.position.z = z; ch.trees2.position.z = z; ch.rocks.position.z = z; ch.road.position.z = z } }
+function placeChunks() { for (const ch of W.chunks) { const z = W.s - (ch.t0 + CL / 2); ch.m.position.z = z; for (const k in ch.nat) ch.nat[k].position.z = z; ch.road.position.z = z } }
 let chunkQ = 0;
 function updateWorld(dt) {
   W.s += W.spd * dt; W.t += dt;

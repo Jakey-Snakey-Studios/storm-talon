@@ -10,17 +10,19 @@ function applyQuality() {
   resize();
 }
 function adaptQuality(dt) {
-  if (S.set.q !== 'auto') return;
-  perfAvg = lerp(perfAvg, dt * 1000, .05); if (++perfN < 90) return; perfN = 0;
-  if (perfAvg > 21 && PR > .75) { PR = M.max(.75, PR - .15); resize() }
-  else if (perfAvg < 15 && PR < PR_CAP) { PR = M.min(PR_CAP, PR + .1); resize() }
+  // Only ever steps the resolution down, at most once every 6 s, and never while a mission is starting.
+  // Stepping up and down made the canvas reallocate over and over, which showed as screen flicker.
+  if (S.set.q !== 'auto' || G.hold) return;
+  perfAvg = lerp(perfAvg, M.min(dt, .05) * 1000, .03); if (++perfN < 360) return; perfN = 0;
+  if (perfAvg > 24 && PR > .8) { PR = M.max(.8, PR - .2); resize() }
 }
 
 // ================= title backdrop =================
 function titleScene() {
-  G.on = false; clearEnemies(); clearFx(); PICKS.length = 0; TIMERS.length = 0;
+  G.on = false; clearEnemies(); clearFx(); for (const k of PICKS) dropCrate(k); PICKS.length = 0; TIMERS.length = 0;
   if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null } G.boss = null; $('boss').style.display = 'none';
-  W.spd = 7; W.seaT = 1e9; W.bias = .04; W.landT = 1e9; // a little more land under the title resetWorld(['coast', 'desert', 'arctic'][M.min(2, M.max(0, ...Object.keys(S.prog).map(Number).filter(k => unlockedSec(k))))] || 'coast', 5, 0);
+  W.spd = 7; W.seaT = 1e9; W.bias = .04; W.landT = 1e9; // a little more land under the title
+  resetWorld(['coast', 'desert', 'arctic'][M.min(2, M.max(0, ...Object.keys(S.prog).map(Number).filter(k => unlockedSec(k))))] || 'coast', 5, 0);
   spawnPlayer(); P.z = FIELD.hz * .62; P.inv = 0;
 }
 function idle(dt) {
@@ -38,7 +40,7 @@ function step(dt) {
   else updatePlayer(dt);
   for (const e of ENEMIES) if (e.alive) { e.air ? updateAir(e, dt) : updateGround(e, dt); unflash(e, dt) }
   let j = 0; for (let i = 0; i < ENEMIES.length; i++) if (ENEMIES[i].alive) ENEMIES[j++] = ENEMIES[i]; ENEMIES.length = j;
-  updateBoss(dt); updatePicks(dt); updateCombo(dt);
+  updateBoss(dt); updatePicks(dt); updateCombo(dt); updateWrecks(dt);
   updateFx(dt);
   shotsVsEnemies(); shotsVsPlayer();
   updateHud();
@@ -56,7 +58,7 @@ function frame(now) {
   if (SCREEN === 'ops' && !G.on) { if (opsDrawn++ > 2) return } else opsDrawn = 0; // menu covers the world: stop drawing it
   if (G.on && !G.paused && !G.hold) step(dt);
   else if (!G.on && SCREEN !== 'load') idle(dt);
-  fieldTween(dt);
+  fieldTween(dt); FLAMEMAT.uniforms.uT.value = now / 1000;
   if (!G.paused) applyShake(dt);
   renderMain();
   adaptQuality(dt);
@@ -84,9 +86,8 @@ async function boot() {
     ...['sunset', 'sky'].map(n => () => loadEnv(n)),
     ...['click', 'cannon', 'gun', 'hit', 'carboom', 'nuke', 'mega', 'laser', 'boom', 'bigboom', 'pickup', 'shield', 'hull', 'missile', 'elaser', 'uiswoosh', 'boost', 'alarm', 'alert', 'beep'].map(n => () => loadSfx(n)),
   ];
-  jobs.push(() => loadJetSprites().catch(e => console.warn('jet sprites', e)));
-  jobs.push(() => loadTreeSprites().catch(e => console.warn('tree sprites', e)));
-  jobs.push(() => loadPropSprites().catch(e => console.warn('prop sprites', e)));
+  jobs.push(() => loadJets3D().catch(e => console.warn('jets', e)));
+  jobs.push(() => loadNature().catch(e => console.warn('nature', e)));
   let n = 0; await Promise.all(jobs.map(j => j().then(() => setP(.05 + ++n / jobs.length * .85))));
   for (const k of ['turret_Laser_Doble', 'turret_Laser_Quad']) MODELS[k].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.metalness = .6; o.material.roughness = .45 } });
   prepProps(); initFx(); initClouds();
@@ -101,5 +102,5 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) P.z = FIELD.hz * .62 };
 // test hook
-window.__scene = scene; window.__dbg = { get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
+window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });

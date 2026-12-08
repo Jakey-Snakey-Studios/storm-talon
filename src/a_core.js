@@ -46,13 +46,13 @@ camera.rotation.order = 'YXZ';
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
 // style guide: low late-afternoon sun from the upper left, warm key, cool sky fill, real shadows
-const hemi = new THREE.HemisphereLight(0x8fb2d9, 0x3a3428, .55); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffe2b0, 3.2); sun.position.set(-34, 60, -40); scene.add(sun); scene.add(sun.target);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04; sun.shadow.radius = 3;
+const hemi = new THREE.HemisphereLight(0x8fb2d9, 0x4a4438, .7); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe2b0, 3.2); sun.position.set(-32, 72, -36); scene.add(sun); scene.add(sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04; sun.shadow.radius = 3; sun.shadow.intensity = .6; // softer, see-through shadows: sky light fills them in
 const ENVS = {};
 async function loadEnv(n) { const t = await new EXRLoader().loadAsync('env/' + n + '.exr'); t.mapping = THREE.EquirectangularReflectionMapping; ENVS[n] = pmrem.fromEquirectangular(t).texture; t.dispose() }
 function fitShadow() { // shadow box covers the visible field plus room for things just off screen
-  const c = sun.shadow.camera, hw = FIELD.vw / 2 + 14, hh = FIELD.vh / 2 + 14;
+  const c = sun.shadow.camera, hw = FIELD.hwAt(-FIELD.hz) / FIELD.k + 14, hh = FIELD.vh / 2 / FIELD.k + 14;
   const D = new THREE.Vector3().copy(sun.position).normalize();
   sun.target.position.set(0, 0, 0); sun.position.copy(D.multiplyScalar(120));
   // the light looks down a slant, so widen the box along the slant
@@ -61,6 +61,9 @@ function fitShadow() { // shadow box covers the visible field plus room for thin
 // post: bloom on hot things only, then ACES, then the grade and vignette from the style guide
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
+// guard: a single NaN pixel would be smeared into black squares by the bloom blur, so clear any before it
+composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); bvec4 bad = bvec4(isnan(c.r) || isinf(c.r), isnan(c.g) || isinf(c.g), isnan(c.b) || isinf(c.b), false); if (any(bad)) c = vec4(0., 0., 0., 1.); gl_FragColor = vec4(min(c.rgb, vec3(64.)), c.a); }' }));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .7, .5, 1.35); composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const GRADE = { tDiffuse: { value: null }, uCon: { value: 1.12 }, uSat: { value: .94 }, uVig: { value: .3 }, uWarm: { value: new THREE.Color(1.04, 1.0, .93) }, uCool: { value: new THREE.Color(.9, .97, 1.06) }, uT: { value: 0 }, uAsp: { value: 1 } };
@@ -83,28 +86,44 @@ const SUN_OFF = { x: .9, z: .55 }; // where air units' shadows fall on the groun
 
 // play field: fixed width; height comes from the screen shape
 const PW = 32, AIR = 8;
-const FIELD = { w: PW, h: 60, hx: PW / 2, hz: 30, d: 80, k: 1, vw: 60, vh: 60, land: false };
+const FIELD = { w: PW, h: 60, hx: PW / 2, hz: 30, d: 80, k: 1, vw: 60, vh: 60, land: false, cy: 88, cz: 0, hwAt: () => PW / 2 };
 let PR = M.min(window.devicePixelRatio || 1, 2), PR_CAP = PR;
-// Portrait or landscape: the camera height is chosen so the whole play width fits (portrait)
-// or at least 50 units of sky show (landscape). Rotating mid-mission glides the camera to the
-// new height over ~0.4 s instead of snapping, and the play field follows it frame by frame.
+// Camera: tilted TILT radians forward from straight down (Sky Force-style depth, not a flat map).
+// The visible strip of the flying plane (y = AIR) is re-centred on z = 0, so the play field still
+// runs from -hz (top of screen) to +hz (bottom). It is wider at the top than the bottom, so
+// FIELD.hwAt(z) gives the half width at any row; the player's limits use it, so full range holds.
+// Portrait or landscape: the camera height is chosen so the play width fits where the player flies
+// (portrait) or at least 50 units of sky show (landscape). Rotating mid-mission glides the camera.
+const TILT = .46;
 let FIELD_T = null;
-function applyField(d) {
-  const a = camera.aspect, t = M.tan(camera.fov * PI / 360);
-  FIELD.d = d; FIELD.vh = 2 * d * t; FIELD.vw = FIELD.vh * a; FIELD.hx = FIELD.vw / 2 - .4; // full range: the play field is the whole visible width
-  FIELD.h = M.min(FIELD.vh, 96); FIELD.hz = FIELD.h / 2; FIELD.land = a > .9;
-  FIELD.k = d / (d + AIR); // ground point x maps to air-plane x*k (as seen by the camera)
-  camera.position.set(0, AIR + d, 0); camera.rotation.set(-PI / 2, 0, 0);
-  camera.far = d + 200; camera.updateProjectionMatrix(); fitShadow();
+function fieldUnit() { // extents for a camera 1 unit above the flying plane
+  const a = camera.aspect, t = M.tan(camera.fov * PI / 360), f = M.atan(t);
+  const zTop = -M.tan(TILT + f), zBot = -M.tan(TILT - f), cz = -(zTop + zBot) / 2, vh = zBot - zTop;
+  const hw = z => (M.cos(TILT) + (cz - z) * M.sin(TILT)) * t * a;
+  return { cz, vh, hw };
 }
+function applyField(h) {
+  const U = fieldUnit(), a = camera.aspect;
+  FIELD.d = h; FIELD.cy = AIR + h; FIELD.cz = U.cz * h; FIELD.vh = U.vh * h;
+  FIELD.h = M.min(FIELD.vh, 96); FIELD.hz = FIELD.h / 2; FIELD.land = a > .9;
+  FIELD.hwAt = z => U.hw(z / h) * h;
+  FIELD.vw = 2 * FIELD.hwAt(0); FIELD.hx = FIELD.hwAt(FIELD.hz * .55) - .4; // full range: the play field is the whole visible width
+  FIELD.k = h / FIELD.cy; // ground point x maps to air-plane x*k (as seen by the camera); z also shifts, see proj()
+  camera.position.set(0, FIELD.cy, FIELD.cz); camera.rotation.set(-PI / 2 + TILT, 0, 0);
+  camera.far = h * 2.6 + 260; camera.updateProjectionMatrix(); fitShadow();
+}
+// ground (or any height) to where it appears on the flying plane, and back to the ground
+const PJ = { sx: 0, sz: 0 };
+function proj(x, y, z) { const t = (FIELD.cy - AIR) / (FIELD.cy - y); PJ.sx = x * t; PJ.sz = FIELD.cz + t * (z - FIELD.cz); return PJ }
+const gX = sx => sx / FIELD.k, gZ = sz => FIELD.cz + (sz - FIELD.cz) / FIELD.k;
 function resize(snap) {
   const w = window.innerWidth, h = window.innerHeight, a = w / h;
   renderer.setPixelRatio(PR); renderer.setSize(w, h, false);
   composer.setPixelRatio(PR); composer.setSize(w, h); bloom.resolution.set(w * PR / 2, h * PR / 2); GRADE.uAsp.value = a;
   camera.aspect = a;
-  const t = M.tan(camera.fov * PI / 360);
-  const dW = (PW / 2 + 1) / (t * a);       // whole width fits
-  const dH = (a > 1.7 ? 22 : 25) / t;       // at least 50 units tall (44 on wide phones held sideways, so jets stay big)
+  const U = fieldUnit(), hz1 = M.min(U.vh, 96) / 2;
+  const dW = (PW / 2 + 1) / U.hw(hz1 * .55);   // the width where the player flies fits
+  const dH = (a > 1.7 ? 44 : 50) / U.vh;       // at least 50 units tall (44 on wide phones held sideways, so jets stay big)
   FIELD_T = M.max(dW, dH);
   let live = false; try { live = G.on && snap !== true } catch (e) { }
   applyField(live ? FIELD.d : FIELD_T); // aspect changes now; in a mission the height glides in fieldTween

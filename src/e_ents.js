@@ -98,7 +98,7 @@ function propProto(name, len, axis = 'z') {
 // ground targets: real models (Quaternius tanks, KayKit base parts, Kenney buildings), prepared in Blender
 const GMOD = {
   tank: [['tank1', 3.8], ['tank2', 3.8], ['tank3', 3.6], ['tank4', 3.9]], truck: [['truck_q', 3.8], ['truck_k', 3.4], ['truckflat_k', 3.6]],
-  fuel: [['kk_containers_A', 4.2], ['kk_containers_B', 4.2], ['kk_containers_C', 4.2], ['kk_containers_D', 4.2], ['ki_detail-tank', 3.2]],
+  fuel: [['ki_detail-tank', 3.4]],
   bunker: [['kk_basemodule_A', 5.2], ['kk_basemodule_C', 5.2], ['kk_basemodule_garage', 5.2]], radar: [['ks_satelliteDish_detailed', 4.4], ['ks_satelliteDish_large', 4]],
   factory: [['ki_building-a', 8], ['ki_building-c', 7.5], ['ki_building-e', 7.5], ['ki_building-g', 7.5], ['ki_building-p', 7.5]],
   hangar: [['ks_hangar_largeA', 8], ['ks_hangar_roundA', 7]], depot: [['kk_cargodepot_A', 5.2], ['kk_cargodepot_C', 5.2], ['kk_roofmodule_cargo_A', 4.6]],
@@ -116,16 +116,24 @@ function gmodel(type) {
   if (PSPR[name]) return spriteProp(name, len);
   const p = propProto('g_' + name, len); const g = p.g.clone(true);
   if (type === 'tank') g.traverse(o => { if (o.isMesh) o.material = camoMat(o.material.name, o.material) });
+  // KayKit space-base pieces read sci-fi in their stock blues and whites: repaint them in military tones
+  if (/^kk_|^ks_/.test(name)) milPaint(g);
   return skinModel(g, SKINKIND[type] || 'bld');
 }
+function milPaint(g) { const MIL = [new THREE.Color(0x6b6a55), new THREE.Color(0x7d7869), new THREE.Color(0x55574a)]; g.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; const nm = ms.map((m, i) => { const c = m.clone(); if (c.color) { const hsl = {}; c.color.getHSL(hsl); c.color.lerp(MIL[i % 3], hsl.s > .25 ? .85 : .7) } if (c.emissive) c.emissive.multiplyScalar(.3); return c }); o.material = Array.isArray(o.material) ? nm : nm[0] }); return g }
+// a tank's turret at the tank's own scale, ready to sit on a gun pit or a bunker roof
+function tankTurret() { const tk = gmodel('tank'); tk.updateMatrixWorld(true); const tt = tk.getObjectByName('turret'); if (!tt) return null; const c = tt.clone(true), sc = V3(); tt.matrixWorld.decompose(V3(), new THREE.Quaternion(), sc); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.copy(sc); const w = new THREE.Group(); w.add(c); return w }
 const SKINKIND = { tank: 'veh', truck: 'veh', mech: 'veh', fuel: 'veh', bunker: 'bld', radar: 'bld', factory: 'bld', hangar: 'roof', depot: 'bld', silo: 'bld', wind: 'pad' };
 const PAD = {};
 function buildGround(type) {
   const g = new THREE.Group(); let top = null;
   if (type === 'aa' || type === 'quad') {
-    const pad = skinModel(propProto(type === 'aa' ? 'g_kk_landingpad_small' : 'g_kk_landingpad_large', type === 'aa' ? 3.6 : 4.4).g.clone(true), 'pad'); g.add(pad);
-    const p = propProto(type === 'aa' ? 'turret_Laser_Doble' : 'turret_Laser_Quad', type === 'aa' ? 2.4 : 2.8, 'y');
-    top = p.g.clone(true); top.position.y = .7; top.traverse(o => { if (o.isMesh) o.castShadow = true }); g.add(top);
+    // gun pit: a sunken concrete revetment with a tracked gun turret in it (the tank models' turrets, re-used)
+    const R = type === 'aa' ? 1.9 : 2.4, wall = new THREE.LatheGeometry([new THREE.Vector2(R * .7, 0), new THREE.Vector2(R, 0), new THREE.Vector2(R * .92, .75), new THREE.Vector2(R * .78, .75), new THREE.Vector2(R * .74, .1)], 14);
+    const pit = new THREE.Mesh(wall, new THREE.MeshStandardMaterial({ color: 0x8b8478, roughness: .95 })), floor = new THREE.Mesh(new THREE.CircleGeometry(R * .75, 14).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: 0x4e4a40, roughness: 1 }));
+    floor.position.y = .1; pit.castShadow = true; pit.receiveShadow = floor.receiveShadow = true; g.add(skinModel(pit, 'pad'), floor);
+    const tt = tankTurret();
+    if (tt) { top = new THREE.Group(); const c = tt; const b = new THREE.Box3().setFromObject(c), ctr = b.getCenter(V3()); c.position.sub(V3(ctr.x, b.min.y, ctr.z)); top.add(c); top.scale.setScalar(type === 'aa' ? 1.1 : 1.4); top.position.y = .2; top.traverse(o => { if (o.isMesh) o.castShadow = true }); g.add(top) }
   } else if (type === 'boat' || type === 'gunboat' || type === 'cargo') {
     const [k, len] = type === 'boat' ? ['boat_speed', 3.6] : type === 'gunboat' ? ['boat_tug', 5] : ['ship_cargo', 10];
     g.add(PSPR[k] ? spriteProp(k, len, .7) : skinModel(propProto(k, len).g.clone(true), 'ship'));
@@ -134,7 +142,7 @@ function buildGround(type) {
     const m = gmodel(type); g.add(m);
     if (type === 'tank') top = m.getObjectByName('turret');
     if (type === 'radar') top = m;
-    if (type === 'bunker') { const p = propProto('turret_Laser_Doble', 1.8, 'y'); top = p.g.clone(true); top.traverse(o => { if (o.isMesh) o.castShadow = true }); const b = new THREE.Box3().setFromObject(m); top.position.y = b.max.y - .1; g.add(top) }
+    if (type === 'bunker') { const tt = tankTurret(); top = new THREE.Group(); if (tt) { const c = tt, bb = new THREE.Box3().setFromObject(c), cc = bb.getCenter(V3()); c.position.sub(V3(cc.x, bb.min.y, cc.z)); top.add(c) } top.traverse(o => { if (o.isMesh) o.castShadow = true }); const b = new THREE.Box3().setFromObject(m); top.position.y = b.max.y - .1; g.add(top) }
     if (type !== 'tank' && type !== 'truck' && type !== 'mech') g.rotation.y = rint(0, 3) * PI / 2;
   }
   return { g, top };
@@ -154,24 +162,24 @@ function calcStats() {
     p: S.eq.p, pl: lvOf(S.eq.p), s: S.eq.s, sl: S.eq.s ? lvOf(S.eq.s) : 0, u: S.eq.u, ul: S.eq.u ? lvOf(S.eq.u) : 0,
   };
 }
-function jetMesh(key) { const j = JETS[key]; return j.spr && JSPR[j.spr] ? spriteJet(j.spr, j.len) : shipMesh(j.model, j.len, j.tex) }
+function jetMesh(key) { const j = JETS[key]; return j.spr && J3[j.spr] ? jet3D(j.spr, j.len) : shipMesh(j.model, j.len, j.tex) }
 function spawnPlayer() {
   if (P.m) scene.remove(P.m);
   P.st = calcStats(); const st = P.st;
   P.m = new THREE.Group(); const body = jetMesh(S.jet); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
-  P.mats = []; body.traverse(o => { if (o.isMesh) P.mats.push([o, o.material]) });
+  P.mats = []; body.traverse(o => { if (o.isMesh && !o.userData.noFlash) P.mats.push([o, o.material]) });
   P.x = 0; P.z = FIELD.hz * .55; P.tx = P.x; P.tz = P.z; P.vx = P.vz = 0; P.hpMax = P.hp = st.hp; P.shMax = P.sh = st.sh; P.shT = 0; P.roll = 0; P.rollCd = 0; P.rollMax = st.roll; P.od = 0; P.odT = 0;
   P.bombMax = st.bombs; P.bombs = M.min(S.bombs, st.bombs); P.alive = true; P.inv = 1.5; P.fireT = P.secT = 0; P.pow = 0; P.barrier = 0; P.barT = 3; P.bank = 0; P.flashT = 0;
   for (const d of P.drones) scene.remove(d.m); P.drones = [];
-  if (st.u === 'drones') for (const s of [-1, 1]) { const m = JSPR.t38 ? spriteJet('t38', 2.3) : shipMesh('Dispatcher', 1.9, 'dispatcher_purple'); m.rotation.y = PI; scene.add(m); P.drones.push({ m, s, x: P.x + s * 3, z: P.z + 1.5, t: 0 }) }
+  if (st.u === 'drones') for (const s of [-1, 1]) { const m = J3.t38 ? jet3D('t38', 2.3) : shipMesh('Dispatcher', 1.9, 'dispatcher_purple'); m.rotation.y = PI; scene.add(m); P.drones.push({ m, s, x: P.x + s * 3, z: P.z + 1.5, t: 0 }) }
   P.m.position.set(P.x, AIR, P.z);
 }
 function playerFlash(on) { if (!P.mats) return; for (const [o, m] of P.mats) o.material = on ? (o.userData.flashMat || FLASHMAT) : m }
 
 // ================= shots =================
 // player fire: gold tracers (Sky Force / Raptor cannon streams), violet-white beams, plasma bolts; never pink or cyan
-const PCOL = { vulcan: [1, .62, .16], laser: [.78, .62, 1], scatter: [1, .55, .2], plasma: [.8, .42, 1], drone: [.75, 1, .4], rocket: [1, .85, .55], homing: [1, .9, .65] };
-const PVIS = { vulcan: [2, 1.9, .14], laser: [3, 1.1, .3], scatter: [2, 1.1, .3], plasma: [0, .75, .8], drone: [2, 1.1, .2], rocket: [2, .55, .5], homing: [2, .5, .5] }; // [bullet cell, length k, width]
+const PCOL = { vulcan: [1, .82, .48], laser: [.7, .85, 1], scatter: [1, .7, .35], plasma: [.55, .8, 1], drone: [1, .82, .48], rocket: [1, .85, .55], homing: [1, .9, .65] };
+const PVIS = { vulcan: [0, 1.6, .1], laser: [3, 1.1, .22], scatter: [0, 1, .16], plasma: [1, .8, .55], drone: [0, 1.4, .1], rocket: [2, .55, .5], homing: [2, .5, .5] }; // [bullet cell, length k, width]; missiles are 3D, see MISS
 function pShot(x, z, ang, spd, dmg, o = {}) {
   const c = PCOL[o.w] || PCOL.vulcan, s = o.s || 1;
   const vx = M.sin(ang) * spd, vz = -M.cos(ang) * spd;
@@ -225,7 +233,7 @@ function updatePlayer(dt) {
   P.tx += IN.dx; P.tz += IN.dz; IN.dx = IN.dz = 0;
   if (IN.kx || IN.kz) { P.tx += IN.kx * st.spd * dt; P.tz += IN.kz * st.spd * dt }
   if (P.roll > 0) P.tx += P.rollDir * 26 * dt;
-  const edX = FIELD.hx - 1.2, ez0 = -FIELD.hz + 3, ez1 = FIELD.hz - 2.2;
+  const edX = FIELD.hwAt(P.z) - 1.2, ez0 = -FIELD.hz + 3, ez1 = FIELD.hz - 2.2;
   P.tx = clamp(P.tx, -edX - .6, edX + .6); P.tz = clamp(P.tz, ez0 - .6, ez1 + .6);
   const follow = 1 - M.exp(-dt * 20), maxStep = st.spd * 3 * dt;
   let dx = (P.tx - P.x) * follow, dz = (P.tz - P.z) * follow; const dl = M.hypot(dx, dz); if (dl > maxStep) { dx *= maxStep / dl; dz *= maxStep / dl }
@@ -254,17 +262,20 @@ function updatePlayer(dt) {
   if (IN.od) { IN.od = false; if (P.od >= 100 && P.odT <= 0) { P.odT = 6; sfx('boost', .6); buzz(2); msg('DRIVE', 'Double fire rate', 1.2); shockwave(P.x, AIR, P.z, 14, .8, .4, 1) } }
   if (IN.bomb) { IN.bomb = false; megaBomb() }
   if (P.pow > 0) P.pow -= dt;
-  // engine glow and shadow
-  const ex = P.x, ez = P.z + 2.2, od = P.odT > 0;
-  for (const sx of [-.5, .5]) { FXA.once({ x: ex + sx, y: AIR + .2, z: ez + .5, s: (od ? 2.6 : 1.8) + rnd(.4), sx: .55, f: PX.flame[3], rot: PI, r: od ? 1 : .45, g: od ? .45 : .75, b: 1, a: 1 }); FXA.once({ x: ex + sx, y: AIR + .3, z: ez, s: 1.1, f: PX.glow, r: .5, g: .8, b: 1, a: .8 }) }
-  if (od && M.random() < .5) FXA.add({ x: P.x + rnd(-1, 1), y: AIR, z: P.z + 1, vz: 16, life: .35, s0: 1.4, s1: .2, f0: 0, r: 1, g: .3, b: 1, a0: .7, a1: 0 });
+  // flight controls: surfaces follow the stick, burner lights up when pushing forward or in Drive
+  const od = P.odT > 0, pz = (P.z - (P.pz ?? P.z)) / M.max(dt, 1e-3); P.pz = P.z;
+  P.pitch = lerp(P.pitch || 0, clamp(-pz / 40, -.35, .35), M.min(1, dt * 8));
+  P.body.rotation.x = -P.pitch * .5;
+  animJet(P.body, dt, clamp(-P.vx / 25, -1, 1), clamp(-pz / 30, -1, 1), clamp(-P.vx / 40, -1, 1), od ? 1.6 : pz < -4 ? 1.25 : .75);
+  jetVapour(P.body, P.x, AIR, P.z, M.max(0, M.abs(P.bank) - .35) * 2.2 + (od ? .5 : 0));
+  if (od && M.random() < .5) FXA.add({ x: P.x + rnd(-1, 1), y: AIR, z: P.z + 1, vz: 16, life: .35, s0: 1.4, s1: .2, f0: 0, r: 1, g: .55, b: .25, a0: .5, a1: 0 });
   shadowOf(P.x, P.z, 3.2);
   // drones follow in formation
   for (const d of P.drones) { d.x = lerp(d.x, P.x + d.s * 3.2, M.min(1, dt * 7)); d.z = lerp(d.z, P.z + 1.4, M.min(1, dt * 7)); d.m.position.set(d.x, AIR, d.z); d.m.rotation.z = -P.bank * .8; FXA.once({ x: d.x, y: AIR, z: d.z + .9, s: .9, f: 0, r: .6, g: 1, b: .6, a: .8 }) }
   fireWeapons(dt);
 }
 // air units' shadows on the ground, offset by the sun
-function shadowOf(x, z, s) { if (sun.castShadow) return; const k = 1 / FIELD.k; SOFT.once({ x: (x + SUN_OFF.x * 3) * k, y: .2, z: (z + SUN_OFF.z * 3) * k, s: s * 1.15, sx: .8, f: 0, r: 0, g: 0, b: 0, a: .38 }) }
+function shadowOf(x, z, s) { if (sun.castShadow) return; const k = 1 / FIELD.k; SOFT.once({ x: gX(x + SUN_OFF.x * 3), y: .2, z: gZ(z + SUN_OFF.z * 3), s: s * 1.15, sx: .8, f: 0, r: 0, g: 0, b: 0, a: .38 }) }
 
 function damagePlayer(d, x, z) {
   if (!P.alive || P.inv > 0 || P.roll > 0 || DBG.god) return false;
@@ -303,8 +314,8 @@ const ENEMIES = [];
 function onScreen(e) { return e.sz > -FIELD.hz - 2 && e.sz < FIELD.hz + 2 && M.abs(e.sx) < FIELD.vw / 2 }
 function spawnAir(type, x, z, path, o = {}) {
   const f = FOES[type], dK = G.diff;
-  const m = f.spr && JSPR[f.spr] ? spriteJet(f.spr, f.len) : shipMesh(f.model, f.len, f.tex); scene.add(m);
-  const mats = []; m.traverse(c => { if (c.isMesh) mats.push([c, c.material]) });
+  const m = f.spr && J3[f.spr] ? jet3D(f.spr, f.len) : shipMesh(f.model, f.len, f.tex); scene.add(m);
+  const mats = []; m.traverse(c => { if (c.isMesh && !c.userData.noFlash) mats.push([c, c.material]) });
   const hp = f.hp * (.75 + dK * .35) * (o.hpK || 1);
   const e = { air: true, type, f, m, mats, x, z, y: AIR + .4, sx: x, sz: z, vx: 0, vz: 0, hp, hpMax: hp, r: f.r, t: 0, fireT: rnd(.6, 1.6) / M.sqrt(dK), alive: true, path, o, bank: 0, flashT: 0, val: f.val, xp: f.xp, ph: 0, ang: 0 };
   m.position.set(x, e.y, z); ENEMIES.push(e); G.spawned++; return e;
@@ -318,14 +329,58 @@ function spawnGround(type, x, tz, o = {}) {
   m.position.set(x, e.y, e.z); ENEMIES.push(e); G.spawned++; return e;
 }
 function removeEnemy(e) { e.alive = false; scene.remove(e.m) }
-function clearEnemies() { for (const e of ENEMIES) scene.remove(e.m); ENEMIES.length = 0 }
+function clearEnemies() { for (const e of ENEMIES) scene.remove(e.m); ENEMIES.length = 0; for (const w of WRECKS) scene.remove(w.m); WRECKS.length = 0; for (const h of HUSKS) scene.remove(h.m); HUSKS.length = 0; for (const m of EMIS) dropMiss(m); EMIS.length = 0 }
+// shot-down jets don't vanish: they roll over trailing fire and smoke and fall to the ground, where they blow up
+const WRECKS = [], HUSKS = [], CHAR = new THREE.MeshStandardMaterial({ color: 0x1d1b19, roughness: .95, metalness: .1 });
+function wreck(e) {
+  WRECKS.push({ m: e.m, x: e.sx, y: e.y, z: e.z, vx: e.vx * .4 + rnd(-3, 3), vz: (e.pz !== undefined ? 6 : 4), vy: rnd(1, 3), roll: e.bank, rs: rnd(4, 8) * (M.random() < .5 ? -1 : 1), t: 0 });
+  charMats(e);
+}
+function husk(e) { charMats(e); HUSKS.push({ m: e.m, tz: e.tz, x: e.x, y: e.y, t: 0 }) }
+// burnt: keep each part's own texture, darkened and soot-rough (not a flat black blob)
+function charMats(e) { for (const [o, m0] of e.mats) { const m = (m0 || o.material).clone(); if (m.color) m.color.multiplyScalar(.32).lerp(new THREE.Color(.09, .08, .07), .35); if ('roughness' in m) m.roughness = .95; if (m.emissive) m.emissive.setRGB(0, 0, 0); o.material = m } }
+function updateWrecks(dt) {
+  for (let i = WRECKS.length - 1; i >= 0; i--) {
+    const w = WRECKS[i]; w.t += dt; w.vy -= 16 * dt; w.x += w.vx * dt; w.z += (w.vz + W.spd * w.t * .6) * dt; w.y += w.vy * dt;
+    w.roll += w.rs * dt; w.m.position.set(w.x, w.y, w.z); w.m.rotation.z = w.roll; w.m.rotation.x = M.min(.9, w.t * .8);
+    if (M.random() < .8) FXA.add({ x: w.x + rnd(-.3, .3), y: w.y + .3, z: w.z, life: .25, s0: 1.6, s1: .4, f0: pick(PX.flame), rot: rnd(TAU), r: 1, g: .6, b: .25, a0: .9, a1: 0 });
+    SOFT.add({ x: w.x, y: w.y, z: w.z, vz: -1, life: 1.6, s0: .8, s1: 3.2, f0: pick(PX.smoke), rot: rnd(TAU), r: .22, g: .21, b: .2, a0: .6, a1: 0 });
+    if (w.y < .6 || w.t > 3) { boom(w.x, .8, w.z, 1.2, 1); smoke(w.x, .8, w.z, 3, 2.4, 1); sfx('boom', .35, rnd(.7, .9), .05); addTrauma(.05); scene.remove(w.m); WRECKS.splice(i, 1) }
+  }
+  for (let i = HUSKS.length - 1; i >= 0; i--) {
+    const h = HUSKS[i]; h.t += dt; const z = W.s - h.tz; h.m.position.z = z;
+    if (h.t < 7 && M.random() < dt * 6) SOFT.add({ x: h.x + rnd(-.5, .5), y: h.y + 1, z, vx: .8, vz: -1.5, life: 2.4, s0: 1, s1: 4, f0: pick(PX.smoke), rot: rnd(TAU), r: .25, g: .24, b: .23, a0: .45 * (1 - h.t / 7), a1: 0, gs: 1 });
+    if (h.t < 2.5 && M.random() < dt * 10) FXA.add({ x: h.x + rnd(-.6, .6), y: h.y + .8, z, life: .3, s0: 1.4, s1: .3, f0: pick(PX.flame), rot: rnd(TAU), r: 1, g: .55, b: .2, a0: .8, a1: 0, gs: 1 });
+    if (z > gZ(FIELD.hz) + 14) { scene.remove(h.m); HUSKS.splice(i, 1) }
+  }
+  updateEMis(dt);
+}
+// enemy missiles: slow, they turn toward you for a second and a half, then fly straight. Shoot them or roll.
+const EMIS = [];
+function eMissile(x, z) {
+  const a = aimAt(x, z), p = ESH.add({ x, y: AIR + .6, z, vx: M.sin(a) * 9, vz: M.cos(a) * 9, rot: M.atan2(M.sin(a), -M.cos(a)), life: 6, s0: .1, s1: .1, f0: 0, sx: .1, a0: 0, a1: 0, r: 1, g: .3, b: .1, hc: [1, .4, .1], hr: .5, dmg: 16, gr: 0, acc: 0, emis: 1 });
+  if (!p) return; p.mesh = missMesh(); p.mesh.material = EMISMAT; EMIS.push(p); sfx('missile', .2, .8, .1);
+}
+const EMISMAT = new THREE.MeshStandardMaterial({ color: 0x6b5a4a, roughness: .5, metalness: .4 });
+function updateEMis(dt) {
+  for (let i = EMIS.length - 1; i >= 0; i--) {
+    const p = EMIS[i]; if (p.dead || p.t >= p.life || !p.mesh) { if (p.mesh) dropMiss(p); EMIS.splice(i, 1); continue }
+    if (p.t < 1.5 && P.alive) { const sp = M.hypot(p.vx, p.vz) + dt * 6, a = M.atan2(p.vx, p.vz), want = M.atan2(P.x - p.x, P.z - p.z); let da = want - a; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const na = a + clamp(da, -2.2 * dt, 2.2 * dt); p.vx = M.sin(na) * sp; p.vz = M.cos(na) * sp }
+    p.rot = M.atan2(p.vx, -p.vz); p.mesh.position.set(p.x, AIR + .6, p.z); p.mesh.rotation.set(0, -p.rot, 0);
+    FXA.once({ x: p.x - p.vx * .06, y: AIR + .6, z: p.z - p.vz * .06, s: 1.1, f: PX.glow, r: 1, g: .5, b: .2, a: .9 });
+    SOFT.add({ x: p.x - p.vx * .08, y: AIR + .5, z: p.z - p.vz * .08, life: .9, s0: .4, s1: 1.6, f0: pick(PX.smoke), rot: rnd(TAU), r: .75, g: .74, b: .72, a0: .45, a1: 0 });
+    // your fire can shoot it down
+    for (const q of PSH.list) if (!q.dead && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 1.4) { q.dead = true; p.dead = true; boom(p.x, AIR + .6, p.z, .5); G.score += 50; break }
+  }
+}
 // enemy shot shapes (Cave / modern danmaku): round orbs for slow spreads, rice grains and needles that point where they fly,
 // a white-hot core, a hot pink or cyan halo (style guide: only enemy fire uses those two colours)
-const ESHAPE = [[0, 1.25, 1], [0, 1.85, 1], [1, 2.1, .42], [1, 1.5, .62], [1, 1.5, .62], [1, 2.1, .42], [0, 1.25, 1], [0, 1.85, 1], [1, 1.5, .62]]; // [bullet cell, size, width]
-const ECYAN = [0, 0, 1, 1, 0, 0, 1, 1, 0];
+// enemy fire: cannon tracers (slugs) and heavy shells, red and amber, never toy colours
+const ESHAPE = [[0, 1.5, .42], [0, 1.9, .42], [0, 2.2, .34], [1, 1.5, .62], [1, 1.8, .62], [0, 2.2, .34], [0, 1.5, .42], [1, 1.9, .62], [1, 1.5, .62]]; // [bullet cell, size, width]
+const EAMBER = [0, 0, 1, 1, 0, 0, 1, 1, 0];
 function eShot(x, z, ang, spd, f = 0, s = 1.1, o = {}) {
   const vx = M.sin(ang) * spd, vz = M.cos(ang) * spd; spd *= G.bspd;
-  const sh = ESHAPE[f] || ESHAPE[0], tc = ECYAN[f] ? [.25, .9, 1] : [1, .22, .62], k = s / 1.1;
+  const sh = ESHAPE[f] || ESHAPE[0], tc = EAMBER[f] ? [1, .42, .08] : [1, .2, .12], k = s / 1.1;
   if (M.random() < .5) muzzle(x, AIR + .7, z, M.atan2(vx, -vz), .7, tc[0], tc[1], tc[2]);
   return ESH.add({ x, y: AIR + .6, z, vx: M.sin(ang) * spd, vz: M.cos(ang) * spd, rot: M.atan2(vx, -vz), vr: 0, life: o.life || 9, s0: sh[1] * k, s1: sh[1] * k, f0: sh[0], sx: sh[2], a0: 1, a1: 1,
     r: tc[0], g: tc[1], b: tc[2], hc: tc, hr: s * .26, dmg: o.dmg || 10, gr: 0, acc: o.acc || 0 });
@@ -343,17 +398,28 @@ function updateAir(e, dt) {
     case 'hover': { const y0 = o.stop ?? -FIELD.hz * .45; if (!o.leave) { e.z = lerp(e.z, y0, M.min(1, dt * 1.4)); e.x = lerp(e.x, o.x0 + M.sin(t * .7) * (o.amp ?? 4), M.min(1, dt * 1.2)); if (t > (o.stay || 6)) o.leave = 1 } else { e.z += 13 * dt; e.x += (e.x > 0 ? 1 : -1) * 4 * dt } break }
     case 'strafe': { const y0 = o.stop ?? -FIELD.hz * .35; e.z = t < (o.stay || 7) ? lerp(e.z, y0, M.min(1, dt * 1.5)) : e.z + 16 * dt; e.x = M.sin(t * .9 + (o.ph || 0)) * (FIELD.hx - 4); break }
   }
-  e.vx = (e.x - ox) / M.max(dt, 1e-3);
-  e.bank = lerp(e.bank, clamp(e.vx / 25, -.6, .6), M.min(1, dt * 6));
-  e.sx = e.x; e.sz = e.z; e.m.position.set(e.x, e.y, e.z); e.m.rotation.z = e.bank;
-  if (e.type === 'disc') e.m.rotation.y += dt * 1.6;
+  // pilots jink away from your tracers (once every so often, so they stay hittable), then drift back to their line
+  if (e.jcd === undefined) { e.jo = 0; e.jt = 0; e.jcd = rnd(1, 2) }
+  e.jcd -= dt;
+  if (e.jcd <= 0 && e.t > .8 && e.type !== 'heavy' && e.type !== 'bomber') {
+    for (const p of PSH.list) { if (p.dead || p.kind !== 'gun') continue; const dz = e.z - p.z, dx = (e.x + e.jo) - p.x; if (dz < 0 && dz > -9 && M.abs(dx) < 1.8) { e.jt = (dx >= 0 ? 1 : -1) * rnd(2.5, 4.5); e.jcd = rnd(1.4, 2.6) / M.sqrt(G.diff); break } }
+  }
+  e.jt = lerp(e.jt, 0, M.min(1, dt * .8)); e.jo = lerp(e.jo, e.jt, M.min(1, dt * 5));
+  const xx = e.x + e.jo;
+  e.vx = (xx - (e.px ?? xx)) / M.max(dt, 1e-3); e.px = xx;
+  e.bank = lerp(e.bank, clamp(e.vx / 22, -.9, .9), M.min(1, dt * 6));
+  e.sx = xx; e.sz = e.z; e.m.position.set(xx, e.y, e.z); e.m.rotation.z = e.bank;
+  if (e.hp < e.hpMax * .5 && M.random() < dt * 30) SOFT.add({ x: xx + rnd(-.3, .3), y: e.y, z: e.z - 1, vz: -4, life: .9, s0: .5, s1: 2.2, f0: pick(PX.smoke), rot: rnd(TAU), r: .3, g: .3, b: .3, a0: .55, a1: 0 });
+  const evz = (e.z - (e.pz ?? e.z)) / M.max(dt, 1e-3); e.pz = e.z; e.m.rotation.x = clamp((evz - 10) / 60, -.25, .25);
+  animJet(e.m, dt, clamp(e.vx / 20, -1, 1), clamp((evz - 10) / 20, -1, 1), 0, evz > 16 ? 1.3 : .8);
   shadowOf(e.x, e.z, e.r * 1.6);
   // shooting: only while on screen and not too close to the bottom
   if (e.z > -FIELD.hz + 2 && e.z < FIELD.hz * .55 && P.alive) {
     e.fireT -= dt * (.65 + dK * .35);
     if (e.fireT <= 0) {
-      const x = e.x, z = e.z + e.r * .6;
-      switch (e.type) {
+      const x = e.sx, z = e.z + e.r * .6;
+      if ((e.type === 'ace' || e.type === 'gunship') && M.random() < .22 + G.diff * .06) { eMissile(x, z); e.fireT = rnd(1.6, 2.4); }
+      else switch (e.type) {
         case 'drone': if (M.random() < .45 + dK * .1) fan(x, z, 1, 0, 13, 0, 1.1); e.fireT = rnd(2.4, 3.6); break;
         case 'dart': e.fireT = 99; if (dK > 1.5) fan(x, z, 2, .3, 15, 4, 1.2); break;
         case 'gunship': fan(x, z, dK > 2 ? 5 : 3, .6, 14, 1, 1.15); e.fireT = rnd(1.5, 2.1); break;
@@ -370,12 +436,12 @@ function updateGround(e, dt) {
   e.t += dt;
   if (e.mv) { e.tz += M.cos(e.dir) * e.mv * dt * -1; e.x += M.sin(e.dir) * e.mv * dt; if (e.type !== 'boat' && e.type !== 'gunboat' && e.type !== 'cargo') e.y = groundY(e.x, e.tz) }
   e.z = W.s - e.tz;
-  const k = FIELD.d / (FIELD.d + AIR - e.y); e.sx = e.x * k; e.sz = e.z * k;
+  proj(e.x, e.y, e.z); e.sx = PJ.sx; e.sz = PJ.sz;
   e.m.position.set(e.x, e.y, e.z);
   if (e.water) { e.m.rotation.y = PI - e.dir; e.m.position.y = M.sin(e.t * 2 + e.x) * .08; if (e.mv && M.random() < .4) SOFT.add({ x: e.x + rnd(-.5, .5), y: .1, z: e.z + 1.5, life: 1.2, s0: 1, s1: 2.6, f0: 7, r: .9, g: .95, b: 1, a0: .5, a1: 0, gs: 1 }) }
   if (e.type === 'factory' && M.random() < dt * 3) SOFT.add({ x: e.x + rnd(-1, 1), y: e.y + 5, z: e.z - 1, vx: 1.2, vz: -1.5, life: 3, s0: 1.6, s1: 5, f0: 7, r: .55, g: .55, b: .55, a0: .45, a1: 0, gs: 1, rot: rnd(TAU) });
-  if (e.top && P.alive) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(P.x / FIELD.k - e.x, P.z / FIELD.k - e.z); e.top.rotation.y = a - e.m.rotation.y } }
-  if (e.z > FIELD.vh / 2 / FIELD.k + 12) { removeEnemy(e); return }
+  if (e.top && P.alive) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(gX(P.x) - e.x, gZ(P.z) - e.z); e.top.rotation.y = a - e.m.rotation.y } }
+  if (e.z > gZ(FIELD.hz) + 12) { removeEnemy(e); return }
   if (e.sz > -FIELD.hz + 1 && e.sz < FIELD.hz * .6 && M.abs(e.sx) < FIELD.hx && P.alive) {
     e.fireT -= dt * (.6 + G.diff * .4);
     if (e.fireT <= 0) {
@@ -408,7 +474,8 @@ function hitEnemy(e, d, x, z, noFx) {
   if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
-  if (!e.alive) return; removeEnemy(e);
+  if (!e.alive) return; e.alive = false;
+  if (e.air && e.m.userData.jet) wreck(e); else if (!e.air && !e.water) husk(e); else scene.remove(e.m);
   const big = e.air ? (e.r > 2.5 ? 1.8 : e.r > 1.8 ? 1.2 : .9) : (e.r > 2.4 ? 1.6 : 1.05);
   if (e.air) { boom(e.x, AIR + 1, e.z, big); smoke(e.x, AIR, e.z, 2, 2) }
   else { boom(e.x, e.y + .5, e.z, big, 1); smoke(e.x, e.y + .5, e.z, 3, 2.4, 1); if (e.water) for (let i = 0; i < 8; i++) SOFT.add({ x: e.x + rnd(-2, 2), y: .2, z: e.z + rnd(-2, 2), vz: 0, life: 1.4, s0: 1, s1: 4, f0: 7, r: .9, g: .95, b: 1, a0: .7, a1: 0, gs: 1 }) }
@@ -416,19 +483,32 @@ function killEnemy(e) {
   if (e.type === 'fuel') { const k = FIELD.k; shockwave(e.x, e.y, e.z, 10, 1, .6, .2); for (const o of ENEMIES) if (o.alive && !o.air && o !== e && (o.x - e.x) ** 2 + (o.z - e.z) ** 2 < 36) setTimeoutG(() => hitEnemy(o, 40, o.sx, o.sz), .15) }
   onKill(e);
 }
+// missiles and rockets are real little 3D missiles (body, nose, fins), leaving a smoke trail
+const MISS = { pool: [], geo: null, mat: null };
+function missMesh() {
+  if (!MISS.geo) {
+    const parts = [new THREE.CylinderGeometry(.09, .09, 1, 8).rotateX(PI / 2), new THREE.ConeGeometry(.09, .3, 8).rotateX(-PI / 2).translate(0, 0, -.65)];
+    for (const sd of [0, 1]) parts.push(new THREE.BoxGeometry(sd ? .02 : .42, sd ? .42 : .02, .22).translate(0, 0, .4));
+    MISS.geo = mergeGeometries(parts); MISS.mat = new THREE.MeshStandardMaterial({ color: 0xc9cdd1, roughness: .4, metalness: .5 });
+  }
+  const m = MISS.pool.pop() || new THREE.Mesh(MISS.geo, MISS.mat); m.castShadow = true; m.visible = true; scene.add(m); return m;
+}
+function dropMiss(p) { if (p.mesh) { scene.remove(p.mesh); p.mesh.material = MISS.mat; MISS.pool.push(p.mesh); p.mesh = null } }
 // a player shot hits anything it touches: air units at the air plane, ground units where the camera sees them
 function shotsVsEnemies() {
   for (const p of PSH.list) {
+    if ((p.kind === 'mis' || p.kind === 'rkt') && !p.mesh && !p.dead) { p.mesh = missMesh(); p.a0 = p.a1 = 0 }
+    if (p.mesh) { if (p.dead) { dropMiss(p); continue } p.mesh.position.set(p.x, AIR + .3, p.z); p.mesh.rotation.set(0, -p.rot, 0) }
     if (p.dead || p.kind === 'bomb') continue;
     if (p.kind === 'mis' && p.t > .25) steerMissile(p);
     if (p.acc) { const sp = M.hypot(p.vx, p.vz), ns = M.min(sp + p.acc * (1 / 60), 60); p.vx *= ns / sp; p.vz *= ns / sp; if (p.kind !== 'gun') { const bx = -p.vx / ns, bz = -p.vz / ns; FXA.once({ x: p.x + bx * 1.1, y: AIR + .2, z: p.z + bz * 1.1, s: 1.05, sx: .5, f: pick(PX.flame), rot: p.rot + PI, r: 1, g: .82, b: .4, a: .9 }); SOFT.add({ x: p.x + bx * 1.4, y: AIR, z: p.z + bz * 1.4, life: .7, s0: .6, s1: 1.8, f0: pick(PX.smoke), rot: rnd(TAU), r: .8, g: .8, b: .8, a0: .5, a1: 0 }) } }
-    if (p.z < -FIELD.hz - 4 || p.z > FIELD.hz + 4 || M.abs(p.x) > FIELD.vw / 2) { p.dead = true; continue }
+    if (p.z < -FIELD.hz - 4 || p.z > FIELD.hz + 4 || M.abs(p.x) > FIELD.vw / 2) { p.dead = true; dropMiss(p); continue }
     for (const e of ENEMIES) {
       if (!e.alive || (p.hit && p.hit.includes(e))) continue;
       const r = e.r + p.hr; if ((e.sx - p.x) ** 2 + (e.sz - p.z) ** 2 > r * r) continue;
       hitEnemy(e, p.dmg, p.x, p.z); G.hits++;
       if (p.splash) splash(p.x, p.z, p.splash, p.sdmg, e);
-      if (p.pierce > 0) { p.pierce--; (p.hit || (p.hit = [])).push(e) } else { p.dead = true; break }
+      if (p.pierce > 0) { p.pierce--; (p.hit || (p.hit = [])).push(e) } else { p.dead = true; dropMiss(p); break }
     }
     if (!p.dead && G.boss) bossShotTest(p);
   }
@@ -447,7 +527,7 @@ function splash(x, z, r, d, skip) {
   for (const e of ENEMIES) if (e.alive && e !== skip && (e.sx - x) ** 2 + (e.sz - z) ** 2 < (r + e.r) ** 2) hitEnemy(e, d, e.sx, e.sz, true);
 }
 function groundBlast(x, z, r, d) {
-  const k = FIELD.k; boom(x / k, .5, z / k, .9, 1); sfx('boom', .35, 1.2, .05); addTrauma(.06);
+  boom(gX(x), .5, gZ(z), .9, 1); sfx('boom', .35, 1.2, .05); addTrauma(.06);
   for (const e of ENEMIES) if (e.alive && !e.air && (e.sx - x) ** 2 + (e.sz - z) ** 2 < (r + e.r) ** 2) hitEnemy(e, d, e.sx, e.sz, true);
   if (G.boss && G.boss.ground) for (const pt of [...G.boss.parts, G.boss.core]) if (pt.alive && pt.on && (pt.sx - x) ** 2 + (pt.sz - z) ** 2 < (r + pt.r) ** 2) hitPart(G.boss, pt, d * .6);
 }
@@ -481,13 +561,25 @@ function updatePicks(dt) {
     if (P.alive && (d < mr || G.ending)) { const sp = 28 + k.t * 6; k.vx = dx / d * sp; k.vz = dz / d * sp }
     else { k.vx *= M.max(0, 1 - 2.5 * dt); k.vz = lerp(k.vz, W.spd * .8, M.min(1, dt * 2)) }
     k.x += k.vx * dt; k.z += k.vz * dt;
-    if (P.alive && d < 1.6) { collect(k); PICKS.splice(i, 1); continue }
-    if (k.z > FIELD.hz + 3 || k.t > 14) { PICKS.splice(i, 1); continue }
-    const d0 = PICK[k.type], pulse = 1 + M.sin(k.t * 8) * .12;
-    FXA.once({ x: k.x, y: AIR + 1.1, z: k.z, s: d0.s * 1.6 * pulse, f: PX.glow, r: k.type === 'cr' ? 1 : .6, g: k.type === 'cr' ? .8 : .8, b: k.type === 'cr' ? .3 : 1, a: .55 });
-    FXT.once({ x: k.x, y: AIR + 1.2, z: k.z, s: d0.s * pulse, f: d0.f, r: 1, g: 1, b: 1, a: 1, rot: k.type === 'cr' ? k.t * 3 : M.sin(k.t * 3) * .2 });
+    if (P.alive && d < 1.6) { collect(k); dropCrate(k); PICKS.splice(i, 1); continue }
+    if (k.z > FIELD.hz + 3 || k.t > 14) { dropCrate(k); PICKS.splice(i, 1); continue }
+    // supply crate: an olive case with a coloured band, tumbling slowly, beacon blinking
+    if (!k.m) k.m = crateMesh(k.type);
+    k.m.position.set(k.x, AIR + .9 + M.sin(k.t * 2.2) * .15, k.z); k.m.rotation.set(.35, k.t * 1.3, .2);
+    const bc = CRATECOL[k.type] || [1, 1, 1];
+    if ((k.t * 2.5 | 0) % 2 === 0) FXA.once({ x: k.x, y: AIR + 1.7, z: k.z, s: 1.4, f: PX.glow, r: bc[0], g: bc[1], b: bc[2], a: .9 });
   }
 }
+const CRATECOL = { shield: [.35, .7, 1], hull: [.9, .95, 1], power: [1, .7, .2], bomb: [1, .3, .2] };
+const CRATES = { live: [], geo: null };
+function crateMesh(type) {
+  if (!CRATES.geo) CRATES.geo = new THREE.BoxGeometry(1.5, .9, 1.1);
+  const c = CRATECOL[type] || [1, 1, 1];
+  const g = new THREE.Group(), body = new THREE.Mesh(CRATES.geo, new THREE.MeshStandardMaterial({ color: 0x4d5236, roughness: .8, metalness: .1 }));
+  const band = new THREE.Mesh(new THREE.BoxGeometry(1.54, .22, 1.14), new THREE.MeshStandardMaterial({ color: new THREE.Color(c[0], c[1], c[2]), emissive: new THREE.Color(c[0] * .35, c[1] * .35, c[2] * .35), roughness: .5 }));
+  body.castShadow = true; g.add(body, band); scene.add(g); return g;
+}
+function dropCrate(k) { if (k.m) { scene.remove(k.m); k.m = null } }
 function collect(k) {
   if (k.type === 'cr') { G.cr += k.v; sfx('pickup', .25, 1.6, .04) }
   else if (k.type === 'shield') { P.sh = P.shMax; sfx('shield', .6, 1.2); hint('Shield Restored') }

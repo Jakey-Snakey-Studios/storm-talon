@@ -41,7 +41,7 @@ class Layer {
     const scroll = W.spd * dt;
     for (let i = 0; i < L.length; i++) {
       const p = L[i]; p.t += dt;
-      if (p.t >= p.life || p.dead) { L[i] = L[L.length - 1]; L.pop(); i--; continue }
+      if (p.t >= p.life || p.dead) { if (p.mesh) dropMiss(p); L[i] = L[L.length - 1]; L.pop(); i--; continue }
       if (p.t < 0) continue;
       const k = p.t / p.life, dr = p.drag ? M.max(0, 1 - p.drag * dt) : 1;
       p.vx *= dr; p.vz *= dr; p.vy *= dr; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt + (p.gs ? scroll : 0); p.rot += p.vr * dt;
@@ -55,7 +55,7 @@ class Layer {
     for (const a of [this.aP, this.aS, this.aR, this.aF, this.aC]) { a.needsUpdate = true; a.addUpdateRange ? (a.clearUpdateRanges(), a.addUpdateRange(0, n * a.itemSize)) : 0 }
   }
   once(o) { this.tmp.push(o) }
-  clear() { this.list.length = 0; this.tmp.length = 0; this.g.instanceCount = 0 }
+  clear() { for (const p of this.list) if (p.mesh) dropMiss(p); this.list.length = 0; this.tmp.length = 0; this.g.instanceCount = 0 }
 }
 // enemy shots: dark rim, bright body, white core, so they read on sand, snow and sea (playbook 4.9)
 function shotAtlas() {
@@ -92,7 +92,7 @@ function updateFx(dt) {
   const k = 1 / FIELD.k;
   for (const p of ESH.list) { if (p.t < 0 || p.dead) continue; const s = p.s0;
     EGL.once({ x: p.x, y: p.y - .05, z: p.z, s: s * 2.3, sx: M.min(1, p.sx * 1.6), f: PX.soft, rot: p.rot, r: p.hc[0], g: p.hc[1], b: p.hc[2], a: .7 });
-    if (sun.castShadow) SOFT.once({ x: (p.x + 1.1) * k, y: .25, z: (p.z + 1.3) * k, s: s * 1.1, sx: p.sx, f: PX.soft, rot: p.rot, r: 0, g: 0, b: 0, a: .22 }) }
+    if (sun.castShadow) SOFT.once({ x: gX(p.x + 1.1), y: .25, z: gZ(p.z + 1.3), s: s * 1.1, sx: p.sx, f: PX.soft, rot: p.rot, r: 0, g: 0, b: 0, a: .22 }) }
   SOFT.update(dt); BOOMS.update(dt); FXA.update(dt); FXT.update(dt); PSH.update(dt); EGL.update(dt);
 }
 function clearFx() { SOFT.clear(); BOOMS.clear(); FXA.clear(); FXT.clear(); PSH.clear(); ESH.clear(); EGL.clear() }
@@ -113,12 +113,19 @@ function muzzle(x, y, z, ang, s = 1, r = 1, g = .8, b = .45) { FXA.add({ x, y, z
 function smoke(x, y, z, n, s = 2, gs = 0, dark = .25) {
   for (let i = 0; i < n; i++) { const a = rnd(TAU), v = rnd(.5, 3); const c = dark + rnd(0, .12); SOFT.add({ x: x + rnd(-.6, .6), y, z: z + rnd(-.6, .6), vx: M.sin(a) * v, vz: M.cos(a) * v - 2, life: rnd(1, 2.2), s0: s * rnd(.6, 1), s1: s * rnd(1.8, 2.8), rot: rnd(TAU), vr: rnd(-.6, .6), f0: pick(PX.smoke), r: c, g: c, b: c, a0: .8, a1: 0, drag: 1.2, gs }) }
 }
+// fireball: a cluster of real fire puffs (boom sheet row 2) that swell, cool from white-yellow to deep orange
+// and fade into the smoke, instead of a cartoon starburst
+function fireball(x, y, z, s, n, gs, delay = 0) {
+  for (let i = 0; i < n; i++) { const a = rnd(TAU), d = rnd(0, .9) * s;
+    BOOMS.add({ x: x + M.sin(a) * d, y: y + rnd(0, .4), z: z + M.cos(a) * d, vx: M.sin(a) * rnd(.5, 2) * s, vz: M.cos(a) * rnd(.5, 2) * s, s0: rnd(1.8, 2.8) * s, s1: rnd(3.6, 5) * s, life: rnd(.45, .75), t: -delay - rnd(0, .12), f0: 9 + rint(0, 8), rot: rnd(TAU), vr: rnd(-1, 1), r: 1, g: rnd(.7, .9), b: rnd(.45, .6), a0: 1, a1: 0, drag: 2.5, gs });
+  }
+}
 function boom(x, y, z, size = 1, gs = 0) {
-  BOOMS.add({ x, y, z, s0: 4.2 * size, s1: 5.8 * size, life: .55, f0: 0, fn: 8, fps: 15, rot: rnd(TAU), gs });
+  fireball(x, y, z, size, M.round(4 + size * 3), gs);
   FXA.add({ x, y: y + .6, z, s0: 9 * size, s1: 4 * size, life: .18, f0: PX.glow, r: 1, g: .75, b: .4, a0: .9, a1: 0, gs }); // hot core that blooms
-  if (size >= 1) for (let i = 0; i < 2; i++) BOOMS.add({ x: x + rnd(-1.2, 1.2) * size, y, z: z + rnd(-1.2, 1.2) * size, s0: 2.6 * size, s1: 3.6 * size, life: .5, t: -rnd(.08, .2), f0: 0, fn: 8, fps: 16, rot: rnd(TAU), gs });
+  if (size >= 1) fireball(x + rnd(-1, 1) * size, y, z + rnd(-1, 1) * size, size * .7, 3, gs, rnd(.08, .2));
   if (gs) for (let i = 0; i < 5; i++) SOFT.add({ x: x + rnd(-.6, .6), y: y + .5, z: z + rnd(-.6, .6), vx: rnd(-.4, .4), vz: -1.4 - rnd(1), s0: 1.5 * size, s1: 5 * size, life: rnd(2.4, 3.6), t: -rnd(.2, 1.4), f0: pick(PX.smoke), rot: rnd(TAU), vr: rnd(-.3, .3), r: .16, g: .15, b: .14, a0: .55, a1: 0, gs }); // smoke column drifting off
-  if (size > 1.3) for (let i = 0; i < 3; i++) BOOMS.add({ x: x + rnd(-1.6, 1.6) * size, y, z: z + rnd(-1.6, 1.6) * size, s0: 2 * size, s1: 3 * size, life: .5, t: -rnd(.05, .25), f0: 0, fn: 8, fps: 17, rot: rnd(TAU), gs });
+  if (size > 1.3) fireball(x, y, z, size * 1.2, 4, gs, rnd(.05, .2));
   flash(x, y + .5, z, 7 * size, 1, .8, .45, .22);
   sparks(x, y, z, M.round(8 + 8 * size), 16 + 6 * size, 1, .7, .3, gs);
   for (let i = 0; i < 2 + size * 2; i++) BOOMS.add({ x: x + rnd(-1, 1), y: y - .2, z: z + rnd(-1, 1), vz: -1, s0: 1.6 * size, s1: 3.6 * size, life: rnd(1.1, 1.8), t: -.12, f0: 18 + rint(0, 8), rot: rnd(TAU), vr: rnd(-.5, .5), a0: .7, a1: 0, gs, drag: .5 });
@@ -132,7 +139,7 @@ let trauma = 0;
 function addTrauma(t) { if (S.set.shake && !S.set.rmo) trauma = M.min(1, trauma + t) }
 function applyShake(dt) {
   const s = trauma * trauma, t = performance.now() / 1000;
-  camera.position.x = 1.1 * s * (vnoise(t * 22, 1) - .5) * 2; camera.position.z = 1.1 * s * (vnoise(t * 22, 9) - .5) * 2;
+  camera.position.x = 1.1 * s * (vnoise(t * 22, 1) - .5) * 2; camera.position.z = FIELD.cz + 1.1 * s * (vnoise(t * 22, 9) - .5) * 2;
   camera.rotation.y = .02 * s * (vnoise(t * 20, 5) - .5);
   trauma = M.max(0, trauma - 1.4 * dt);
 }

@@ -150,7 +150,8 @@ function hgSetJet(k) {
     const sz = 14 * J.span * 1.05; sp.scale.set(sz, sz, 1); g.add(sp); H0.hero = t;
   } else {
     const m = jetMesh(k); m.scale.setScalar(s); g.add(m);
-    for (const sx of [-1, 1]) { const f = new THREE.Sprite(H0.engMat); f.position.set(sx * 1.6, 0, -7.2); f.scale.setScalar(3); g.add(f); H0.flames.push(f) }
+    if (!m.userData.jet) for (const sx of [-1, 1]) { const f = new THREE.Sprite(H0.engMat); f.position.set(sx * 1.6, 0, -7.2); f.scale.setScalar(3); g.add(f); H0.flames.push(f) }
+    H0.jetM = m;
   }
   g.position.y = 7.5; g.rotation.y = H0.yaw; H0.turn.add(g); H0.ship = g; H0.shipK = k;
   $('hgName').textContent = j.name; $('hgCls').textContent = j.cls;
@@ -171,6 +172,7 @@ function hangarTick(dt) {
   sh.position.y = 7.5 + M.sin(t * 1.1) * .35;
   if (H0.hero) { const n = 24, i = ((M.round(-H0.yaw / TAU * n) + 9) % n + n) % n; H0.hero.offset.set((i % 6) / 6, 1 - (M.floor(i / 6) + 1) / 4); sh.rotation.y = 0 } else sh.rotation.y = H0.yaw;
   for (const f of H0.flames) f.scale.setScalar(2.4 * (1 + M.random() * .1));
+  if (H0.jetM) animJet(H0.jetM, dt, M.sin(t * .9) * .6, M.sin(t * .6) * .5, M.sin(t * .5) * .5, .35); // control-surface check on the pad
   H0.eng.position.copy(sh.localToWorld(V3(0, 0, -7.8))); H0.eng.intensity = 12;
   for (const d of H0.drones) {
     d.a += d.sp * dt; const p = V3(M.cos(d.a) * d.r, d.y + M.sin(t * 1.3 + d.a) * 1.2, M.sin(d.a) * d.r);

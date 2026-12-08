@@ -63,7 +63,7 @@ const MAX_LV = 30;
 // Sectors and missions
 const SECTORS = [
   { name: 'Coastline', biome: 'coast', d: 'Islands, beaches and the enemy navy.', boss: 'Leviathan Battleship' },
-  { name: 'Badlands', biome: 'desert', d: 'Canyons, oil fields and armour columns.', boss: 'Dreadnought Vex' },
+  { name: 'Badlands', biome: 'desert', d: 'Canyons, oil fields and armour columns.', boss: 'The Black Talon' },
   { name: 'Frostline', biome: 'arctic', d: 'Frozen sea and the enemy fortress.', boss: 'The Iron Crown' },
 ];
 const MISSIONS = [
@@ -79,7 +79,7 @@ const MISSIONS = [
     { n: 'Black Gold', d: 'Burn the oil field and its guards.', len: 140, diff: 1.85, obj: { k: 'fuel', v: 10, t: 'Blow up 10 fuel tanks' } },
     { n: 'Mesa Run', d: 'Fly the canyon under heavy flak.', len: 150, diff: 2, obj: { k: 'combo', v: 12, t: 'Reach an x12 combo' } },
     { n: 'Sandstorm', d: 'Bombers are heading for our lines.', len: 155, diff: 2.15, obj: { k: 'air', v: 60, t: 'Down 60 aircraft' } },
-    { n: 'Dreadnought', d: 'Bring down Dreadnought Vex.', len: 125, diff: 2.3, boss: 'vex', obj: { k: 'hull', v: 50, t: 'Finish with 50% hull' } },
+    { n: 'Black Talon', d: 'Bring down The Black Talon, their stealth flagship.', len: 125, diff: 2.3, boss: 'vex', obj: { k: 'hull', v: 50, t: 'Finish with 50% hull' } },
   ],
   [
     { n: 'White Out', d: 'Push across the frozen coast.', len: 140, diff: 2.4, obj: { k: 'ground', v: 22, t: 'Destroy 22 ground targets' } },
@@ -98,7 +98,7 @@ const FOES = {
   bomber: { spr: 'a10', model: 'Omen', tex: 'omen_orange', len: 6.2, hp: 120, val: 260, xp: 30, r: 2.8 },
   disc: { spr: 'typhoon', model: 'Pancake', tex: 'pancake_orange', len: 5, hp: 80, val: 200, xp: 24, r: 2.4 },
   ace: { spr: 'su27', model: 'Zenith', tex: 'zenith_red', len: 4.6, hp: 60, val: 180, xp: 22, r: 2 },
-  heavy: { model: 'Insurgent', tex: 'insurgent_red', len: 8, hp: 420, val: 900, xp: 90, r: 3.8 },
+  heavy: { spr: 'f14', model: 'Insurgent', tex: 'insurgent_red', len: 8, hp: 420, val: 900, xp: 90, r: 3.8 },
 };
 const GROUNDS = {
   aa: { hp: 30, val: 120, xp: 10, r: 1.6 },

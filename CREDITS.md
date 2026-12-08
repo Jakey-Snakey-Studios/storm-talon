@@ -22,6 +22,7 @@ three.js and its post-processing and EXR loader add-ons (MIT, lib/THREE-LICENSE.
 Ground, road, roof, concrete, metal and rust surfaces: ambientCG (CC0) — Grass004, Grass005, Ground031, Ground037, Ground111, Gravel043, Road007, RoofingTiles014A, CorrugatedSteel005, Concrete034, MetalPlates006, Rust009 (colour and normal maps, resized).
 Sky lighting (HDRI): sunset and sky from @pmndrs/assets (CC0).
 
-## Aircraft, Vehicles And Trees
-Fighter jets (F-16, F/A-18, F-15, F-22, T-38, MiG-15, MiG-29, F-4, A-10, Typhoon, Su-27): low-poly aircraft models by Zuujis (CC0), repainted and pre-rendered in Blender Cycles into top-down sprite sheets with bank frames (src/tools/render_jets.py).
-Tanks, trucks and boats: the game's existing CC0 models, pre-rendered in Blender with camo variants per region (src/tools/render_props.py). Trees: leaf-cluster canopies built and rendered in Blender (src/tools/render_trees.py).
+## Aircraft, Vehicles And World
+Fighter jets (F-16, F/A-18, F-15, F-22, F-14, F-4, A-10, T-38, MiG-15, MiG-29, Su-27, Typhoon): low-poly aircraft models by Zuujis (CC0), cleaned up in Blender (bevels, weighted normals, F-16 control surfaces split onto hinges: src/tools/export_jets.py) and painted in the game's shader. Hangar list icons are Blender Cycles renders of the same models.
+Trees and rocks: Quaternius Stylized Nature MegaKit (CC0), via the Touhid-HZ/shooter-asset-library collection on GitHub, thinned for mobile (src/tools/thin_trees.py).
+Tanks, trucks, boats, base buildings and gun pits: the game's existing CC0 models (Quaternius, KayKit), repainted in military tones.
