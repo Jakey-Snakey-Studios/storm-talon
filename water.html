@@ -88,7 +88,7 @@ const U = {
   uH: { value: hTex }, uT: { value: 0 }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() },
   uDeep: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uShal: { value: new THREE.Color() },
   uSkyH: { value: new THREE.Color() }, uSkyZ: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() },
-  uChop: { value: 1 }, uTw: { value: 0 }, uShips: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, -1)) },
+  uChop: { value: 1 }, uTw: { value: 0 }, uShips: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 0, 0, -1)) },
   uN: { value: null }
 };
 const CLOUD = `float cloud(vec2 p){ vec2 q=p+uT*vec2(1.2,-2.4); return smoothstep(.52,.78, texture2D(uH,q/300.+.5).r*.7 + texture2D(uH,q/90.+.2).r*.3); }`;
@@ -98,7 +98,7 @@ const water = new THREE.Mesh(new THREE.PlaneGeometry(420, 420).rotateX(-M.PI / 2
   uniforms: U,
   vertexShader: `varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
   fragmentShader: `${HGLSL}
-uniform sampler2D uN; uniform float uT, uChop, uTw; uniform vec3 uSun, uSunC, uDeep, uMid, uShal, uSkyH, uSkyZ, uHaze; uniform vec4 uShips[4];
+uniform sampler2D uN; uniform float uT, uChop, uTw; uniform vec3 uSun, uSunC, uDeep, uMid, uShal, uSkyH, uSkyZ, uHaze; uniform vec4 uShips[6];
 varying vec3 vP;
 ${CLOUD}
 vec3 nm(vec2 uv){ vec3 c=texture2D(uN,uv).rgb*2.-1.; return vec3(c.r,c.b,c.g); }
@@ -131,7 +131,7 @@ void main(){
   float fc=texture2D(uN,p*.19+uTw*vec2(.03,-.05)).g;
   float caps=smoothstep(1.02,1.22,fc*texture2D(uN,p*.07-uTw*.012).b*1.7)*smoothstep(.5,.72,texture2D(uH,p/45.+uTw*.006).r)*.85*dep*ch;
   float wake=0.;
-  for(int i=0;i<4;i++){ vec4 sh=uShips[i]; if(sh.w<0.) continue;
+  for(int i=0;i<6;i++){ vec4 sh=uShips[i]; if(sh.w<0.) continue;
     vec2 f=vec2(sin(sh.z),cos(sh.z)), r=vec2(f.y,-f.x), d=p-sh.xy; float bk=-dot(d,f), l=dot(d,r), L=sh.w;
     if(bk>-L*.5 && bk<45.){ float back=max(bk,0.), fade=1.-back/45.;
       float arm=abs(abs(l)-back*.36-L*.12);                                       // the V of the Kelvin wake
@@ -213,13 +213,16 @@ const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i =
 const parse = (buf, base = '') => new Promise((res, rej) => gl.parse(buf, base, g => res(g.scene), rej));
 const fitZ = (g, len) => { const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), k = len / M.max(s.z, s.x); g.position.set(-c.x * k, -b.min.y * k, -c.z * k); g.scale.setScalar(k); const w = new THREE.Group(); w.add(g); return w };
 
-let jet, jetShadow; const boats = [];
+let jet, jetShadow; const boats = []; window.__B = boats;
+// real boats from Sketchfab (CC BY, makers credited in CREDITS.md); yaw turns each bow to face +z
+const BOATS = [
+  { f: 'patrol', len: 7, v: 10, yaw: M.PI / 2, sink: .12 }, { f: 'missile', len: 8, v: 12, yaw: M.PI, sink: .1 },
+  { f: 'hurricane', len: 13, v: 6.5, yaw: M.PI, sink: .08 }, { f: 'destroyer', len: 26, v: 4, yaw: M.PI, sink: .06 },
+  { f: 'cargo', len: 32, v: 2.6, yaw: -M.PI / 2, sink: .1 }, { f: 'fishing', len: 8, v: 3, yaw: 0, sink: .12 }];
 async function load() {
-  const [nTex, jj, jTex, cargo, speed, tug] = await Promise.all([
+  const [nTex, jj, jTex, ...hulls] = await Promise.all([
     texL.loadAsync('tex/waternormals.jpg'), fetch('models/ship_Striker.json').then(r => r.json()), texL.loadAsync('tex/striker_blue.webp'),
-    fetch('models/water/ship-cargo-a.glb').then(r => r.arrayBuffer()).then(b => parse(b, 'models/water/')),
-    fetch('models/water/boat-speed-a.glb').then(r => r.arrayBuffer()).then(b => parse(b, 'models/water/')),
-    fetch('models/water/boat-tug-a.glb').then(r => r.arrayBuffer()).then(b => parse(b, 'models/water/'))]);
+    ...BOATS.map(b => fetch('models/boats/' + b.f + '.glb').then(r => r.arrayBuffer()).then(x => parse(x)))]);
   nTex.wrapS = nTex.wrapT = THREE.RepeatWrapping; nTex.anisotropy = 4; U.uN.value = nTex;
   jTex.colorSpace = THREE.SRGBColorSpace; jTex.flipY = false;
   const js = await parse(b64(jj.glb));
@@ -229,11 +232,11 @@ async function load() {
   // flat dark copy of the jet = its shadow on the water
   jetShadow = inner.clone(true); const sm = new THREE.MeshBasicMaterial({ color: 0x001018, transparent: true, opacity: .32, depthWrite: false });
   jetShadow.traverse(o => { if (o.isMesh) o.material = sm }); const sg = new THREE.Group(); sg.add(jetShadow); sg.scale.y = .02; scene.add(sg); jetShadow = sg;
-  const kinds = { cargo: [cargo, 12, 3.2], speed: [speed, 3.6, 11], tug: [tug, 5, 5] };
-  for (const [k, n] of [['cargo', 1], ['speed', 2], ['tug', 1]]) for (let i = 0; i < n; i++) {
-    const [src, len, v] = kinds[k], g = fitZ(src.clone(true), len); g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiplyScalar(.8) } }); g.position.y = -len * .04; scene.add(g);
-    boats.push({ g, len, v, alive: false });
-  }
+  BOATS.forEach((k, i) => {
+    const src = hulls[i]; src.rotation.y = k.yaw; const t = new THREE.Group(); t.add(src);
+    const g = fitZ(t, k.len); g.position.y = -k.len * k.sink; g.visible = false; scene.add(g);
+    boats.push({ g, len: k.len, v: k.v, alive: false });
+  });
 }
 
 // ---------- looks ----------
@@ -288,8 +291,9 @@ const SPEED = 16, ALT = 13; let last = performance.now(), t = 0, fr = 0, fAcc = 
 fit();
 function spawnBoat(b) {
   for (let k = 0; k < 20; k++) {
-    const x = (M.random() - .5) * 2 * (J.lim + 6), z = J.z - 110 - M.random() * 40, ang = (M.random() - .5) * 2.4 + (M.random() < .5 ? 0 : M.PI);
-    if (H(x, z) < -.08 && H(x + M.sin(ang) * 20, z + M.cos(ang) * 20) < -.08) { b.g.position.x = x; b.g.position.z = z; b.ang = ang; b.alive = true; b.g.visible = true; return }
+    const x = (M.random() - .5) * 2 * (J.lim + 2), z = J.z - 85 - M.random() * 30, ang = (M.random() - .5) * .9 + (M.random() < .6 ? M.PI : 0);   // mostly heading down the screen toward the player
+    const ok = [-.6, -.3, 0, .3, .6].every(f => H(x + M.sin(ang) * b.len * f, z + M.cos(ang) * b.len * f) < -.07);
+    if (ok && boats.filter(o => o.alive && M.hypot(o.g.position.x - x, o.g.position.z - z) < (o.len + b.len)).length === 0) { b.g.position.x = x; b.g.position.z = z; b.ang = ang; b.alive = true; b.g.visible = true; return }
   }
 }
 function frame(now) {
@@ -318,8 +322,8 @@ function frame(now) {
   // boats and their wakes
   boats.forEach((b, i) => {
     const sh = U.uShips.value[i];
-    if (!b.alive) { b.g.visible = false; sh.w = -1; if (M.random() < dt * .5) spawnBoat(b); return }
-    b.g.position.x += M.sin(b.ang) * b.v * dt; b.g.position.z += M.cos(b.ang) * b.v * dt; b.g.rotation.y = b.ang + M.PI;
+    if (!b.alive) { b.g.visible = false; sh.w = -1; if (M.random() < dt * (b.len > 20 ? .12 : .35)) spawnBoat(b); return }
+    b.g.position.x += M.sin(b.ang) * b.v * dt; b.g.position.z += M.cos(b.ang) * b.v * dt; b.g.rotation.y = b.ang;
     b.g.rotation.z = M.sin(t * 1.7 + i) * .03; b.g.rotation.x = M.sin(t * 1.3 + i * 2) * .02;
     sh.set(b.g.position.x, b.g.position.z, b.ang, b.len);
     if (b.g.position.z > J.z + 70 || M.abs(b.g.position.x - J.x) > 120 || H(b.g.position.x + M.sin(b.ang) * b.len, b.g.position.z + M.cos(b.ang) * b.len) > -.05) b.alive = false;

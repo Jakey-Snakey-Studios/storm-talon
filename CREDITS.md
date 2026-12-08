@@ -26,3 +26,12 @@ Sky lighting (HDRI): sunset and sky from @pmndrs/assets (CC0).
 Fighter jets (F-16, F/A-18, F-15, F-22, F-14, F-4, A-10, T-38, MiG-15, MiG-29, Su-27, Typhoon): low-poly aircraft models by Zuujis (CC0), cleaned up in Blender (bevels, weighted normals, F-16 control surfaces split onto hinges: src/tools/export_jets.py) and painted in the game's shader. Hangar list icons are Blender Cycles renders of the same models.
 Trees and rocks: Quaternius Stylized Nature MegaKit (CC0), via the Touhid-HZ/shooter-asset-library collection on GitHub, thinned for mobile (src/tools/thin_trees.py).
 Tanks, trucks, boats, base buildings and gun pits: the game's existing CC0 models (Quaternius, KayKit), repainted in military tones.
+
+## Boats (water test) - Sketchfab, CC Attribution 4.0
+- Patrol Boat PBR MK2 by Savy (@SavyTheCreator) - https://sketchfab.com/3d-models/dbd87172b2934063aa93ffd0c6f85750
+- Type 22 Missile Boat by dannzjs - https://sketchfab.com/3d-models/623de3c8e01c411d8764a779d12f1622
+- 1:1 Low Poly US Navy DDG-51 USS Arleigh Burke by Yi Tsung Lee (@WTigerTw) - https://sketchfab.com/3d-models/17be09c31c6047e4a5969b68c29eba03
+- Lowpoly USS Hurricane (PC-3) by SIpriv (@S1Priv) - https://sketchfab.com/3d-models/9582af31655d43ddbb0d3d2af9a037eb
+- Cargo Ship by hungry_drifter - https://sketchfab.com/3d-models/b7c97df584824ca682d26daabf401f87
+- Fishing Ship Game-Ready Asset by Dominik Bialy (@crazyyuan) - https://sketchfab.com/3d-models/f791868a8b5f4996a49a3c8cd99336f6
+Models were reduced to about 20,000 triangles and 512px textures for phones and tablets.
