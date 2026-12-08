@@ -35,30 +35,62 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 #bNova{right:max(14px,env(safe-area-inset-right))}#bNova.ready{border-color:var(--vio);box-shadow:0 0 18px #9a7bffaa}#bNova svg{fill:#d6c8ff}
 #bMsl{left:max(14px,env(safe-area-inset-left))}#bMsl.ready{border-color:#ff8a5a;box-shadow:0 0 14px #ff8a5a88}#bMsl svg{fill:#ffb08a}
 body.swap #bNova{right:auto;left:max(14px,env(safe-area-inset-left))}body.swap #bMsl{left:auto;right:max(14px,env(safe-area-inset-right))}
-.scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));box-sizing:border-box;z-index:20;background:linear-gradient(180deg,#05070a00 0,#05070acc 45%,#05070aee 100%)}
-.scr.dim{background:#05070acc}
-.logo{font:400 44px/1 Audiowide,sans-serif;letter-spacing:2px;color:#fff;text-align:center;text-shadow:0 0 24px #9a7bff88,0 3px 0 #2a1f55}
-.logo b{display:block;font-weight:400;color:var(--am);text-shadow:0 0 24px #ffb00088,0 3px 0 #4a3200}
-.tag{font:700 16px Rajdhani,sans-serif;color:var(--vio);letter-spacing:1px;margin:10px 0 22px;text-align:center}
-.menu{display:flex;flex-direction:column;gap:10px;width:min(100%,300px)}
-.mb{min-height:50px;border:1px solid #ffb00066;background:linear-gradient(180deg,#1b232bf2,#12171cf2);font:700 19px Rajdhani,sans-serif;letter-spacing:.5px;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);display:flex;align-items:center;justify-content:center;gap:8px}
-.mb.go{min-height:62px;background:linear-gradient(180deg,#ffc23a,#ff9a00);color:#12171c;border-color:#ffd070;font:400 22px Audiowide,sans-serif;letter-spacing:1px}
-.row{display:flex;gap:10px}.row .mb{flex:1}
-.best{margin-top:16px;font:600 15px Rajdhani,sans-serif;color:var(--mut);text-align:center}.best b{color:#fff;font-variant-numeric:tabular-nums}
-.card{width:min(100%,340px);padding:18px 18px 14px;box-sizing:border-box}
-.card h2{margin:0 0 10px;font:400 22px Audiowide,sans-serif;color:var(--am);letter-spacing:1px;text-align:center}
-.card p,.card li{font:500 16px/1.35 Rajdhani,sans-serif;color:var(--ink)}.card ul{margin:0 0 6px;padding-left:18px}.card small{font:500 14px Rajdhani,sans-serif;color:var(--mut)}
-.set{display:flex;align-items:center;justify-content:space-between;min-height:48px;border-bottom:1px solid #ffffff14;font:600 17px Rajdhani,sans-serif}
-.tog{width:56px;height:30px;border-radius:15px;border:1px solid #ffffff44;background:#0008;position:relative;padding:0}.tog::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#9aa8b4;transition:transform .18s}
+.scr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));box-sizing:border-box;z-index:20;background:radial-gradient(120% 140% at 75% 50%,#05070a55 0,#05070acc 55%,#05070af2 100%)}
+.scr::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+.scr>*{position:relative;z-index:1}
+/* title */
+#sTitle{justify-content:space-between;gap:28px;background:linear-gradient(90deg,#05070af0 0,#05070acc 42%,#05070a55 70%,#05070a33 100%)}
+.brand{display:flex;flex-direction:column;align-items:flex-start;max-width:52%}
+.studio{font:600 13px Rajdhani,sans-serif;letter-spacing:3px;color:#9aa8b4;margin-bottom:6px}
+.logo{font:400 clamp(46px,15vh,96px)/.92 Audiowide,sans-serif;letter-spacing:2px;background:linear-gradient(180deg,#ffffff 0,#dfe7ee 46%,#8a98a6 52%,#f4f7fa 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #1b1440) drop-shadow(0 0 22px #9a7bff66)}
+.logo b{display:block;font-weight:400;background:linear-gradient(180deg,#ffe08a 0,#ffb000 48%,#c26a00 54%,#ffcf4a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #3a2400) drop-shadow(0 0 22px #ffb00066)}
+.rule{width:min(360px,80%);height:3px;margin:12px 0 10px;background:linear-gradient(90deg,#ffb000,#ffb00000);position:relative}.rule::before{content:'';position:absolute;left:0;top:-4px;width:46px;height:11px;background:#ffb000;clip-path:polygon(0 0,100% 0,80% 100%,0 100%)}
+.tag{font:600 clamp(14px,2.6vh,18px) Rajdhani,sans-serif;color:#c8bcff;letter-spacing:.5px}
+.hero{position:relative;width:min(300px,32vw);aspect-ratio:1;margin-top:6px;margin-left:-10px;animation:float 3.6s ease-in-out infinite}
+.hero img{width:100%;height:100%;transform:rotate(90deg);filter:drop-shadow(18px 26px 14px #000a)}
+.hero::before{content:'';position:absolute;left:-6%;top:44%;width:26%;height:12%;border-radius:50%;background:radial-gradient(closest-side,#fff,#b8a4ff 45%,#9a7bff00);animation:burn .12s steps(2) infinite alternate}
+@keyframes float{50%{transform:translateY(-8px) rotate(-1.5deg)}}@keyframes burn{to{opacity:.65;transform:scaleX(1.25)}}
+.side{display:flex;flex-direction:column;gap:10px;width:min(340px,40vw)}
+.mb{position:relative;display:flex;align-items:center;gap:12px;min-height:52px;padding:0 18px;border:0;background:linear-gradient(90deg,#1e2731f2,#12181ff2);font:700 19px Rajdhani,sans-serif;letter-spacing:.5px;text-align:left;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);box-shadow:inset 3px 0 0 #ffb000aa;transition:transform .12s,background .12s,box-shadow .12s}
+.mb svg{width:22px;height:22px;flex:none;fill:none;stroke:#ffc24a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mb small{display:block;font:600 13px Rajdhani,sans-serif;color:#9aa8b4;letter-spacing:.3px;margin-top:-2px}
+.mb:active,.mb:hover{transform:translateX(6px);background:linear-gradient(90deg,#2a3542f2,#161e27f2);box-shadow:inset 5px 0 0 #ffb000}
+.mb:focus-visible{outline:2px solid #ffb000;outline-offset:2px}
+.mb.go{min-height:68px;background:linear-gradient(90deg,#ffc23a,#ff9200);color:#14100a;font:400 24px Audiowide,sans-serif;letter-spacing:1.5px;box-shadow:0 0 30px #ff9a0055}
+.mb.go small{color:#4a2e00;font-family:Rajdhani,sans-serif;letter-spacing:.3px}.mb.go svg{stroke:#14100a}.mb svg .fl{fill:currentColor}.mb.go{color:#14100a}
+.mb.go:hover,.mb.go:active{background:linear-gradient(90deg,#ffd060,#ffa020)}
+.row{display:flex;gap:10px}.row .mb{flex:1;justify-content:center}
+.stats{display:flex;gap:0;margin-top:6px;border-top:1px solid #ffffff1a;padding-top:10px}
+.stats div{flex:1;font:600 12px Rajdhani,sans-serif;color:#8796a4;letter-spacing:.5px}.stats b{display:block;font:700 20px Rajdhani,sans-serif;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:0}
+.foot{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));font:600 12px Rajdhani,sans-serif;color:#ffffff55;letter-spacing:1px}
+/* panels */
+.panel{position:relative;width:min(560px,92vw);max-height:calc(100dvh - 28px);overflow-y:auto;padding:18px 22px 16px;box-sizing:border-box;background:linear-gradient(160deg,#1c2530f5,#0e1318f5);border:1px solid #ffb00055;clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);box-shadow:0 20px 60px #000c}
+.panel::before{content:'';position:absolute;left:0;top:0;width:120px;height:3px;background:#ffb000}
+.panel h2{margin:0 0 2px;font:400 26px Audiowide,sans-serif;color:#fff;letter-spacing:1.5px}
+.panel .sub{font:600 15px Rajdhani,sans-serif;color:#9aa8b4;margin-bottom:12px}
+.panel.narrow{width:min(380px,92vw)}.panel.wide{width:min(800px,94vw)}.panel.wide .grid2{grid-template-columns:1fr 1fr 1fr}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tip{display:flex;gap:10px;padding:10px;background:#ffffff08;border:1px solid #ffffff12}
+.tip svg{width:28px;height:28px;flex:none;fill:none;stroke:#ffc24a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tip b{display:block;font:700 16px Rajdhani,sans-serif;color:#fff}.tip span{font:500 14px/1.3 Rajdhani,sans-serif;color:#c3ccd4}
+.set{display:flex;align-items:center;justify-content:space-between;min-height:50px;border-bottom:1px solid #ffffff12;font:600 17px Rajdhani,sans-serif}
+.set small{display:block;font:500 13px Rajdhani,sans-serif;color:#8796a4}
+.tog{width:56px;height:30px;flex:none;border-radius:15px;border:1px solid #ffffff44;background:#0008;position:relative;padding:0}.tog::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#9aa8b4;transition:transform .18s}
 .tog.on{background:#ffb00055;border-color:var(--am)}.tog.on::after{transform:translateX(26px);background:var(--am)}
-.res{display:grid;grid-template-columns:1fr auto;gap:6px 18px;margin:8px 0 14px;font:600 17px Rajdhani,sans-serif}.res b{font:700 19px Rajdhani,sans-serif;color:#fff;text-align:right;font-variant-numeric:tabular-nums}.res .nb{color:var(--am)}
-.credits{max-height:52vh;overflow-y:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin:8px 0 14px}
+.tiles div{padding:10px 12px;background:#ffffff08;border:1px solid #ffffff12;font:600 13px Rajdhani,sans-serif;color:#8796a4}.tiles b{display:block;font:700 24px Rajdhani,sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+.tiles .nb{border-color:#ffb000;background:#ffb00018}.tiles .nb b{color:#ffc24a}
+.badge{display:inline-block;margin-left:10px;padding:2px 8px;font:700 12px Rajdhani,sans-serif;letter-spacing:1px;color:#14100a;background:#ffb000;vertical-align:middle}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.btns .mb{flex:1;min-width:140px}
+.credits{columns:2;column-gap:22px;font:500 14px/1.45 Rajdhani,sans-serif;color:#c3ccd4;margin-bottom:10px}.credits p{margin:0 0 6px;break-inside:avoid}.credits b{color:#fff}
+@media (max-height:430px){.logo{font-size:clamp(44px,15vh,66px)}.hero{width:min(220px,26vw);margin-top:0}.mb{min-height:44px;font-size:17px}.mb.go{min-height:56px;font-size:20px}.side{gap:7px}.panel{padding:12px 16px}.panel h2{font-size:21px}.tip{padding:7px}.tip span{font-size:13px}.set{min-height:42px}.credits{font-size:13px}}
+.tiles b{font-size:clamp(18px,5.5vh,24px)}
+body.paused #msg{opacity:0!important}
+@media (max-width:640px){.panel.wide .grid2{grid-template-columns:1fr}.hero{display:none}.brand{max-width:none}#sTitle{flex-direction:column;justify-content:center}.side{width:min(340px,90vw)}.grid2{grid-template-columns:1fr}.credits{columns:1}}
 #load{position:absolute;inset:0;display:grid;place-items:center;font:600 17px Rajdhani,sans-serif;background:#0b1620;z-index:30;transition:opacity .5s;text-align:center;padding:20px}
 #turn{display:none;position:fixed;inset:0;z-index:200;background:#07090c;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;font:700 18px Rajdhani,sans-serif}
 #turn svg{width:84px;height:84px;animation:tilt 2.4s ease-in-out infinite}@keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 body.turn #turn{display:flex}
-.card{max-height:calc(100dvh - 40px);overflow-y:auto}
-@media (max-height:430px){.logo{font-size:32px}.tag{margin:6px 0 12px;font-size:14px}.mb{min-height:44px;font-size:17px}.mb.go{min-height:52px;font-size:19px}.menu{gap:8px}.best{margin-top:8px}.card{padding:12px 16px 10px}.card h2{font-size:19px;margin-bottom:6px}.card li,.card p{font-size:15px}.set{min-height:42px}}
 .hide{display:none!important}
 </style>
 </head>
@@ -73,16 +105,43 @@ body.turn #turn{display:flex}
 <button class="abtn hide" id="bMsl"><span class="cd"></span><svg viewBox="0 0 24 24"><path d="M12 2l3 6v9l3 3v2l-6-2-6 2v-2l3-3V8z"/></svg><span class="t" id="mslN">Missiles 3</span></button>
 <button class="abtn hide" id="bNova"><span class="cd"></span><svg viewBox="0 0 24 24"><path d="M12 1l2.5 7.5L22 11l-7.5 2.5L12 23l-2.5-9.5L2 11l7.5-2.5z"/></svg><span class="t">Nova</span></button>
 
-<div id="sTitle" class="scr hide"><div class="logo">Storm<b>Talon</b></div><div class="tag">Lone Scout · Sector One: The Coast</div>
-  <div class="menu"><button class="mb go" data-a="go">Launch</button><button class="mb" data-a="how">How To Play</button><div class="row"><button class="mb" data-a="set">Settings</button><button class="mb" data-a="cred">Credits</button></div></div>
-  <div class="best">Best Score <b id="best">0</b></div></div>
-<div id="sPause" class="scr dim hide"><div class="card plate"><h2>Paused</h2><div class="menu" style="width:100%"><button class="mb go" data-a="resume">Resume</button><button class="mb" data-a="go">Restart</button><button class="mb" data-a="set">Settings</button><button class="mb" data-a="quit">Quit To Title</button></div></div></div>
-<div id="sHow" class="scr dim hide"><div class="card plate"><h2>How To Play</h2><ul><li><b>Drag anywhere</b> to fly.</li><li>Your <b>cannons spin up and fire on their own</b> whenever an enemy is in your sights. Line them up and they do the rest.</li><li>Every gold <b>P</b> bolts a new gun onto your ship: twelve levels, from twin guns up to miniguns, turrets, rocket pods, a heavy cannon, lasers, shredders and a rail gun. Turrets swing round to anything nearby.</li><li><b>Nova Pulse</b> wipes out every enemy shot around you and blasts anything close. It recharges.</li><li><b>Missiles</b> fire a homing volley. Pick up more from wrecks.</li><li>Green <b>S</b> repairs armour, red <b>M</b> adds missiles.</li><li>Kill fast to build a <b>chain</b>. A long chain multiplies your score.</li></ul><button class="mb" data-a="back" style="width:100%">Back</button></div></div>
-<div id="sSet" class="scr dim hide"><div class="card plate"><h2>Settings</h2>
-  <div class="set">Music<button class="tog" data-s="music"></button></div><div class="set">Sound Effects<button class="tog" data-s="sfx"></button></div><div class="set">Screen Shake<button class="tog" data-s="shake"></button></div><div class="set">Swap Button Sides<button class="tog" data-s="swap"></button></div>
-  <button class="mb" data-a="back" style="width:100%;margin-top:12px">Back</button></div></div>
-<div id="sCred" class="scr dim hide"><div class="card plate"><h2>Credits</h2><div class="credits"><p><small>3D models from Sketchfab, CC Attribution 4.0, rendered to sprites for this game:</small></p><ul><li>Death Row Spaceship · BlackniboGamestudio</li><li>The Sonic Wing, Silver Wing, Vtol Glider, Helicopter Space Ship · VertaScan</li><li>Northstar Fighter Ship · bcfbox</li><li>Heavy VTOL Gunship · kirikom9000</li><li>Mammoth Tank Mk II · GoobNoob</li><li>Stealth Tank · artmanbox</li><li>Patrol Boat PBR MK2 · Savy</li><li>Type 22 Missile Boat · dannzjs</li><li>USS Arleigh Burke · Yi Tsung Lee</li><li>USS Hurricane · SIpriv</li><li>Cargo Ship · hungry_drifter</li><li>Fishing Ship · Dominik Biały</li></ul><p><small>Ocean normal map from three.js (MIT). Music and effects are listed in CREDITS.md.</small></p></div><button class="mb" data-a="back" style="width:100%">Back</button></div></div>
-<div id="sEnd" class="scr dim hide"><div class="card plate"><h2 id="eT">Sector Clear</h2><p id="eS" style="text-align:center;margin:0 0 4px"></p><div class="res" id="eStats"></div><div class="menu" style="width:100%"><button class="mb go" data-a="go">Fly Again</button><button class="mb" data-a="quit">Title</button></div></div></div>
+<div id="sTitle" class="scr hide">
+  <div class="brand"><div class="studio">Jakey Snakey Studios</div><div class="logo">Storm<b>Talon</b></div><div class="rule"></div><div class="tag">A Lone Scout Against Earth's Defences</div><div class="hero"><img src="2d/spr/player.webp" alt=""></div></div>
+  <div class="side">
+    <button class="mb go" data-a="go"><svg viewBox="0 0 24 24"><path class="fl" d="M7 4l13 8-13 8z"/></svg><span>Launch<small>Sector One · The Coast</small></span></button>
+    <button class="mb" data-a="how"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h7"/></svg><span>How To Play<small>Guns, Nova Pulse, Missiles</small></span></button>
+    <div class="row"><button class="mb" data-a="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button><button class="mb" data-a="cred"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Credits</button></div>
+    <div class="stats"><div>Best Score<b id="best">0</b></div><div>Longest Chain<b id="bestC">0</b></div><div>Top Guns<b id="bestL">1</b></div></div>
+  </div>
+  <div class="foot">Turn Up The Volume</div>
+</div>
+<div id="sPause" class="scr hide"><div class="panel narrow"><h2>Paused</h2><div class="sub" id="pSub">Sector One · The Coast</div>
+  <div class="tiles" id="pStats"></div>
+  <div class="side" style="width:100%"><button class="mb go" data-a="resume"><svg viewBox="0 0 24 24"><path class="fl" d="M7 4l13 8-13 8z"/></svg><span>Resume</span></button><button class="mb" data-a="go"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>Restart</button><div class="row"><button class="mb" data-a="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button><button class="mb" data-a="quit"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Title</button></div></div></div></div>
+<div id="sHow" class="scr hide"><div class="panel wide"><h2>How To Play</h2><div class="sub">You are a lone alien scout. Earth throws everything it has at you.</div>
+  <div class="grid2">
+    <div class="tip"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><div><b>Fly</b><span>Drag anywhere on the screen. The scout follows your finger.</span></div></div>
+    <div class="tip"><svg viewBox="0 0 24 24"><path d="M3 10h13l2-2h3v6h-3l-2-2H9l-2 5H4l1-5H3z"/></svg><div><b>Guns Fire Themselves</b><span>Line an enemy up and your guns spin up and open fire. Turrets pick their own targets.</span></div></div>
+    <div class="tip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3"/></svg><div><b>Twelve Gun Levels</b><span>Every gold P bolts on new hardware: miniguns, turrets, rockets, cannon, lasers, a rail gun.</span></div></div>
+    <div class="tip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="10.5" stroke-opacity=".5"/></svg><div><b>Nova Pulse</b><span>A shock wave rolls across the screen and wipes out enemy fire. It recharges.</span></div></div>
+    <div class="tip"><svg viewBox="0 0 24 24"><path d="M12 2l3 6v9l3 3v2l-6-2-6 2v-2l3-3V8z"/></svg><div><b>Missile Swarm</b><span>Twelve missiles burst out and hunt targets on their own. Red M adds more.</span></div></div>
+    <div class="tip"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><div><b>Chains</b><span>Kill fast to build a chain. Every 10 kills multiplies your score, up to five times.</span></div></div>
+  </div>
+  <button class="mb" data-a="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Back</button></div></div>
+<div id="sSet" class="scr hide"><div class="panel narrow"><h2>Settings</h2><div class="sub">Saved on this device.</div>
+  <div class="set"><span>Music<small>Kevin MacLeod soundtrack</small></span><button class="tog" data-s="music" aria-label="Music"></button></div>
+  <div class="set"><span>Sound Effects<small>Guns, explosions, alarms</small></span><button class="tog" data-s="sfx" aria-label="Sound Effects"></button></div>
+  <div class="set"><span>Screen Shake<small>Big blasts rattle the screen</small></span><button class="tog" data-s="shake" aria-label="Screen Shake"></button></div>
+  <div class="set"><span>Swap Button Sides<small>Nova on the left, Missiles on the right</small></span><button class="tog" data-s="swap" aria-label="Swap Button Sides"></button></div>
+  <button class="mb" data-a="back" style="margin-top:12px;width:100%"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Back</button></div></div>
+<div id="sCred" class="scr hide"><div class="panel wide"><h2>Credits</h2><div class="sub">Made by Jakey Snakey Studios with free and openly licensed art and sound.</div>
+  <div class="credits"><p><b>Ships And Vehicles</b><br>Sketchfab, CC Attribution 4.0: Death Row Spaceship by BlackniboGamestudio; The Sonic Wing, Silver Wing, Vtol Glider and Helicopter Space Ship by VertaScan; Northstar Fighter Ship by bcfbox; Heavy VTOL Gunship by kirikom9000; Mammoth Tank Mk II by GoobNoob; Stealth Tank by artmanbox.</p>
+  <p><b>Ships At Sea</b><br>Patrol Boat PBR MK2 by Savy; Type 22 Missile Boat by dannzjs; USS Arleigh Burke by Yi Tsung Lee; USS Hurricane by SIpriv; Cargo Ship by hungry_drifter; Fishing Ship by Dominik Biały.</p>
+  <p><b>Guns</b><br>Quaternius, CC0: Sci-Fi Modular Gun Pack and Cyberpunk Game Kit turrets.</p>
+  <p><b>Music And Effects</b><br>Music by Kevin MacLeod (incompetech.com), CC BY 4.0. Explosion art by Kenney, CC0. Full list in CREDITS.md.</p></div>
+  <button class="mb" data-a="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Back</button></div></div>
+<div id="sEnd" class="scr hide"><div class="panel"><h2 id="eT">Sector Clear</h2><div class="sub" id="eS"></div><div class="tiles" id="eStats"></div>
+  <div class="btns"><button class="mb go" data-a="go"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Fly Again</span></button><button class="mb" data-a="quit"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Title</button></div></div></div>
 <div id="load">Loading…</div>
 </div>
 <div id="turn"><svg viewBox="0 0 64 64" fill="none" stroke="#ffb000" stroke-width="3"><rect x="18" y="6" width="28" height="52" rx="5"/><line x1="28" y1="51" x2="36" y2="51"/></svg><div>Turn Your Device Sideways</div><div style="font-size:15px;opacity:.7">Storm Talon Plays In Landscape</div></div>
@@ -99,7 +158,7 @@ const saveSet = () => { try { localStorage.setItem('st2d', JSON.stringify(SET)) 
 // Landscape: the whole world is drawn turned a quarter turn, so the scout flies to the right and the screen shows much more of what is coming.
 // W and H are the game's own frame (W across the flight path, H along it), whichever way the screen is turned.
 const cv = $('c'), cx = cv.getContext('2d'), MAPW = 64, TILE = 128, TILES = 12;
-const QDPR = [2, 1.6, 1.3, 1], QFX = [[950, 550], [700, 380], [520, 260], [400, 180]]; let Q = 0;
+const QDPR = [2, 2, 1.6, 1.35], QFX = [[950, 550], [650, 330], [520, 260], [400, 180]]; let Q = 0;
 let VIEW = 46, W = 0, H = 0, S = 1, DPR = 1, VH = 90, ROT = 0, paused = false;
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 function fit() {
@@ -149,6 +208,7 @@ const G_CYAN = glow([[0, '#fff'], [.3, '#bff8ff'], [.6, 'rgba(53,227,255,.6)'], 
 const G_RED = glow([[0, '#fff'], [.3, '#ffb8c0'], [.6, 'rgba(255,40,70,.65)'], [1, 'rgba(255,40,70,0)']]);
 const G_BLUE = glow([[0, '#fff'], [.3, '#c8f4ff'], [.6, 'rgba(40,200,255,.7)'], [1, 'rgba(40,200,255,0)']]);
 const G_ORNG = glow([[0, '#fff'], [.3, '#ffe0a0'], [.6, 'rgba(255,140,30,.7)'], [1, 'rgba(255,120,20,0)']]);
+const G_GREEN = glow([[0, '#fff'], [.3, '#c8ffd6'], [.6, 'rgba(40,255,110,.6)'], [1, 'rgba(40,255,110,0)']]);
 const G_VIO = glow([[0, '#fff'], [.3, '#d6c8ff'], [.6, 'rgba(154,123,255,.55)'], [1, 'rgba(154,123,255,0)']]);
 const G_FIRE = glow([[0, '#fff6d8'], [.25, '#ffc860'], [.55, 'rgba(255,110,30,.6)'], [1, 'rgba(200,40,0,0)']]);
 // the fireball: white-hot core that cools through yellow and orange to dark red as it grows
@@ -185,8 +245,11 @@ function spawn(k, o) {
   const e = Object.assign({ k, hp: HP[k], hp0: HP[k], size: SZ[k], r: SZ[k] * .3, t: rnd(0, 6), age: 0, cd: rnd(.5, 1.4), flash: 0, x: 0, ry: VH + 6, vx: 0, vy: -8, rot: M.PI, air: true, sc: 1, smokeT: 0, bank: 0 }, o);
   if (e.air && e.path !== 'arc') e.x += G.camX;
   if (o.scale) { e.size *= o.scale; e.r *= o.scale; e.hp = e.hp0 = o.hp || e.hp * o.scale * 6 }
+  const fs = FSC[k]; if (fs) { e.size *= fs; e.r *= fs }   // fighters drawn smaller and crisper
+  if (e.air) e.trail = [];
   EN.push(e); return e;
 }
+const FSC = { silverwing: .74, sonicwing: .72, northstar: .74, vtolglider: .8, helo: .85 };
 const topY = () => VH + 6;
 // formations: the sky never empties between the big set pieces
 function fodder() {
@@ -288,6 +351,7 @@ function enemyStep(e, dt) {
     if (e.ry < -12 || M.abs(e.x - G.camX) > VIEW / 2 + 24) e.gone = true;
   }
   const ry = posOf(e), ex = e.x - G.camX;
+  if (e.trail && !e.boss) { e.trT = (e.trT || 0) - dt; if (e.trT <= 0) { e.trT = .03; e.trail.unshift([e.x, e.ry, G.camY]); if (e.trail.length > 9) e.trail.pop() } }
   if (e.hp < e.hp0 * .5) { e.smokeT -= dt; if (e.smokeT <= 0) { e.smokeT = e.hp < e.hp0 * .25 ? .04 : .1; smoke(ex + rnd(-.3, .3) * e.size * .4, ry + rnd(-.3, .3) * e.size * .4, e.size * .4, e.hp < e.hp0 * .25) } }
   const on = ry > 2 && ry < VH - 2 && M.abs(ex) < VIEW / 2;
   if (e.fire && on && !P.dead && G.on) {
@@ -384,10 +448,10 @@ function missiles() {
 }
 function finish(won) {
   if (G.done) return; G.done = true; G.on = false; music(false);
-  const nb = G.score > SET.best; if (nb) { SET.best = G.score; saveSet() }
-  $('eT').textContent = won ? 'Sector Clear' : 'Scout Down';
+  const nb = G.score > SET.best; if (nb) SET.best = G.score; SET.bestC = M.max(SET.bestC || 0, G.best); SET.bestL = M.max(SET.bestL || 1, P.lv); saveSet();
+  $('eT').innerHTML = (won ? 'Sector Clear' : 'Scout Down') + (nb ? '<span class="badge">New Best</span>' : '');
   $('eS').textContent = won ? 'The coast is open. More sectors are on the way.' : 'Earth held the line this time.';
-  $('eStats').innerHTML = `<span>Score</span><b>${G.score.toLocaleString()}</b><span>Salvage</span><b>${G.sal.toLocaleString()}</b><span>Kills</span><b>${G.kills}</b><span>Longest Chain</span><b>${G.best}</b><span>Best</span><b class="${nb ? 'nb' : ''}">${nb ? 'New Best' : SET.best.toLocaleString()}</b>`;
+  tiles('eStats', [['Score', G.score, nb], ['Kills', G.kills], ['Salvage', G.sal], ['Longest Chain', G.best], ['Guns', P.lv]], true);
   ['hud', 'boss', 'bNova', 'bMsl', 'wlv', 'combo'].forEach(i => $(i).classList.add('hide')); show('sEnd');
 }
 
@@ -469,6 +533,11 @@ function guns(dt) {
   }
   if (fired) { P.mf = .045; sfx('gun', .8 + P.spin * .3, .9 + P.spin * .25); if (M.random() < .4) addFx({ t: 0, life: .5, x: P.x + rnd(-1, 1), ry: P.y + rnd(-.5, .5), vx: rnd(-6, 6), vy: rnd(-8, -3), s: .25, casing: 1 }, 1) }
 }
+function star(x, y, len, wid) {   // a four-point muzzle star, longest along the barrel
+  cx.fillStyle = '#fffbe8'; cx.globalAlpha = .9; cx.beginPath();
+  cx.moveTo(x, y - len); cx.lineTo(x + wid * .18, y); cx.lineTo(x, y + len * .35); cx.lineTo(x - wid * .18, y); cx.closePath();
+  cx.moveTo(x - wid, y); cx.lineTo(x, y + wid * .14); cx.lineTo(x + wid, y); cx.lineTo(x, y - wid * .14); cx.closePath(); cx.fill(); cx.globalAlpha = 1;
+}
 function drawGuns() {   // the bolted-on guns ride the ship, bank with it, kick back when they fire
   const d0 = S * PSC; cx.save(); cx.translate(sxs(P.x), sy(P.y)); cx.rotate(P.roll * .25); cx.scale(M.max(.55, 1 - M.abs(P.roll) * .45), 1);
   for (const m of MT) {
@@ -476,7 +545,7 @@ function drawGuns() {   // the bolted-on guns ride the ship, bank with it, kick 
     cx.save(); cx.translate(m.x * d0, -m.y * d0); cx.rotate(m.ang); cx.translate(0, m.rec * .25 * d0);
     cx.globalAlpha = .35; cx.drawImage(im, -L / 2 + .25 * d0, -L / 2 + .35 * d0, L, L); cx.globalAlpha = 1;   // a little drop shadow
     cx.drawImage(im, -L / 2, -L / 2, L, L);
-    if (m.mf > 0) { cx.globalCompositeOperation = 'lighter'; const g = m.col === 'c' ? G_CYAN : m.col === 'r' ? G_RED : m.col === 'b' ? G_BLUE : G_GOLD, f = (m.kind === 'shell' || m.kind === 'rail' ? 3.4 : 2.2) * d0; cx.drawImage(g, -f / 2, -m.len * .5 * d0 - f / 2, f, f); cx.globalCompositeOperation = 'source-over' }
+    if (m.mf > 0) { cx.globalCompositeOperation = 'lighter'; const g = m.col === 'c' ? G_CYAN : m.col === 'r' ? G_RED : m.col === 'b' ? G_BLUE : G_GOLD, f = (m.kind === 'shell' || m.kind === 'rail' ? 3 : 1.8) * d0, ty = -m.len * .5 * d0; cx.drawImage(g, -f / 2, ty - f / 2, f, f); star(0, ty - f * .25, f * 1.1, f * .5) ; cx.globalCompositeOperation = 'source-over' }
     cx.restore();
   }
   if (P.lv >= 12) { cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = .1 + M.random() * .06; const f = 10 * d0; cx.drawImage(G_GOLD, -f / 2, -f / 2, f, f); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1 }
@@ -575,8 +644,38 @@ function engines(e, x, y) {
 function streak(g, x, y, vx, vy, len, w, a = 1) {   // a tracer: a stretched glow along its flight line
   const ang = M.atan2(vx, vy); cx.save(); cx.translate(x, y); cx.rotate(-ang); cx.globalAlpha = a; cx.drawImage(g, -w / 2, -len * .15, w, len); cx.restore();
 }
+// Every shot is a stroked bolt: a wide soft glow, a bright coloured body and a white-hot core, drawn in one path per colour.
+// Length follows speed, so fast tracers streak and slow shells stay round.
+const BOLT = {
+  g: ['rgba(255,170,40,.28)', '#ffc04a', '#fffbe8', .018, .55, 1.6],   // glow, body, core, length per unit of speed, width, minimum length
+  c: ['rgba(30,200,255,.28)', '#46dcff', '#f0ffff', .018, .55, 1.6],
+  r: ['rgba(255,30,70,.3)', '#ff3a5c', '#fff0f2', .03, .7, 2.4],
+  b: ['rgba(60,190,255,.35)', '#6ad8ff', '#ffffff', .07, 1.3, 10],
+  o: ['rgba(255,120,20,.35)', '#ff9a30', '#fff4d8', .008, 1.1, .5],
+  ep: ['rgba(255,20,50,.32)', '#ff2a48', '#ffe6ea', .05, .75, 3.2],   // enemy red laser bolts
+  ec: ['rgba(40,255,110,.3)', '#3cff7a', '#effff3', .05, .75, 3.2],   // enemy green laser bolts
+  et: ['rgba(255,150,40,.26)', '#ffb050', '#fff8e8', .03, .4, 2]       // enemy tracers
+};
+const GLOWK = () => ({ g: G_GOLD, c: G_CYAN, r: G_RED, b: G_BLUE, o: G_ORNG, ep: G_RED, ec: G_GREEN, et: G_ORNG });
+function bolts(list, enemy) {
+  const G2 = {}; for (const b of list) { if (b.home) continue; const k = enemy ? (b.col === 't' ? 'et' : b.col === 'p' ? 'ep' : 'ec') : (b.rail ? 'b' : b.col || 'g'); (G2[k] || (G2[k] = [])).push(b) }
+  const GK = GLOWK(); cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round';
+  for (const k in G2) {
+    const [, body, core, per, w, mn] = BOLT[k], arr = G2[k], gl = GK[k], P2 = [];
+    for (const b of arr) { const v = M.hypot(b.vx, b.vy) || 1, L = M.max(mn, v * per) * S, x = sxs(b.x), y = sy(b.ry), dx = -b.vx / v, dy = b.vy / v; P2.push([x, y, dx, dy, L]) }
+    // soft glow: the radial glow stretched along the bolt, brightest at the head
+    cx.globalAlpha = enemy ? .75 : .6; for (const [x, y, dx, dy, L] of P2) { const ww = w * 3 * S; cx.save(); cx.translate(x + dx * L * .35, y + dy * L * .35); cx.rotate(M.atan2(-dx, dy)); cx.drawImage(gl, -ww / 2, -L * .75, ww, L * 1.5); cx.restore() }
+    cx.globalAlpha = 1;
+    const line = (f, width, col, a) => { cx.globalAlpha = a; cx.strokeStyle = col; cx.lineWidth = width; cx.beginPath(); for (const [x, y, dx, dy, L] of P2) { cx.moveTo(x, y); cx.lineTo(x + dx * L * f, y + dy * L * f) } cx.stroke() };
+    line(1, w * .45 * S, body, .55);    // the faint tail
+    line(.6, w * S, body, 1);           // the bolt
+    line(.45, w * .42 * S, core, 1);    // white-hot core at the head
+  }
+  cx.globalAlpha = 1;
+}
 function draw() {
   if (ROT) cx.setTransform(0, DPR, -DPR, 0, H * DPR, 0); else cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
   const shx = (M.random() - .5) * G.shake * 14, shy = (M.random() - .5) * G.shake * 14; cx.translate(shx, shy);
   const t0 = M.floor(G.camY / TILE);
   for (let t = t0; t <= t0 + M.ceil(VH / TILE) + 1; t++) { const im = MAP[((t % TILES) + TILES) % TILES]; if (!im) continue; const yb = sy(t * TILE - G.camY), hh = TILE * S; cx.drawImage(im, sx(-MAPW / 2), yb - hh, MAPW * S, hh + 1) }
@@ -596,6 +695,11 @@ function draw() {
   }
   for (const e of EN) if (e.air) shadow(e.k, sx(e.x), sy(e.ry), e.size * e.sc, e.rot, (e.boss ? 10 : 6) * e.sc, e.bank);
   if (!P.dead && (G.on || !G.done)) shadow('player', sxs(P.x), sy(P.y), SZ.player, 0, 7, P.roll);
+  // contrails: two thin vapour lines off the wingtips, fading back along the flight path
+  cx.globalCompositeOperation = 'source-over'; cx.lineCap = 'round'; cx.strokeStyle = 'rgba(235,245,255,.22)'; cx.lineWidth = .22 * S; cx.beginPath();
+  for (const e of EN) if (e.trail && e.trail.length > 2 && e.dying === undefined && e.k !== 'helo') { const wx = e.size * .36 * e.sc;
+    for (const s2 of [-1, 1]) { e.trail.forEach(([x, ry, cy], i) => { const px = sx(x + s2 * wx), py = sy(ry - (G.camY - cy)); i ? cx.lineTo(px, py) : cx.moveTo(px, py) }) } }
+  cx.stroke();
   for (const e of EN) if (e.air) {
     const x = sx(e.x), y = sy(e.ry);
     spr(IMG[e.k], x, y, e.size * e.sc, e.rot, 1, 0, e.bank, e.k);
@@ -619,8 +723,8 @@ function draw() {
     cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; drawGuns();
   }
   cx.globalCompositeOperation = 'lighter';
-  for (const b of PB) { if (b.home) glowAt(b.msl ? G_FIRE : G_PINK, sxs(b.x), sy(b.ry), (b.msl ? 1.7 : 1.3) * S, (b.msl ? 1.7 : 1.3) * S); else { const g = { c: G_CYAN, r: G_RED, b: G_BLUE, o: G_ORNG }[b.col] || G_GOLD; if (b.rail) streak(g, sxs(b.x), sy(b.ry), b.vx, b.vy, 16 * S, 1.6 * S); else if (b.col === 'o') glowAt(g, sxs(b.x), sy(b.ry), 1.5 * S, 1.5 * S); else streak(g, sxs(b.x), sy(b.ry), b.vx, b.vy, (b.col === 'r' ? 5 : 3.4) * S, (b.col === 'r' ? 1 : .8) * S) } }
-  for (const b of EB) { if (b.col === 't') streak(G_ORNG, sxs(b.x), sy(b.ry), b.vx, b.vy, 3.2 * S, .7 * S); else streak(b.col === 'p' ? G_RED : G_CYAN, sxs(b.x), sy(b.ry), b.vx, b.vy, 5.5 * S, 1.1 * S) }
+  bolts(PB, false); bolts(EB, true);
+  for (const b of PB) if (b.home) { const x = sxs(b.x), y = sy(b.ry); glowAt(G_FIRE, x, y, 1.9 * S, 1.9 * S); glowAt(G_BALL[0], x, y, .7 * S, .7 * S) }
   for (const m of BM) { const x = sxs(m.x), y = sy(m.ry), L = 140 * S, ex = x + M.sin(m.ang) * L, ey = y - M.cos(m.ang) * L;
     if (m.t < m.warn) { cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = .35 + .4 * ((m.t * 12 | 0) % 2); cx.strokeStyle = '#ff3a4a'; cx.lineWidth = 1.5; cx.setLineDash([8, 6]); cx.beginPath(); cx.moveTo(x, y); cx.lineTo(ex, ey); cx.stroke(); cx.setLineDash([]) }
     else { const k = (m.t - m.warn) / m.life, w = (1 - k * k) * 2.4 * S; cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round';
@@ -639,9 +743,9 @@ function draw() {
     else if (f.flashc) { cx.globalCompositeOperation = 'lighter'; glowAt(G_BALL[0], x, y, f.s * S * (1 + k), f.s * S * (1 + k), 1 - k) }
     else if (f.ball) {   // fireball: swells fast, cools from white-hot to dark red
       cx.globalCompositeOperation = k < .55 ? 'lighter' : 'source-over'; const i = M.min(3, k * 4 | 0), s = f.s * S * (.45 + M.sqrt(k) * 1.1);
-      glowAt(G_BALL[i], x + rnd(-.5, .5), y + rnd(-.5, .5), s, s, k < .7 ? 1 : (1 - k) / .3) }
+      glowAt(G_BALL[i], x, y, s, s, k < .7 ? 1 : (1 - k) / .3) }
     else if (f.light) { cx.globalCompositeOperation = 'lighter'; glowAt(f.vio ? G_VIO : G_LIGHT, x, y, f.s * S, f.s * S, (1 - k)) }
-    else if (f.ring) { cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = (1 - k) * .8; cx.strokeStyle = f.vio ? '#b8a4ff' : '#ffd6a0'; cx.lineWidth = (1 - k) * 1.1 * S; cx.beginPath(); cx.arc(x, y, f.s * (1 - (1 - k) ** 3) * S * .5, 0, 7); cx.stroke() }
+    else if (f.ring) { cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = (1 - k) * .45; cx.strokeStyle = f.vio ? '#b8a4ff' : '#ffb870'; cx.lineWidth = (1 - k) * .7 * S; cx.beginPath(); cx.arc(x, y, f.s * (1 - (1 - k) ** 3) * S * .5, 0, 7); cx.stroke() }
     else if (f.bub) { cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = (1 - k) * .7; cx.strokeStyle = '#e8f8ff'; cx.lineWidth = 1.2; cx.beginPath(); cx.arc(x, y, f.s * S * .5, 0, 7); cx.stroke() }
     else {   // fire licks and smoke: the frame moves on as they live, so they churn instead of sitting still
       cx.globalCompositeOperation = f.add ? 'lighter' : 'source-over'; cx.globalAlpha = f.add ? (1 - k) : (1 - k) * .75;
@@ -668,19 +772,25 @@ function hud(dt) {
 
 // ---------------- menus ----------------
 const SCR = ['sTitle', 'sPause', 'sHow', 'sSet', 'sCred', 'sEnd']; let back = 'sTitle';
-function show(id) { SCR.forEach(s => $(s).classList.toggle('hide', s !== id)); if (id === 'sTitle') $('best').textContent = SET.best.toLocaleString() }
+function show(id) { SCR.forEach(s => $(s).classList.toggle('hide', s !== id)); if (id === 'sTitle') { $('best').textContent = SET.best.toLocaleString(); $('bestC').textContent = SET.bestC || 0; $('bestL').textContent = SET.bestL || 1 } }
+// stat tiles; on the end screen the numbers count up
+function tiles(id, list, count) {
+  $(id).innerHTML = list.map(([n, v, hi]) => `<div class="${hi ? 'nb' : ''}">${n}<b data-v="${v}">${count ? 0 : v.toLocaleString()}</b></div>`).join('');
+  if (count) { const els = [...$(id).querySelectorAll('b')], t0 = performance.now(); const step = () => { const k = M.min(1, (performance.now() - t0) / 900), e2 = 1 - (1 - k) ** 3; for (const b of els) b.textContent = M.round(+b.dataset.v * e2).toLocaleString(); if (k < 1) requestAnimationFrame(step) }; requestAnimationFrame(step) }
+}
 function syncSet() { document.querySelectorAll('.tog').forEach(t => t.classList.toggle('on', !!SET[t.dataset.s])); document.body.classList.toggle('swap', !!SET.swap) }
 document.querySelectorAll('.tog').forEach(t => t.onclick = () => { SET[t.dataset.s] = SET[t.dataset.s] ? 0 : 1; saveSet(); syncSet(); if (t.dataset.s === 'music') music(G.on && !paused) });
 document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
   const a = b.dataset.a, cur = SCR.find(s => !$(s).classList.contains('hide'));
-  if (a === 'go') start();
-  else if (a === 'resume') { paused = false; show(null); music(true) }
-  else if (a === 'quit') { paused = false; G.on = false; G.done = true; music(false); ['hud', 'boss', 'bNova', 'bMsl', 'wlv', 'combo'].forEach(i => $(i).classList.add('hide')); EN = []; EB = []; PB = []; LATER = []; show('sTitle') }
+  if (a === 'go') { document.body.classList.remove('paused'); start() }
+  else if (a === 'resume') { paused = false; document.body.classList.remove('paused'); show(null); music(true) }
+  else if (a === 'quit') { paused = false; document.body.classList.remove('paused'); G.on = false; G.done = true; music(false); ['hud', 'boss', 'bNova', 'bMsl', 'wlv', 'combo'].forEach(i => $(i).classList.add('hide')); EN = []; EB = []; PB = []; LATER = []; show('sTitle') }
   else if (a === 'back') show(back);
   else { back = cur; show({ how: 'sHow', set: 'sSet', cred: 'sCred' }[a]) }
 });
-$('bPause').onclick = () => { if (!G.on) return; paused = true; music(false); show('sPause') };
-document.addEventListener('visibilitychange', () => { if (document.hidden && G.on && !paused) { paused = true; music(false); show('sPause') } });
+function pauseNow() { paused = true; document.body.classList.add('paused'); music(false); tiles('pStats', [['Score', G.score], ['Kills', G.kills], ['Guns', P.lv]]); $('pSub').textContent = 'Guns ' + P.lv + ' · ' + LVN[P.lv]; show('sPause') }
+$('bPause').onclick = () => { if (!G.on) return; pauseNow() };
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.on && !paused) pauseNow() });
 
 // ---------------- input ----------------
 const keys = {}; let drag = null;
@@ -703,8 +813,8 @@ function start() {
 let last = performance.now(), slowT = 0, okT = 0;
 function quality(raw) {
   if (!G.on || paused) return;
-  if (raw > 1 / 42) { slowT += raw; okT = 0 } else { okT += raw; slowT = M.max(0, slowT - raw * .5) }
-  if (slowT > 1.2 && Q < 3) { Q++; slowT = 0; [FXMAX, FXSOFT] = QFX[Q]; fit() }
+  if (raw > 1 / 40) { slowT += raw; okT = 0 } else { okT += raw; slowT = M.max(0, slowT - raw * .5) }
+  if (slowT > 1.5 && Q < 3) { Q++; slowT = 0; [FXMAX, FXSOFT] = QFX[Q]; fit() }
 }
 function frame(now) {
   requestAnimationFrame(frame);
