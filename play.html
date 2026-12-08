@@ -31,7 +31,7 @@ body.col #hud,body.col #boss,body.col #msg,body.col .panel{position:absolute}
 .panel h1{margin:0 0 4px;font:800 34px system-ui,sans-serif;color:#ffb000;letter-spacing:1px}.panel .sub{color:#2fa8ff;font-weight:700;margin:0 0 12px}.panel .hint{font-size:14px;opacity:.75}
 .panel button{font:800 20px system-ui,sans-serif;color:#12171c;background:#ffb000;border:0;border-radius:10px;padding:14px 34px;min-height:52px;margin:10px 0 6px;cursor:pointer}
 .hide{display:none!important}
-#load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font-size:18px;background:#0b2c3c;transition:opacity .6s}
+#load{z-index:30;position:fixed;inset:0;display:grid;place-items:center;color:#fff;font-size:18px;background:#0b2c3c;transition:opacity .6s}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
 </head>
@@ -40,7 +40,7 @@ body.col #hud,body.col #boss,body.col #msg,body.col .panel{position:absolute}
 <div id="boss" class="hide"><span>Sky Fortress</span><i><u></u></i></div>
 <div id="msg"></div>
 <div id="btns" class="hide"><button id="bSun">Sunset</button><button id="bSea">Choppy Sea</button></div>
-<div id="title" class="panel"><h1>Storm Talon</h1><p class="sub">Lone Scout · Sector One: The Coast</p><p>Earth's defences stand between you and the coast. Break through.</p><button id="bGo">Launch</button><p class="hint">Drag anywhere to fly. Your guns fire on their own.</p></div>
+<div id="title" class="panel hide"><h1>Storm Talon</h1><p class="sub">Lone Scout · Sector One: The Coast</p><p>Earth's defences stand between you and the coast. Break through.</p><button id="bGo">Launch</button><p class="hint">Drag anywhere to fly. Your guns fire on their own.</p></div>
 <div id="end" class="panel hide"><h1 id="eT">Sector Clear</h1><p id="eS"></p><button id="bAgain">Fly Again</button></div>
 <div id="load">Loading…</div>
 <div id="turn"><svg viewBox="0 0 64 64" fill="none" stroke="#ffb000" stroke-width="3"><rect x="18" y="6" width="28" height="52" rx="5"/><line x1="28" y1="51" x2="36" y2="51"/></svg><div>Turn Your Device Upright</div><div style="font-size:14px;opacity:.7">Storm Talon Plays In Portrait</div></div>
@@ -640,6 +640,7 @@ function step(dt) {
   }
 }
 function startGame() {
+  if (!jet || !jetShadow) return;
   audioOn = true; MUSIC.currentTime = 0; MUSIC.play().catch(() => { });
   for (const e of EN) scene.remove(e.g); for (const k of PK) scene.remove(k.s); EN.length = SH.length = EB.length = PK.length = 0;
   Object.assign(GAME, { on: true, t: 0, score: 0, shield: 100, lv: 1, fireT: 0, mslT: 0, hitT: 0, dead: false, done: false, boss: null, ev: 0 });
@@ -650,7 +651,7 @@ $('bGo').onclick = e => { e.stopPropagation(); startGame() };
 $('bAgain').onclick = e => { e.stopPropagation(); startGame() };
 window.__ST = { GAME, EN, startGame, spawn, J }; window.__dbg = () => ({ QL, DPR, calls: R.info.render.calls, cam: cam.position.toArray().map(v => v.toFixed(1)), aspect: cam.aspect.toFixed(2) });
 
-load().then(() => { growTrees(J.z - 150); boats.forEach(b => M.random() < .4 && spawnBoat(b)); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700); last = performance.now(); requestAnimationFrame(frame) }).catch(fail);
+load().then(() => { growTrees(J.z - 150); boats.forEach(b => M.random() < .4 && spawnBoat(b)); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700); $('title').classList.remove('hide'); last = performance.now(); requestAnimationFrame(frame) }).catch(fail);
 </script>
 </body>
 </html>
