@@ -34,24 +34,68 @@ function idle(dt) {
 }
 
 // ================= showcase mode (#showcase) =================
-// Used by the studio's Game Showcase page: an endless Gauntlet flown by the computer, restarted when it ends.
+// Used by the studio's Game Showcase page. An arcade-style attract demo: the computer flies a scripted run that shows
+// every jet, gun, missile, support system, power-up, Barrel Roll, Drive, Mega Bomb and a boss, captioning each one.
 const SHOWCASE = /showcase/.test(location.hash);
-let scWeave = 0;
+const scCap = (t, s = '') => { try { if (parent !== window) parent.postMessage({ jssCap: { t, s } }, '*') } catch (e) { } };
+let scWeave = 0, scI = 0;
+function scLoad(jet, p, s, u) {
+  S.jet = jet; S.eq = { p, s, u }; S.arms = Object.assign({}, S.arms, { [p]: 5, [s]: 3, [u]: 3 }); S.jets[jet] = { a: 3, s: 3, e: 2, r: 3 };
+  const x = P.x, z = P.z; spawnPlayer(); P.x = P.tx = x; P.z = P.tz = z; P.bombs = 3; P.inv = 1.2;
+  shockwave(P.x, AIR, P.z, 9, .5, .8, 1); sfx('shield', .4, 1.4);
+}
+function scWave(kind) {
+  const top = -FIELD.hz - 5, hx = FIELD.hx - 3;
+  if (kind === 'vline') { const x0 = rnd(-hx + 4, hx - 4); for (let i = 0; i < 7; i++) spawnAir('drone', x0 + (i % 2 ? 1 : -1) * M.ceil(i / 2) * 2.2, top - M.ceil(i / 2) * 2.6, 'line', { v: 11 }) }
+  if (kind === 'sine') { const x0 = rnd(-hx + 8, hx - 8); for (let i = 0; i < 8; i++) setTimeoutG(() => spawnAir('drone', x0, top, 'sine', { x0, amp: 7, w: 1.6, ph: 0, v: 10 }), i * .3) }
+  if (kind === 'swoop') { const s = M.random() < .5 ? -1 : 1; for (let i = 0; i < 7; i++) setTimeoutG(() => spawnAir(i % 3 === 0 ? 'dart' : 'drone', s * (hx + 6), top + 6, 'swoop', { x0: s * (hx + 6), x1: -s * rnd(0, hx), v: 13 }), i * .28) }
+  if (kind === 'darts') for (let i = 0; i < 5; i++) setTimeoutG(() => spawnAir('dart', rnd(-hx, hx), top, 'dive', {}), i * .4);
+  if (kind === 'gunships') for (let i = 0; i < 3; i++) { const x0 = (i - 1) * 11; spawnAir('gunship', x0, top - i * 2, 'hover', { x0, stay: 6, stop: -FIELD.hz * rnd(.35, .5) }) }
+  if (kind === 'bomber') { spawnAir('bomber', 0, top - 2, 'hover', { x0: 0, stay: 8, stop: -FIELD.hz * .5, amp: 6 }) }
+}
+const SC_SCRIPT = [
+  [0.1, () => { scLoad('talon', 'vulcan', 'homing', 'drones'); scCap('Vulcan Cannon', 'Talon strike fighter · Homing missiles · Wing drones'); scWave('vline') }],
+  [3.5, () => scWave('sine')],
+  [6, () => { dropPick('power', 0, -FIELD.hz * .15); dropPick('shield', -8, -FIELD.hz * .25); scCap('Power-Ups', 'Extra barrels, shields, hull and bombs') }],
+  [9.5, () => { scWave('gunships'); scCap('Gunships', 'Heavy fire incoming') }],
+  [12, () => { IN.roll = true; scCap('Barrel Roll', 'Untouchable while you spin through fire') }],
+  [15, () => { scLoad('hornet', 'scatter', 'rockets', 'barrier'); scCap('Scatter Gun', 'Hornet carrier fighter · Cluster rockets · Phase barrier'); scWave('swoop') }],
+  [18, () => scWave('darts')],
+  [20.5, () => { P.od = 100; IN.od = true; scCap('Drive', 'Double fire rate for six seconds'); scWave('vline'); scWave('sine') }],
+  [26.5, () => { scLoad('rhino', 'laser', 'bombs', 'nanites'); scCap('Pulse Laser', 'Rhino heavy striker · Ground bombs · Repair nanites'); scWave('bomber') }],
+  [31, () => { scWave('sine'); scWave('vline'); scWave('swoop') }],
+  [33.5, () => { P.bombs = M.max(P.bombs, 1); megaBomb(); scCap('Mega Bomb', 'Wipes every shot and wrecks the sky') }],
+  [36, () => { scLoad('wraith', 'plasma', 'homing', 'magnet'); scCap('Plasma Lance', 'Wraith stealth ace · Salvage magnet'); scWave('gunships') }],
+  [40, () => { msg('WARNING', 'The Black Talon inbound', 3); sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3); scCap('Boss Fight', 'The Black Talon'); MUS.play('destiny'); setTimeoutG(() => { if (!G.boss) spawnBoss('vex') }, 3) }],
+  [47, () => { P.od = 100; IN.od = true; scCap('Drive', 'Unload on the boss') }],
+  [52, () => { P.bombs = M.max(P.bombs, 1); megaBomb(); scCap('Mega Bomb', 'Tears chunks off the boss') }],
+];
 function showcasePilot(dt) {
   if (!P.alive) return;
+  while (scI < SC_SCRIPT.length && G.t >= SC_SCRIPT[scI][0]) SC_SCRIPT[scI++][1]();
+  G.nextWave = M.max(G.nextWave, 2); // the script sends the waves
+  if (P.hp < P.hpMax * .45) P.hp = M.min(P.hpMax, P.hp + dt * 25); // the demo pilot never goes down
   scWeave += dt;
-  let tx = M.sin(scWeave * .7) * FIELD.hwAt(P.z) * .55, best = 1e9;
-  for (const e of ENEMIES) { if (!e.alive || e.z > P.z - 2) continue; const d = (P.z - e.z) * .4 + M.abs(e.x - P.x) + (e.air ? 0 : 6); if (d < best) { best = d; tx = e.x } }
-  let tz = FIELD.hz * .45, push = 0;
-  for (const p of ESH.list) { if (p.dead) continue; const dz = P.z - p.z, dx = p.x - P.x; if (dz > -1 && dz < 9 && M.abs(dx) < 2.6) { push -= M.sign(dx || 1) * (2.6 - M.abs(dx)) * (1 - dz / 10); if (dz < 2.5 && P.rollCd <= 0 && M.random() < .04) IN.roll = true } }
-  for (const e of ENEMIES) if (e.alive && e.air && M.abs(e.x - P.x) < e.r + 2 && P.z - e.z < 5 && P.z - e.z > -2) push -= M.sign(e.x - P.x || 1) * 3;
-  tx += push * 3;
-  IN.kx = clamp((tx - P.x) / 2.5, -1, 1); IN.kz = clamp((tz - P.z) / 3, -1, 1); IN.fire = true;
-  if (P.od >= 100) IN.od = true;
+  const hw = FIELD.hwAt(P.z);
+  let tx = M.sin(scWeave * .9) * hw * .6, tz = FIELD.hz * (.32 + .2 * M.sin(scWeave * .45)), best = 1e9;
+  // targets: the boss's live parts, else the nearest enemy above
+  if (G.boss) { const pts = G.boss.parts.filter(p => p.alive); const t = pts.length ? pts[(M.floor(scWeave / 3)) % pts.length] : G.boss.core; if (t) tx = t.sx + M.sin(scWeave * 2) * 2 }
+  else for (const e of ENEMIES) { if (!e.alive || e.sz > P.z - 3) continue; const d = (P.z - e.sz) * .35 + M.abs(e.sx - P.x) + (e.air ? 0 : 5); if (d < best) { best = d; tx = e.sx } }
+  // pickups win when close
+  for (const k of PICKS) if (k.type !== 'cr' && k.z < P.z + 4 && k.z > P.z - 20 && M.abs(k.x - P.x) < 18) { tx = k.x; tz = M.max(-FIELD.hz * .2, k.z + 1); break }
+  // dodge shots and rammers
+  let push = 0, close = 0;
+  for (const p of ESH.list) { if (p.dead) continue; const dz = P.z - p.z, dx = p.x - P.x; if (dz > -1 && dz < 8 && M.abs(dx) < 2.4) { push -= M.sign(dx || 1) * (2.4 - M.abs(dx)) * (1 - dz / 9); if (dz < 2.2) close++ } }
+  for (const e of ENEMIES) if (e.alive && e.air && M.abs(e.sx - P.x) < e.r + 2 && P.z - e.sz < 6 && P.z - e.sz > -2) push -= M.sign(e.sx - P.x || 1) * 3;
+  if (close >= 2 && P.rollCd <= 0) IN.roll = true;
+  tx += push * 3.2;
+  IN.kx = clamp((tx - P.x) / 2.2, -1, 1); IN.kz = clamp((tz - P.z) / 2.5, -1, 1); IN.fire = true;
 }
 function showcaseStart() {
   document.documentElement.classList.add('showcase');
-  const go = () => { launch('gauntlet', 0, 0); const w = setInterval(() => { if (G.on && !G.hold) { clearInterval(w); G.dmgK *= .35 } }, 200) };
+  const st = document.createElement('style'); st.textContent = '#touch,#pauseB,#acts,#hint{display:none!important}'; document.head.appendChild(st);
+  S.set.diff = 1;
+  const go = () => { scI = 0; launch('gauntlet', 1, 0); const w = setInterval(() => { if (G.on && !G.hold) { clearInterval(w); G.dmgK *= .35 } }, 200) };
   go();
   setInterval(() => { if (!G.on && SCREEN !== 'load' && !showcaseStart.wait) { showcaseStart.wait = 1; setTimeout(() => { showcaseStart.wait = 0; $('result').classList.remove('on'); go() }, 3000) } }, 500);
 }
