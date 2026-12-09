@@ -183,7 +183,7 @@ let S;
 function loadSave() {
   try { S = Object.assign(DEF_SAVE(), JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); S.set = Object.assign(DEF_SAVE().set, S.set || {}) } catch (e) { S = DEF_SAVE() }
 }
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)) } catch (e) { } }
+function save() { if (/showcase/.test(location.hash)) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)) } catch (e) { } }
 loadSave();
 
 // ================= audio =================

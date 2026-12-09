@@ -573,7 +573,7 @@ let S;
 function loadSave() {
   try { S = Object.assign(DEF_SAVE(), JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); S.set = Object.assign(DEF_SAVE().set, S.set || {}) } catch (e) { S = DEF_SAVE() }
 }
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)) } catch (e) { } }
+function save() { if (/showcase/.test(location.hash)) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)) } catch (e) { } }
 loadSave();
 
 // ================= audio =================
@@ -2727,12 +2727,35 @@ function idle(dt) {
   updateFx(dt);
 }
 
+// ================= showcase mode (#showcase) =================
+// Used by the studio's Game Showcase page: an endless Gauntlet flown by the computer, restarted when it ends.
+const SHOWCASE = /showcase/.test(location.hash);
+let scWeave = 0;
+function showcasePilot(dt) {
+  if (!P.alive) return;
+  scWeave += dt;
+  let tx = M.sin(scWeave * .7) * FIELD.hwAt(P.z) * .55, best = 1e9;
+  for (const e of ENEMIES) { if (!e.alive || e.z > P.z - 2) continue; const d = (P.z - e.z) * .4 + M.abs(e.x - P.x) + (e.air ? 0 : 6); if (d < best) { best = d; tx = e.x } }
+  let tz = FIELD.hz * .45, push = 0;
+  for (const p of ESH.list) { if (p.dead) continue; const dz = P.z - p.z, dx = p.x - P.x; if (dz > -1 && dz < 9 && M.abs(dx) < 2.6) { push -= M.sign(dx || 1) * (2.6 - M.abs(dx)) * (1 - dz / 10); if (dz < 2.5 && P.rollCd <= 0 && M.random() < .04) IN.roll = true } }
+  for (const e of ENEMIES) if (e.alive && e.air && M.abs(e.x - P.x) < e.r + 2 && P.z - e.z < 5 && P.z - e.z > -2) push -= M.sign(e.x - P.x || 1) * 3;
+  tx += push * 3;
+  IN.kx = clamp((tx - P.x) / 2.5, -1, 1); IN.kz = clamp((tz - P.z) / 3, -1, 1); IN.fire = true;
+  if (P.od >= 100) IN.od = true;
+}
+function showcaseStart() {
+  document.documentElement.classList.add('showcase');
+  const go = () => { launch('gauntlet', 0, 0); const w = setInterval(() => { if (G.on && !G.hold) { clearInterval(w); G.dmgK *= .35 } }, 200) };
+  go();
+  setInterval(() => { if (!G.on && SCREEN !== 'load' && !showcaseStart.wait) { showcaseStart.wait = 1; setTimeout(() => { showcaseStart.wait = 0; $('result').classList.remove('on'); go() }, 3000) } }, 500);
+}
+
 // ================= one game step =================
 function step(dt) {
   G.t += dt; updateTimers(dt); updateWorld(dt); waveDirector(dt);
   if (G.ending) { G.endT += dt; IN.dx = IN.dz = 0 }
   if (G.ending && G.endT > 1.2) { P.z -= (G.endT - 1.2) * 45 * dt; P.m.position.z = P.z; P.body.rotation.z = lerp(P.body.rotation.z, 0, dt * 4); FXA.once({ x: P.x, y: AIR, z: P.z + 2.2, s: 3, f: 0, r: .6, g: .8, b: 1, a: 1 }) }
-  else updatePlayer(dt);
+  else { if (SHOWCASE) showcasePilot(dt); updatePlayer(dt) }
   for (const e of ENEMIES) if (e.alive) { e.air ? updateAir(e, dt) : updateGround(e, dt); unflash(e, dt) }
   let j = 0; for (let i = 0; i < ENEMIES.length; i++) if (ENEMIES[i].alive) ENEMIES[j++] = ENEMIES[i]; ENEMIES.length = j;
   updateBoss(dt); updatePicks(dt); updateCombo(dt); updateWrecks(dt);
@@ -2792,7 +2815,7 @@ async function boot() {
   await new Promise(r => setTimeout(r, 250));
   unveil($('load'));
   show('title');
-  if (!S.name) setTimeout(() => $('namer').classList.add('on'), 400);
+  if (SHOWCASE) { showcaseStart(); } else if (!S.name) setTimeout(() => $('namer').classList.add('on'), 400);
   lastT = performance.now(); requestAnimationFrame(frame);
 }
 window.onField = () => { if (P.m && !G.on) P.z = FIELD.hz * .62 };
