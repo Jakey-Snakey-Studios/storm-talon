@@ -169,7 +169,7 @@ function spawnPlayer() {
   P.m = new THREE.Group(); const body = jetMesh(S.jet); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
   P.mats = []; body.traverse(o => { if (o.isMesh && !o.userData.noFlash) P.mats.push([o, o.material]) });
   P.x = 0; P.z = FIELD.hz * .55; P.tx = P.x; P.tz = P.z; P.vx = P.vz = 0; P.hpMax = P.hp = st.hp; P.shMax = P.sh = st.sh; P.shT = 0; P.roll = 0; P.rollCd = 0; P.rollMax = st.roll; P.od = 0; P.odT = 0;
-  P.bombMax = st.bombs; P.bombs = M.min(S.bombs, st.bombs); P.alive = true; P.inv = 1.5; P.fireT = P.secT = 0; P.pow = 0; P.pup = 0; P.sc = 1; P.pulse = 0; P.barrier = 0; P.barT = 3; P.bank = 0; P.flashT = 0;
+  P.bombMax = st.bombs; P.bombs = M.min(S.bombs, st.bombs); P.alive = true; P.inv = 1.5; P.fireT = P.secT = 0; P.pow = 0; P.lowHp = false; document.body.classList.remove('lowhp'); P.pup = 0; P.sc = 1; P.pulse = 0; P.barrier = 0; P.barT = 3; P.bank = 0; P.flashT = 0;
   for (const d of P.drones) scene.remove(d.m); P.drones = [];
   if (st.u === 'drones') for (const s of [-1, 1]) { const m = J3.t38 ? jet3D('t38', 2.3) : shipMesh('Dispatcher', 1.9, 'dispatcher_purple'); m.rotation.y = PI; scene.add(m); P.drones.push({ m, s, x: P.x + s * 3, z: P.z + 1.5, t: 0 }) }
   P.m.position.set(P.x, AIR, P.z);
@@ -183,8 +183,8 @@ const PVIS = { round: [0, .8, .11], vulcan: [0, 1.25, .13], laser: [3, 1.1, .22]
 function pShot(x, z, ang, spd, dmg, o = {}) {
   const c = PCOL[o.w] || PCOL.vulcan, s = o.s || 1;
   const vx = M.sin(ang) * spd, vz = -M.cos(ang) * spd;
-  const v = PVIS[o.w] || PVIS.vulcan;
-  return PSH.add({ x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s * v[1], s1: (o.len || 1.6) * s * v[1], sx: v[2], f0: o.kind === 'bomb' ? 0 : v[0], r: c[0], g: c[1], b: c[2], a0: o.w === 'round' ? .4 : .85, a1: o.w === 'round' ? .4 : .85, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0 });
+  const v = PVIS[o.w] || PVIS.vulcan, hd = !o.w || o.w === 'vulcan' || o.w === 'round' || o.w === 'drone';
+  return PSH.add({ hd, x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s * v[1], s1: (o.len || 1.6) * s * v[1], sx: v[2], f0: o.kind === 'bomb' ? 0 : v[0], r: c[0], g: c[1], b: c[2], a0: o.w === 'round' ? .4 : .85, a1: o.w === 'round' ? .4 : .85, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0 });
 }
 function fireWeapons(dt) {
   const st = P.st, od = P.odT > 0, rofK = st.rof * (od ? 2 : 1), dK = st.pdmg * (od ? 1.3 : 1);
@@ -251,6 +251,12 @@ function updatePlayer(dt) {
   if (P.roll > 0) P.roll -= dt;
   const spin = P.roll > 0 ? (1 - P.roll / .55) * TAU * P.rollDir : 0;
   P.m.position.set(P.x, AIR, P.z); P.body.rotation.z = -(P.bank + spin);
+  // battle damage: smoke under half hull, fire and sparks under a quarter, a red pulse and alarm when it's bad
+  { const hr = P.hp / P.hpMax, tx = P.x + rnd(-.4, .4), tz = P.z + 1.4;
+    if (hr < .5 && M.random() < (hr < .25 ? .9 : .5)) SOFT.add({ x: tx, y: AIR - .1, z: tz, vz: 8 + rnd(3), vx: rnd(-1, 1), life: rnd(.6, 1.1), s0: .5, s1: 2.2, f0: pick(PX.smoke), rot: rnd(TAU), vr: rnd(-1, 1), r: .2, g: .19, b: .18, a0: hr < .25 ? .55 : .35, a1: 0, drag: 1 });
+    if (hr < .25) { if (M.random() < .7) FXA.add({ x: tx, y: AIR, z: tz - .2, vz: 6, life: .22, s0: .9, s1: .3, f0: pick(PX.flame), rot: rnd(TAU), r: 1, g: .6, b: .25, a0: .9, a1: 0 }); if (M.random() < .06) sparks(tx, AIR, tz, 3, 10) }
+    const low = hr < .25 && P.alive; if (low !== P.lowHp) { P.lowHp = low; document.body.classList.toggle('lowhp', low) }
+    if (low) { P.alarmT = (P.alarmT || 0) - dt; if (P.alarmT <= 0) { P.alarmT = 3; sfx('alert', .35) } } }
   // the jet grows with every power level picked up this mission, with a swell on each pickup
   P.pulse = M.max(0, (P.pulse || 0) - dt); P.sc = lerp(P.sc || 1, 1 + .1 * (P.pup || 0) + (P.pow > 0 ? .04 : 0), M.min(1, dt * 6)); P.m.scale.setScalar(P.sc + M.sin(M.min(1, P.pulse / .45) * PI) * .18);
   P.inv = M.max(0, P.inv - dt); P.flashT -= dt; if (P.flashT <= 0 && P.flashing) { P.flashing = false; playerFlash(false) }
@@ -296,6 +302,7 @@ function damagePlayer(d, x, z) {
   return true;
 }
 function killPlayer() {
+  P.lowHp = false; document.body.classList.remove('lowhp');
   P.alive = false; P.hp = 0; boom(P.x, AIR, P.z, 2); boom(P.x + 1, AIR, P.z - 1, 1.4); shockwave(P.x, AIR, P.z, 18); addTrauma(1); sfx('bigboom', .9); buzz(3);
   P.m.visible = false; for (const d of P.drones) d.m.visible = false;
   G.failT = 2.2;
@@ -486,6 +493,10 @@ function hitEnemy(e, d, x, z, noFx) {
   if (!noFx) { if (e.air) { hitFx(x, AIR + .6, z, d > 8 ? 1.4 : 1); e.z -= .08 * M.min(4, d / 3) } else hitFx(gX(x), e.y + 1, gZ(z), d > 8 ? 1.4 : 1, 1); sfx('hit', .16, rnd(.9, 1.2), .07) }
   if (e.hp <= 0) killEnemy(e);
 }
+function chainKill(n, o) {
+  G.chainN = M.max(G.chainN || 1, n + 1); G.chainT = 1.2; const b = 100 * G.chainN; G.score += b;
+  if (G.chainN >= 2) { popAt(o.x, o.y + 1, o.z, 'Chain ×' + G.chainN, 'ch'); sfx('bigboom', .35, rnd(.8, .95), .12); buzz(1) }
+}
 function killEnemy(e) {
   if (!e.alive) return; e.alive = false;
   if (e.air && e.m.userData.jet) wreck(e); else if (!e.air && !e.water) husk(e); else scene.remove(e.m);
@@ -493,7 +504,11 @@ function killEnemy(e) {
   if (e.air) { boom(e.x, AIR + 1, e.z, big); smoke(e.x, AIR, e.z, 2, 2) }
   else { boom(e.x, e.y + .5, e.z, big, 1); smoke(e.x, e.y + .5, e.z, 3, 2.4, 1); if (e.water) for (let i = 0; i < 8; i++) SOFT.add({ x: e.x + rnd(-2, 2), y: .2, z: e.z + rnd(-2, 2), vz: 0, life: 1.4, s0: 1, s1: 4, f0: 7, r: .9, g: .95, b: 1, a0: .7, a1: 0, gs: 1 }) }
   sfx(big > 1.4 ? 'bigboom' : (!e.air && (e.type === 'tank' || e.type === 'truck' || e.water)) ? 'carboom' : 'boom', big > 1.4 ? .75 : .5, rnd(.9, 1.12), .05); addTrauma(big > 1.4 ? .3 : .08); if (big > 1.4) buzz(2);
-  if (e.type === 'fuel') { const k = FIELD.k; shockwave(e.x, e.y, e.z, 10, 1, .6, .2); for (const o of ENEMIES) if (o.alive && !o.air && o !== e && (o.x - e.x) ** 2 + (o.z - e.z) ** 2 < 36) setTimeoutG(() => hitEnemy(o, 40, o.sx, o.sz), .15) }
+  // Raptor's chain reactions: ground kills throw blast damage at their neighbours; fuel and depots go up big
+  if (!e.air) { const big = e.type === 'fuel' || e.type === 'depot', R = big ? 7.5 : 3.8, D = big ? 60 : 16, cd = (e.chainD || 0) + 1;
+    if (big) { shockwave(e.x, e.y, e.z, 12, 1, .6, .2); addTrauma(.18) }
+    if (cd <= 8) for (const o of ENEMIES) if (o.alive && !o.air && o !== e && (o.x - e.x) ** 2 + (o.z - e.z) ** 2 < R * R)
+      setTimeoutG(() => { if (!o.alive) return; o.chainD = cd; hitEnemy(o, D, o.sx, o.sz); if (!o.alive) chainKill(cd, o) }, .1 + rnd(.12) + .05 * cd) }
   onKill(e);
 }
 // missiles and rockets are real little 3D missiles (body, nose, fins), leaving a smoke trail

@@ -16,6 +16,15 @@ function refreshTop() { for (const id of ['tCred', 'oCred', 'hCred']) $(id).text
 let msgT = null, hintT = null;
 function msg(t, sub = '', dur = 1.6) { const e = $('msg'); e.innerHTML = t + (sub ? '<small>' + sub + '</small>' : ''); e.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => e.classList.remove('on'), dur * 1000) }
 function hint(t) { const e = $('hint'); e.textContent = t; e.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => e.classList.remove('on'), 2200) }
+// floating score numbers over kills (Sky Force style); a small pool of DOM labels placed by projecting the world point
+const POPS = { pool: [], i: 0, v: null };
+function popAt(x, y, z, txt, cls) {
+  const layer = $('pops'); if (!layer) return;
+  if (!POPS.v) { POPS.v = new THREE.Vector3(); for (let i = 0; i < 14; i++) { const d = document.createElement('div'); layer.appendChild(d); POPS.pool.push(d) } }
+  const v = POPS.v.set(x, y, z).project(camera); if (v.z > 1 || M.abs(v.x) > 1.05 || M.abs(v.y) > 1.05) return;
+  const r = renderer.domElement.getBoundingClientRect(), d = POPS.pool[POPS.i++ % POPS.pool.length];
+  d.className = ''; void d.offsetWidth; d.textContent = txt; d.style.left = (r.left + (v.x + 1) / 2 * r.width) + 'px'; d.style.top = (r.top + (1 - v.y) / 2 * r.height) + 'px'; d.className = 'go ' + (cls || '');
+}
 function hitVignette() { const v = $('hitV'); v.style.transition = 'none'; v.style.opacity = .55; requestAnimationFrame(() => { v.style.transition = 'opacity .5s'; v.style.opacity = 0 }) }
 
 // ================= operations =================

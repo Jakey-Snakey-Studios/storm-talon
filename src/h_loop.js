@@ -20,7 +20,7 @@ function adaptQuality(dt) {
 
 // ================= title backdrop =================
 function titleScene() {
-  G.on = false; clearEnemies(); clearFx(); for (const k of PICKS) dropCrate(k); PICKS.length = 0; TIMERS.length = 0;
+  G.on = false; document.body.classList.remove('lowhp'); clearEnemies(); clearFx(); for (const k of PICKS) dropCrate(k); PICKS.length = 0; TIMERS.length = 0;
   if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null } G.boss = null; $('boss').style.display = 'none';
   W.spd = 7; W.seaT = 1e9; W.bias = .04; W.landT = 1e9; // a little more land under the title
   resetWorld(['coast', 'desert', 'arctic'][M.min(2, M.max(0, ...Object.keys(S.prog).map(Number).filter(k => unlockedSec(k))))] || 'coast', 5, 0);

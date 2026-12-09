@@ -93,6 +93,10 @@ function updateFx(dt) {
   for (const p of ESH.list) { if (p.t < 0 || p.dead) continue; const s = p.s0;
     EGL.once({ x: p.x, y: p.y - .05, z: p.z, s: s * 2.3, sx: M.min(1, p.sx * 1.6), f: PX.soft, rot: p.rot, r: p.hc[0], g: p.hc[1], b: p.hc[2], a: .7 });
     if (sun.castShadow) SOFT.once({ x: gX(p.x + 1.1), y: .25, z: gZ(p.z + 1.3), s: s * 1.1, sx: p.sx, f: PX.soft, rot: p.rot, r: 0, g: 0, b: 0, a: .22 }) }
+  // cannon rounds: a hot gold head at the front of each tracer, so they read as rounds in flight, not lines
+  for (const p of PSH.list) { if (!p.hd || p.t < 0 || p.dead) continue; const v = M.hypot(p.vx, p.vz) || 1, L = p.s0 * .42;
+    FXA.once({ x: p.x + p.vx / v * L, y: p.y + .02, z: p.z + p.vz / v * L, s: .85, f: PX.glow, r: 1, g: .78, b: .38, a: .85 }) }
+  if (G.chainT > 0) { G.chainT -= dt; if (G.chainT <= 0) G.chainN = 0 }
   SOFT.update(dt); BOOMS.update(dt); FXA.update(dt); FXT.update(dt); PSH.update(dt); EGL.update(dt);
 }
 function clearFx() { SOFT.clear(); BOOMS.clear(); FXA.clear(); FXT.clear(); PSH.clear(); ESH.clear(); EGL.clear() }

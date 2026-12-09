@@ -108,7 +108,7 @@ function onKill(e) {
   G.kills++; if (e.air) G.air++; else { G.ground++; if (e.water) G.boats++; if (e.type === 'fuel') G.fuel++ }
   G.combo++; G.comboT = 2.4; G.best = M.max(G.best, G.combo);
   const cm = 1 + M.min(G.combo, 50) * .02, val = e.val * .35 * (1 + G.sec * .5) * P.st.cr * [0, .8, 1, 1.25][S.set.diff] * cm;
-  G.score += M.round(e.val * (1 + G.combo * .1)); G.xp += e.xp * .6;
+  const pts = M.round(e.val * (1 + G.combo * .1)); G.score += pts; G.xp += e.xp * .6; popAt(e.x, e.air ? AIR + .5 : e.y + 1, e.z, '+' + pts.toLocaleString(), e.r > 2.3 ? 'big' : '');
   G.cr += M.round(val); // kills pay straight into the account: no coins to chase
   const q = M.random(), rare = e.r > 2.3 ? 3 : 1;
   if (q < .025 * rare) dropPick('shield', e.sx, e.sz); else if (q < .045 * rare) dropPick('power', e.sx, e.sz); else if (q < .055 * rare) dropPick('bomb', e.sx, e.sz); else if (q < .065 * rare) dropPick('hull', e.sx, e.sz);
@@ -244,7 +244,7 @@ function objProgress() {
   switch (o.k) { case 'ground': return G.ground + '/' + o.v; case 'boats': return G.boats + '/' + o.v; case 'fuel': return G.fuel + '/' + o.v; case 'combo': return 'best x' + G.best; case 'air': return G.air + '/' + o.v; case 'hull': return M.round(P.hp / P.hpMax * 100) + '%'; case 'time': return M.floor(G.t) + 's' }
 }
 function showResult(won) {
-  G.on = false;
+  G.on = false; document.body.classList.remove('lowhp');
   const key = G.sec + '-' + G.idx, gauntlet = G.mode === 'gauntlet';
   let stars = 0;
   if (won) { stars = 1 + (objDone() ? 1 : 0) + (G.kills >= M.max(10, G.spawned * .7) || !G.tookDmg ? 1 : 0) }
