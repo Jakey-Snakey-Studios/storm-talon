@@ -125,9 +125,16 @@ function portraitMode() {
   if (land && IS_TOUCH && !sc) { try { if (G.on && !G.paused && SCREEN === 'hud') pauseGame(true) } catch (e) { } }
 }
 try { screen.orientation.lock('portrait').catch(() => { }) } catch (e) { }
+let RZ_KEY = '';
 function resize(snap) {
   portraitMode();
   const w = VW(), h = window.innerHeight, a = w / h;
+  // Only reallocate the canvas when the size or resolution really changed. iOS fires resize and
+  // visualViewport events in bursts (toolbars, Home Screen layout); rebuilding the buffers each time
+  // blanked the canvas for a frame and showed as resolution flicker.
+  const key = w + 'x' + h + '@' + PR;
+  if (key === RZ_KEY && snap !== true) return;
+  RZ_KEY = key;
   renderer.setPixelRatio(PR); renderer.setSize(w, h, false);
   composer.setPixelRatio(PR); composer.setSize(w, h); bloom.resolution.set(w * PR / 2, h * PR / 2); GRADE.uAsp.value = a;
   camera.aspect = a;
@@ -145,8 +152,10 @@ function fieldTween(dt) {
   applyField(FIELD.d + (FIELD_T - FIELD.d) * (1 - M.exp(-dt * 9)));
   if (M.abs(FIELD.d - FIELD_T) < .05) applyField(FIELD_T);
 }
-window.addEventListener('resize', () => resize()); window.addEventListener('orientationchange', () => setTimeout(() => resize(), 200));
-if (window.visualViewport) visualViewport.addEventListener('resize', () => resize());
+// one resize per burst of events, after the layout settles
+let rzT = 0; const rzSoon = (ms = 120) => { clearTimeout(rzT); rzT = setTimeout(() => resize(), ms) };
+window.addEventListener('resize', () => rzSoon()); window.addEventListener('orientationchange', () => rzSoon(250));
+if (window.visualViewport) visualViewport.addEventListener('resize', () => rzSoon());
 
 // ================= loaders =================
 const gltfL = new GLTFLoader(), texL = new THREE.TextureLoader();

@@ -15,10 +15,14 @@
   de.appendChild(pr);
   var d = Object.getOwnPropertyDescriptor(window, 'innerHeight') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight');
   var raw = function () { return d && d.get ? d.get.call(window) : de.clientHeight };
-  var H = 0;
+  var H = 0, HL = null;
   function measure() {
     var ih = raw(), p = pr.offsetHeight, land = innerWidth > ih, sh = Math.max(screen.width, screen.height), sw = Math.min(screen.width, screen.height), cap = (land ? sw : sh) + 2;
-    H = (p > ih + 16 && p - ih < 160 && p <= cap) ? p : 0; return H;
+    var n = (p > ih + 16 && p - ih < 160 && p <= cap) ? p : 0;
+    /* keep the measured height steady while the phone is held the same way: re-measuring on every
+       layout change flipped it between two values, which resized the game canvas over and over */
+    if (H && HL === land && (n === 0 || Math.abs(n - H) < 4)) return H;
+    H = n; HL = land; return H;
   }
   try { Object.defineProperty(window, 'innerHeight', { configurable: true, get: function () { return H || raw() } }) } catch (e) {}
   var st = document.createElement('style'); de.appendChild(st);
@@ -34,7 +38,8 @@
   }
   var tm = 0, later = function () { clearTimeout(tm); tm = setTimeout(apply, 60) };
   measure();
-  addEventListener('DOMContentLoaded', function () { apply(); try { new MutationObserver(later).observe(document.body, { childList: true, subtree: true }) } catch (e) {} });
+  /* only re-check when new elements land directly in the page (screens, panels), not every HUD number or pop-up */
+  addEventListener('DOMContentLoaded', function () { apply(); try { new MutationObserver(later).observe(document.body, { childList: true }) } catch (e) {} });
   addEventListener('load', apply); addEventListener('resize', function () { measure(); later() }); addEventListener('orientationchange', function () { setTimeout(apply, 250) });
 })();
 </script>
