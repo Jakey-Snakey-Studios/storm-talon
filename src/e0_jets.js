@@ -62,7 +62,7 @@ async function loadJets3D() {
   await Promise.all(Object.keys(JSCHEME).map(async k => {
     const root = await loadGlb('models/jets/' + k + '.glb');
     // find nozzles (dark parts at the tail) and wingtips (widest point), in model space (nose -z, length 1)
-    const eng = [], tip = { x: 0, z: 0 };
+    const eng = [], tip = { x: 0, y: 0, z: 0 }, fus = { top: -9, bot: 9, side: 0 };
     root.updateMatrixWorld(true);
     // zero-length normals (from bevelled slivers) light as NaN and bloom spreads them into black squares: fix them
     root.traverse(o => { if (!o.isMesh) return; const n = o.geometry.attributes.normal; if (!n) { o.geometry.computeVertexNormals(); return }
@@ -72,13 +72,16 @@ async function loadJets3D() {
       for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
         if (o.material.name === 'dark' && v.z > .36) eng.push(v.clone());
-        if (o.material.name !== 'glass' && M.abs(v.x) > tip.x) { tip.x = M.abs(v.x); tip.z = v.z }
+        if (o.material.name !== 'glass' && M.abs(v.x) > tip.x) { tip.x = M.abs(v.x); tip.z = v.z; tip.y = v.y }
+        if (M.abs(v.x) < .03 && v.z > -.3 && v.z < .2) { fus.top = M.max(fus.top, v.y); fus.bot = M.min(fus.bot, v.y) }
+        if (M.abs(v.z) < .06 && v.y < .03) fus.side = M.max(fus.side, M.abs(v.x));
       }
     });
     const side = s => { const a = eng.filter(v => s ? (s > 0 ? v.x > .012 : v.x < -.012) : true); if (!a.length) return null; const c = V3(); let zmax = -9; for (const v of a) { c.add(v); zmax = M.max(zmax, v.z) } c.multiplyScalar(1 / a.length); c.z = zmax; const r = M.max(...a.map(v => M.hypot(v.x - c.x, v.y - c.y))); return { p: c, r } };
     const L = side(-1), R = side(1);
     const nozzles = L && R && M.abs(L.p.x - R.p.x) > .05 ? [L, R] : [side(0) || { p: V3(0, 0, .5), r: .03 }];
-    J3[k] = { root, nozzles, tip };
+    if (fus.top < -1) { fus.top = .02; fus.bot = -.1 } fus.side = M.min(M.max(fus.side, .05), tip.x * .4);
+    J3[k] = { root, nozzles, tip, fus };
   }));
 }
 // a jet ready to fly: nose toward +z (the game's ship convention), length len
@@ -99,7 +102,7 @@ function jet3D(key, len, scheme) {
     const g = new THREE.Mesh(FLAMEGEO, FLAMEMAT); g.userData.noFlash = true; g.position.copy(n.p); g.scale.set(n.r * .9, n.r * .9, .12); g.renderOrder = 6; m.add(g); flames.push(g);
   }
   const inner = new THREE.Group(); inner.add(m);
-  inner.userData.jet = { key, len, parts, flames, tip: J.tip, nozzles: J.nozzles, mats, thr: .5, vap: 0 };
+  inner.userData.jet = { key, len, parts, flames, tip: J.tip, fus: J.fus, nozzles: J.nozzles, mats, thr: .5, vap: 0 };
   inner.userData.flashMat = FLASHMAT;
   return inner;
 }
@@ -112,7 +115,7 @@ function animJet(inner, dt, roll, pitch, yaw, thr) {
   if (p.rudder) p.rudder.rotation.z = lerp(p.rudder.rotation.z, yaw * .4, k);
   J.thr = lerp(J.thr, thr, M.min(1, dt * 6));
   const fl = .88 + M.random() * .24;
-  for (let i = 0; i < J.flames.length; i++) { const f = J.flames[i]; f.scale.z = (i % 2 ? .1 : .18) * (.4 + J.thr) * fl; f.visible = J.thr > .05 }
+  for (let i = 0; i < J.flames.length; i++) { const f = J.flames[i]; f.scale.z = (i % 2 ? .1 : .18) * (.4 + J.thr) * fl * (J.fk || 1); f.visible = J.thr > .05 }
 }
 // wingtip vapour: thin white streaks off the tips when the jet banks hard or boosts
 function jetVapour(inner, x, y, z, amt) {
@@ -120,4 +123,74 @@ function jetVapour(inner, x, y, z, amt) {
   const s = J.len, tx = J.tip.x * s, tz = -J.tip.z * s; // model z is flipped by the nose-forward turn
   const c = M.cos(inner.rotation.z || 0);
   for (const sd of [-1, 1]) SOFT.add({ x: x + sd * tx * c, y: y + sd * tx * M.sin(inner.rotation.z || 0) * .3, z: z + tz, vz: 6, life: .5, s0: .25, s1: .7, f0: 7, r: 1, g: 1, b: 1, a0: .45 * amt, a1: 0, gs: 1 });
+}
+
+// ================= physical upgrades (the jet's kit) =================
+// Every upgrade and equipped weapon shows on the airframe. Model space: nose toward -z, length 1, wingtip at J.tip.
+const KITM = {};
+function kitMats() {
+  if (KITM.plate) return KITM;
+  KITM.plate = new THREE.MeshStandardMaterial({ color: 0x3b434b, roughness: .5, metalness: .8 });
+  KITM.metal = new THREE.MeshStandardMaterial({ color: 0x8d969e, roughness: .35, metalness: .9 });
+  KITM.blue = new THREE.MeshStandardMaterial({ color: 0x0b2236, emissive: 0x2fa8ff, emissiveIntensity: 1.6, roughness: .3 });
+  KITM.amber = new THREE.MeshStandardMaterial({ color: 0x2a1a05, emissive: 0xffb000, emissiveIntensity: 1.4, roughness: .3 });
+  KITM.green = new THREE.MeshStandardMaterial({ color: 0x0c2410, emissive: 0x55ff8a, emissiveIntensity: 1.3, roughness: .3 });
+  KITM.ord = new THREE.MeshStandardMaterial({ color: 0x6d6a5c, roughness: .55, metalness: .35 });
+  KITM.red = new THREE.MeshStandardMaterial({ color: 0x7a1d14, roughness: .5, metalness: .2 });
+  return KITM;
+}
+function kitOf(jetKey) {
+  const up = (S.jets && S.jets[jetKey]) || { a: 0, s: 0, e: 0, r: 0 };
+  const mine = jetKey === S.jet;
+  return { a: up.a | 0, s: up.s | 0, e: up.e | 0, r: up.r | 0, p: mine ? S.eq.p : 'vulcan', pl: mine ? (S.arms[S.eq.p] || 1) : 1, sec: mine ? S.eq.s : null, sl: mine && S.eq.s ? (S.arms[S.eq.s] || 1) : 0, u: mine ? S.eq.u : null };
+}
+function kitSig(k) { return [k.a, k.s, k.e, k.r, k.p, k.pl, k.sec, k.sl, k.u].join(',') }
+function addKit(inner, k) {
+  const J = inner.userData.jet; if (!J) return; const m = inner.children[0], M0 = kitMats();
+  if (J.kit) { m.remove(J.kit); J.kit = null }
+  const g = new THREE.Group(); g.name = 'kit'; J.kit = g; J.glow = [];
+  const tw = J.tip.x, tz = J.tip.z, ty = J.tip.y || 0, F = J.fus || { top: .02, bot: -.1, side: .08 }, nz = J.nozzles;
+  const top = F.top, mid = (F.top + F.bot) / 2, wy = ty - .014; // wing underside near the tip
+  const wz = s => tz - .1 + (1 - s) * .12;                         // a little forward on swept wings, further in toward the root
+  const box = (w, h, d, mat, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o };
+  const cyl = (r, l, mat, x, y, z, seg = 10) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, seg).rotateX(PI / 2), mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o };
+  const ball = (r, mat, x, y, z) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat); o.position.set(x, y, z); g.add(o); return o };
+  const glow = o => { o.userData.noFlash = true; J.glow.push(o); return o };
+  // Armour: plates along the fuselage sides, then over the wing roots, then a nose plate
+  if (k.a >= 1) for (const s of [-1, 1]) box(.014, .028, .2 + k.a * .025, M0.plate, s * (F.side * .78), mid + .01, .0);
+  if (k.a >= 3) for (const s of [-1, 1]) box(tw * .22, .01, .06, M0.plate, s * (F.side + tw * .12), ty + .006, wz(.35) + .04);
+  if (k.a >= 5) for (const s of [-1, 1]) box(.01, .02, .09, M0.plate, s * F.side * .5, mid - .005, -.22);
+  // Shield: glowing emitters on the wingtips, a dorsal node from level 3
+  if (k.s >= 1) for (const s of [-1, 1]) { cyl(.011, .08, M0.metal, s * tw * .97, ty, tz - .02); glow(ball(.011 + k.s * .0025, M0.blue, s * tw * .97, ty, tz - .065)) }
+  if (k.s >= 3) glow(ball(.014 + k.s * .002, M0.blue, 0, top + .008, .12));
+  // Engine: nozzle rings, intake scoops from level 3; the burner flame grows with level
+  J.fk = 1 + k.e * .14;
+  if (k.e >= 1) for (const n of nz) { const t = new THREE.Mesh(new THREE.TorusGeometry(n.r * .98, .005 + k.e * .001, 6, 16), M0.metal); t.position.copy(n.p); g.add(t) }
+  if (k.e >= 3) for (const s of [-1, 1]) box(.022, .022, .09, M0.plate, s * (F.side * .9), F.bot + .02, -.1);
+  // Reactor: a glowing spine strip, side vents from level 4
+  if (k.r >= 1) glow(box(.01, .006, .1 + k.r * .035, M0.amber, 0, top + .002, .02));
+  if (k.r >= 4) for (const s of [-1, 1]) glow(box(.006, .016, .05, M0.amber, s * F.side * .8, mid + .026, .17));
+  // Primary gun pods under the wings: a second pair from level 4; heavier glowing pods for laser and plasma
+  const pod = k.p === 'plasma' || k.p === 'laser', pc = k.pl >= 4 ? 2 : 1;
+  for (let i = 0; i < pc; i++) for (const s of [-1, 1]) {
+    const f = .42 + i * .16, x = s * tw * f, z = wz(f), y = wy - .01;
+    cyl(pod ? .014 : .01, .17, M0.metal, x, y, z);
+    if (pod) glow(ball(.012, k.p === 'plasma' ? M0.blue : M0.amber, x, y, z - .09));
+    else for (const b of [-.005, .005]) cyl(.0035, .06, M0.plate, x + b, y, z - .11, 6);
+  }
+  // Secondary: missile rails or rocket pods further out, or a bomb under the belly
+  if (k.sec === 'homing' || k.sec === 'rockets') {
+    const n = k.sl >= 3 ? 2 : 1;
+    for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+      const f = .7 + i * .12, x = s * tw * f, z = wz(f) + .02, y = wy - .012;
+      if (k.sec === 'homing') { cyl(.008, .13, M0.ord, x, y, z); const c = new THREE.Mesh(new THREE.ConeGeometry(.008, .035, 8).rotateX(-PI / 2), M0.red); c.position.set(x, y, z - .082); g.add(c) }
+      else { cyl(.017, .1, M0.ord, x, y, z); for (const b of [-1, 1]) cyl(.005, .01, M0.plate, x + b * .007, y, z - .055, 6) }
+    }
+  }
+  if (k.sec === 'bombs') { const b = new THREE.Mesh(new THREE.CapsuleGeometry(.022, .08 + k.sl * .01, 4, 10).rotateX(PI / 2), M0.ord); b.position.set(0, F.bot - .02, .04); b.castShadow = true; g.add(b) }
+  // Support: a barrier ring, a salvage dish or a nanite pod on the spine
+  if (k.u === 'barrier') { const t = new THREE.Mesh(new THREE.TorusGeometry(.032, .005, 6, 18), M0.blue); t.rotation.x = PI / 2; t.position.set(0, top + .004, .2); g.add(glow(t)) }
+  if (k.u === 'magnet') { const d = new THREE.Mesh(new THREE.ConeGeometry(.026, .018, 12, 1, true), M0.metal); d.position.set(0, top + .01, .18); g.add(d) }
+  if (k.u === 'nanites') glow(box(.026, .014, .045, M0.green, 0, top + .004, .2));
+  m.add(g);
 }

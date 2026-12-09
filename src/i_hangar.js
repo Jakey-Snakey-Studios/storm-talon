@@ -140,20 +140,22 @@ function buildHangar() {
 }
 // the jet on Nova Lanes' turntable pad; it only turns when you drag it
 function hgSetJet(k) {
-  const H0 = buildHangar(); if (H0.shipK === k && H0.ship) return;
+  const H0 = buildHangar(), kit = S.jets[k] ? kitOf(k) : null, key = k + '|' + (kit ? kitSig(kit) : '');
+  if (H0.shipK === key && H0.ship) return;
   if (H0.ship) H0.turn.remove(H0.ship);
   const j = JETS[k], s = 14 / j.len, g = new THREE.Group(); H0.flames = []; H0.hero = null;
   const J = j.spr && JSPR[j.spr];
-  if (J && J.heroTex) {
+  // owned jets show their real kit (armour, emitters, gun pods, missiles), so they use the 3D model; the shop preview keeps the turntable render
+  if (J && J.heroTex && !kit) {
     // pre-rendered turntable (24 Cycles frames): dragging scrubs through them, so it turns like a model but at render quality
     const t = J.heroTex.clone(); t.needsUpdate = true; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, alphaTest: .05, toneMapped: true }));
     const sz = 14 * J.span * 1.05; sp.scale.set(sz, sz, 1); g.add(sp); H0.hero = t;
   } else {
-    const m = jetMesh(k); m.scale.setScalar(s); g.add(m);
+    const m = jetMesh(k); if (kit) addKit(m, kit); m.scale.setScalar(s); g.add(m);
     if (!m.userData.jet) for (const sx of [-1, 1]) { const f = new THREE.Sprite(H0.engMat); f.position.set(sx * 1.6, 0, -7.2); f.scale.setScalar(3); g.add(f); H0.flames.push(f) }
     H0.jetM = m;
   }
-  g.position.y = 7.5; g.rotation.y = H0.yaw; H0.turn.add(g); H0.ship = g; H0.shipK = k;
+  g.position.y = 7.5; g.rotation.y = H0.yaw; H0.turn.add(g); H0.ship = g; H0.shipK = key;
   $('hgName').textContent = j.name; $('hgCls').textContent = j.cls;
 }
 function hgSpark(p, n) { const H0 = HG; for (let i = 0; i < n; i++) { let j = -1; for (let k = 0; k < H0.sparkL.length; k++) if (H0.sparkL[k] <= 0) { j = k; break } if (j < 0) return; H0.sparkP.set([p.x, p.y, p.z], j * 3); H0.sparkV.set([rnd(-6, 6), rnd(2, 9), rnd(-6, 6)], j * 3); H0.sparkL[j] = rnd(.3, .7) } }

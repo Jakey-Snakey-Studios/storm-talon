@@ -157,9 +157,31 @@ function shockwave(x, y, z, s, r = 1, g = .8, b = .5) { FXA.add({ x, y, z, s0: s
 // trauma-squared camera shake (playbook 3.3)
 let trauma = 0;
 function addTrauma(t) { if (S.set.shake && !S.set.rmo) trauma = M.min(1, trauma + t) }
+// camera work: leans toward where the jet is, rolls a touch with its bank, punches in on big moments
+// (Mega Bomb, Drive, boss kills) and pulls back a little while a boss is on screen. Off with Reduce Motion.
+const CAM = { punch: 0, lean: 0, roll: 0, back: 0, dz: 0 };
+function camPunch(k) { if (!S.set.rmo) CAM.punch = M.max(CAM.punch, k) }
 function applyShake(dt) {
-  const s = trauma * trauma, t = performance.now() / 1000;
-  camera.position.x = 1.1 * s * (vnoise(t * 22, 1) - .5) * 2; camera.position.z = FIELD.cz + 1.1 * s * (vnoise(t * 22, 9) - .5) * 2;
+  const s = trauma * trauma, t = performance.now() / 1000, rm = S.set.rmo, live = G.on && P.alive && !rm;
+  const k = M.min(1, dt * 3);
+  CAM.lean = lerp(CAM.lean, live ? P.x * .085 : 0, k);
+  CAM.dz = lerp(CAM.dz, live ? (P.z - FIELD.hz * .4) * .05 : 0, k);
+  CAM.roll = lerp(CAM.roll, live ? (P.bank || 0) * .045 : 0, M.min(1, dt * 4));
+  CAM.back = lerp(CAM.back, live && G.boss ? .07 : live && P.odT > 0 ? -.045 : 0, M.min(1, dt * 1.5));
+  CAM.punch = M.max(0, CAM.punch - dt * 2.2);
+  const pk = CAM.punch * CAM.punch * (3 - 2 * CAM.punch);
+  camera.position.x = CAM.lean + 1.1 * s * (vnoise(t * 22, 1) - .5) * 2;
+  camera.position.z = FIELD.cz + CAM.dz + 1.1 * s * (vnoise(t * 22, 9) - .5) * 2;
+  camera.position.y = FIELD.cy + FIELD.d * (CAM.back - pk * .1);
   camera.rotation.y = .02 * s * (vnoise(t * 20, 5) - .5);
+  camera.rotation.z = CAM.roll;
   trauma = M.max(0, trauma - 1.4 * dt);
+}
+// a full-screen flash for the biggest moments (kept soft, and off with Reduce Motion)
+let FLASHEL = null;
+function screenFlash(a = .8, col = '#fff') {
+  if (S.set.rmo) a *= .25;
+  if (!FLASHEL) { FLASHEL = document.createElement('div'); FLASHEL.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:45;opacity:0;mix-blend-mode:screen'; document.body.appendChild(FLASHEL) }
+  FLASHEL.style.transition = 'none'; FLASHEL.style.background = col; FLASHEL.style.opacity = a;
+  requestAnimationFrame(() => requestAnimationFrame(() => { FLASHEL.style.transition = 'opacity .45s ease-out'; FLASHEL.style.opacity = 0 }));
 }

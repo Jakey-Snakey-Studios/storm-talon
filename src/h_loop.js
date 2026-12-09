@@ -90,7 +90,7 @@ function showcasePilot(dt) {
   for (const k of PICKS) if (k.type !== 'cr' && k.z < P.z + 4 && k.z > P.z - 20 && M.abs(k.x - P.x) < 18) { tx = k.x; tz = M.max(-FIELD.hz * .2, k.z + 1); break }
   // dodge shots and rammers
   let push = 0, close = 0;
-  for (const p of ESH.list) { if (p.dead) continue; const dz = P.z - p.z, dx = p.x - P.x; if (dz > -1 && dz < 8 && M.abs(dx) < 2.4) { push -= M.sign(dx || 1) * (2.4 - M.abs(dx)) * (1 - dz / 9); if (dz < 2.2) close++ } }
+  for (const p of ESH.list) { if (p.dead || p.fake) continue; const dz = P.z - p.z, dx = p.x - P.x; if (dz > -1 && dz < 8 && M.abs(dx) < 2.4) { push -= M.sign(dx || 1) * (2.4 - M.abs(dx)) * (1 - dz / 9); if (dz < 2.2) close++ } }
   for (const e of ENEMIES) if (e.alive && e.air && M.abs(e.sx - P.x) < e.r + 2 && P.z - e.sz < 6 && P.z - e.sz > -2) push -= M.sign(e.sx - P.x || 1) * 3;
   if (close >= 2 && P.rollCd <= 0) IN.roll = true;
   tx += push * 3.2;
@@ -122,6 +122,9 @@ function step(dt) {
 
 // ================= main loop =================
 let lastT = performance.now(), opsDrawn = 0;
+// slow motion for the big moments (Mega Bomb, Drive, boss kills)
+const TS = { k: 1, t: 0 };
+function slowMo(k, d) { if (S.set.rmo) return; TS.k = k; TS.t = M.max(TS.t, d) }
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = M.min(.05, M.max(0, (now - lastT) / 1000)); lastT = now;
@@ -129,7 +132,7 @@ function frame(now) {
   if (IN.pause) { IN.pause = false; if (G.on && SCREEN === 'hud') pauseGame(!G.paused) }
   if (hgOn) { renderHangar3D(dt); return }
   if (SCREEN === 'ops' && !G.on) { if (opsDrawn++ > 2) return } else opsDrawn = 0; // menu covers the world: stop drawing it
-  if (G.on && !G.paused && !G.hold) step(dt);
+  if (G.on && !G.paused && !G.hold) { let sd = dt; if (TS.t > 0) { TS.t -= dt; sd = dt * lerp(1, TS.k, M.min(1, TS.t / .15)) } step(sd) }
   else if (!G.on && SCREEN !== 'load') idle(dt);
   fieldTween(dt); FLAMEMAT.uniforms.uT.value = now / 1000;
   if (!G.paused) applyShake(dt);

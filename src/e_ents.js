@@ -166,7 +166,7 @@ function jetMesh(key) { const j = JETS[key]; return j.spr && J3[j.spr] ? jet3D(j
 function spawnPlayer() {
   if (P.m) scene.remove(P.m);
   P.st = calcStats(); const st = P.st;
-  P.m = new THREE.Group(); const body = jetMesh(S.jet); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
+  P.m = new THREE.Group(); const body = jetMesh(S.jet); addKit(body, kitOf(S.jet)); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
   P.mats = []; body.traverse(o => { if (o.isMesh && !o.userData.noFlash) P.mats.push([o, o.material]) });
   P.x = 0; P.z = FIELD.hz * .55; P.tx = P.x; P.tz = P.z; P.vx = P.vz = 0; P.hpMax = P.hp = st.hp; P.shMax = P.sh = st.sh; P.shT = 0; P.roll = 0; P.rollCd = 0; P.rollMax = st.roll; P.od = 0; P.odT = 0;
   P.bombMax = st.bombs; P.bombs = M.min(S.bombs, st.bombs); P.alive = true; P.inv = 1.5; P.fireT = P.secT = 0; P.pow = 0; P.lowHp = false; document.body.classList.remove('lowhp'); P.pup = 0; P.sc = 1; P.pulse = 0; P.barrier = 0; P.barT = 3; P.bank = 0; P.flashT = 0;
@@ -247,8 +247,12 @@ function updatePlayer(dt) {
   P.bank = lerp(P.bank, clamp(-P.vx / 30, -.7, .7), M.min(1, dt * 10));
   // roll (dodge)
   P.rollCd = M.max(0, P.rollCd - dt);
-  if (IN.roll) { IN.roll = false; if (P.rollCd <= 0 && P.roll <= 0) { P.roll = .55; P.rollCd = P.rollMax; P.rollDir = M.abs(P.vx) > 2 ? M.sign(P.vx) : (P.x > 0 ? -1 : 1); sfx('uiswoosh', .5, 1.3); buzz(1); if (st.ghost) clearShots(P.x, P.z, 6, false) } }
-  if (P.roll > 0) P.roll -= dt;
+  if (IN.roll) { IN.roll = false; if (P.rollCd <= 0 && P.roll <= 0) { P.roll = .55; P.rollCd = P.rollMax; P.rollDir = M.abs(P.vx) > 2 ? M.sign(P.vx) : (P.x > 0 ? -1 : 1); sfx('uiswoosh', .5, 1.3); buzz(1); shockwave(P.x, AIR, P.z, 8, .5, .8, 1); camPunch(.18); if (st.ghost) clearShots(P.x, P.z, 6, false) } }
+  if (P.roll > 0) { P.roll -= dt; // afterimages and wingtip streaks while rolling
+    FXA.add({ x: P.x, y: AIR - .1, z: P.z, life: .22, s0: 3.6, s1: 2.6, f0: PX.glow, r: .35, g: .65, b: 1, a0: .55, a1: 0 });
+    for (const s of [-1, 1]) FXA.add({ x: P.x + s * 2, y: AIR, z: P.z + .5, vz: 18, life: .25, s0: 1.6, s1: .4, sx: .12, rot: PI, f0: PX.glow, r: .7, g: .85, b: 1, a0: .8, a1: 0 }) }
+  // Drive: speed lines rushing past
+  if (P.odT > 0 && !S.set.rmo) for (let i = 0; i < 2; i++) FXA.add({ x: rnd(-FIELD.vw / 2, FIELD.vw / 2), y: AIR + 2, z: -FIELD.hz - 2, vz: 95, life: .7, s0: rnd(3, 6), s1: rnd(3, 6), sx: .05, rot: PI, f0: PX.glow, r: 1, g: .85, b: .55, a0: .45, a1: .2 });
   const spin = P.roll > 0 ? (1 - P.roll / .55) * TAU * P.rollDir : 0;
   P.m.position.set(P.x, AIR, P.z); P.body.rotation.z = -(P.bank + spin);
   // battle damage: smoke under half hull, fire and sparks under a quarter, a red pulse and alarm when it's bad
@@ -269,7 +273,7 @@ function updatePlayer(dt) {
   if (st.u === 'barrier') { if (P.barrier <= 0) { P.barT -= dt; if (P.barT <= 0) { P.barrier = 1 + M.floor(st.ul / 2); P.barT = 11 - st.ul } } else FXA.once({ x: P.x, y: AIR + .5, z: P.z, s: 6.5, f: 6, r: .4, g: .8, b: 1, a: .7 }) }
   // overdrive
   if (P.odT > 0) { P.odT -= dt; if (P.odT <= 0) { P.od = 0; MUS.duck(false) } }
-  if (IN.od) { IN.od = false; if (P.od >= 100 && P.odT <= 0) { P.odT = 6; sfx('boost', .6); buzz(2); msg('DRIVE', 'Double fire rate', 1.2); shockwave(P.x, AIR, P.z, 14, .8, .4, 1) } }
+  if (IN.od) { IN.od = false; if (P.od >= 100 && P.odT <= 0) { P.odT = 6; sfx('boost', .6); buzz(2); msg('DRIVE', 'Double fire rate', 1.2); shockwave(P.x, AIR, P.z, 14, .8, .4, 1); shockwave(P.x, AIR, P.z, 26, 1, .75, .3); screenFlash(.3, '#ffd27a'); camPunch(.55); slowMo(.45, .3); sparks(P.x, AIR, P.z, 18, 26, 1, .8, .4) } }
   if (IN.bomb) { IN.bomb = false; megaBomb() }
   if (P.pow > 0) P.pow -= dt;
   // flight controls: surfaces follow the stick, burner lights up when pushing forward or in Drive
@@ -316,8 +320,21 @@ function megaBomb() {
   if (P.bombs <= 0 || !P.alive) { if (P.bombs <= 0) sfx('beep', .4, .7); return }
   P.bombs--; S.bombs = P.bombs;
   const n = clearShots(0, 0, 0, true); G.score += n * 10;
-  shockwave(P.x, AIR, P.z, 70, 1, .85, .5); shockwave(P.x, AIR, P.z, 45, 1, .5, .2); addTrauma(.8); sfx('mega', 1); buzz(3);
-  for (const e of ENEMIES) if (e.alive && onScreen(e)) hitEnemy(e, e.boss ? 0 : 70, e.sx, e.sz, true);
+  const x0 = P.x, z0 = P.z;
+  // the moment: time slows, the screen whites out, the camera punches in
+  slowMo(.3, .6); screenFlash(.85, '#fff3d6'); camPunch(1); addTrauma(.9); sfx('mega', 1); sfx('nuke', .7, 1.15); buzz(3);
+  FXA.add({ x: x0, y: AIR + 1, z: z0, s0: 6, s1: 60, life: .5, f0: PX.glow, r: 1, g: .9, b: .7, a0: 1, a1: 0 });
+  flash(x0, AIR + 1, z0, 30, 1, .85, .6, .35);
+  shockwave(x0, AIR, z0, 80, 1, .9, .6); setTimeoutG(() => shockwave(x0, AIR, z0, 55, 1, .55, .2), .08); setTimeoutG(() => shockwave(x0, AIR, z0, 35, .6, .8, 1), .16);
+  // a ring of fire rolling outward across the whole screen
+  const R = [9, 18, 29, 42];
+  R.forEach((r, i) => setTimeoutG(() => {
+    const m = M.round(8 + r * .45);
+    for (let j = 0; j < m; j++) { const a = TAU * j / m + rnd(-.1, .1), x = x0 + M.sin(a) * r, z = z0 + M.cos(a) * r; if (M.abs(x) > FIELD.vw / 2 + 4 || z < -FIELD.hz - 6 || z > FIELD.hz + 6) continue; fireball(x, AIR - 1, z, 1.9 - i * .25, 3, 0) }
+    sparks(x0, AIR, z0, 10, 30 + r); addTrauma(.15);
+  }, .05 + i * .11));
+  // everything on screen goes up, closest first
+  for (const e of ENEMIES) if (e.alive && onScreen(e)) { const d = M.hypot(e.sx - x0, e.sz - z0); setTimeoutG(() => { if (e.alive) hitEnemy(e, e.boss ? 0 : 70, e.sx, e.sz, true); boom(e.air ? e.sx : e.x, e.air ? AIR : e.y + .5, e.air ? e.sz : e.z, 1.2, e.air ? 0 : 1) }, d / 70) }
   if (G.boss) for (const pt of G.boss.parts) if (pt.alive) hitPart(G.boss, pt, pt.hpMax * .12);
   if (G.boss && G.boss.core.alive) hitPart(G.boss, G.boss.core, G.boss.core.hpMax * .05);
 }
@@ -391,12 +408,33 @@ function updateEMis(dt) {
 // enemy fire: cannon tracers (slugs) and heavy shells, red and amber, never toy colours
 const ESHAPE = [[0, 1.5, .42], [0, 1.9, .42], [0, 2.2, .34], [1, 1.5, .62], [1, 1.8, .62], [0, 2.2, .34], [0, 1.5, .42], [1, 1.9, .62], [1, 1.5, .62]]; // [bullet cell, size, width]
 const EAMBER = [0, 0, 1, 1, 0, 0, 1, 1, 0];
+// Enemy fire is fast and loud, but most of it is for show: each shot is either "real" (aimed, can hit) or a near miss
+// that is bent to whip past the jet by a jet-width or two. Only real shots collide. Real ones fly a little slower so
+// they can still be dodged.
+const realChance = () => M.min(.3, .12 + G.diff * .03);
 function eShot(x, z, ang, spd, f = 0, s = 1.1, o = {}) {
-  const vx = M.sin(ang) * spd, vz = M.cos(ang) * spd; spd *= G.bspd;
+  const real = o.real ?? (M.random() < realChance());
+  const base = spd * G.bspd;
+  spd = real ? M.max(base * 2, 24) : M.max(base * 3.2, 38);
+  if (!real && P.alive) {
+    const dx = P.x - x, dz = P.z - z, d = M.hypot(dx, dz), aim = M.atan2(dx, dz);
+    let da = ang - aim; while (da > PI) da -= TAU; while (da < -PI) da += TAU;
+    if (M.abs(da) < .45 && d > 3) { const miss = rnd(1.5, 4.2) * (M.random() < .5 ? -1 : 1), px = dz / d, pz = -dx / d; ang = M.atan2(dx + px * miss, dz + pz * miss) }
+  }
+  const vx = M.sin(ang) * spd, vz = M.cos(ang) * spd;
   const sh = ESHAPE[f] || ESHAPE[0], tc = EAMBER[f] ? [1, .42, .08] : [1, .2, .12], k = s / 1.1;
-  if (M.random() < .5) muzzle(x, AIR + .7, z, M.atan2(vx, -vz), .7, tc[0], tc[1], tc[2]);
-  return ESH.add({ x, y: AIR + .6, z, vx: M.sin(ang) * spd, vz: M.cos(ang) * spd, rot: M.atan2(vx, -vz), vr: 0, life: o.life || 9, s0: sh[1] * k, s1: sh[1] * k, f0: sh[0], sx: sh[2], a0: 1, a1: 1,
-    r: tc[0], g: tc[1], b: tc[2], hc: tc, hr: s * .26, dmg: o.dmg || 10, gr: 0, acc: o.acc || 0 });
+  if (M.random() < .6) muzzle(x, AIR + .7, z, M.atan2(vx, -vz), .8, tc[0], tc[1], tc[2]);
+  pewSound();
+  // fast shots are long tracer streaks; real ones a touch fatter and brighter
+  const L = real ? 2 : 2.8, Wd = real ? .7 : .38;
+  return ESH.add({ x, y: AIR + .6, z, vx, vz, rot: M.atan2(vx, -vz), vr: 0, life: o.life || 4, s0: sh[1] * k * L, s1: sh[1] * k * L, f0: sh[0], sx: sh[2] * Wd, a0: 1, a1: 1,
+    r: tc[0], g: tc[1], b: tc[2], hc: tc, hr: s * .26, dmg: o.dmg || 10, gr: 0, acc: o.acc || 0, fake: !real });
+}
+let pewLast = 0;
+function pewSound() { const t = performance.now(); if (t - pewLast < 55) return; pewLast = t; sfx('cannon', .1, rnd(1.35, 1.7), .04) }
+// a quick "pew pew pew" burst of near misses from an enemy, on top of its real attack pattern
+function pewBurst(e, n) {
+  for (let i = 0; i < n; i++) setTimeoutG(() => { if (!e.alive || !P.alive) return; const x = e.sx, z = e.air ? e.z + e.r * .6 : e.sz; eShot(x, z, aimAt(x, z) + rnd(-.12, .12), 14, e.air ? 0 : 3, 1.05, { real: false }) }, i * .06);
 }
 const aimAt = (x, z) => M.atan2(P.x - x, P.z - z);
 function fan(x, z, n, spread, spd, f, s, base) { const a0 = base ?? aimAt(x, z); for (let i = 0; i < n; i++) eShot(x, z, a0 + (n > 1 ? -spread / 2 + spread * i / (n - 1) : 0), spd, f, s) }
@@ -428,6 +466,7 @@ function updateAir(e, dt) {
   shadowOf(e.x, e.z, e.r * 1.6);
   // shooting: only while on screen and not too close to the bottom
   if (e.z > -FIELD.hz + 2 && e.z < FIELD.hz * .55 && P.alive) {
+    e.pewT = (e.pewT ?? rnd(.3, 1)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(3, 5)); e.pewT = rnd(.7, 1.4) / M.sqrt(dK) }
     e.fireT -= dt * (.65 + dK * .35);
     if (e.fireT <= 0) {
       const x = e.sx, z = e.z + e.r * .6;
@@ -462,6 +501,7 @@ function updateGround(e, dt) {
   if (e.top && P.alive) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(gX(P.x) - e.x, gZ(P.z) - e.z); e.top.rotation.y = a - e.m.rotation.y } }
   if (e.z > gZ(FIELD.hz) + 12) { removeEnemy(e); return }
   if (e.sz > -FIELD.hz + 1 && e.sz < FIELD.hz * .6 && M.abs(e.sx) < FIELD.hx && P.alive) {
+    if (e.top) { e.pewT = (e.pewT ?? rnd(.4, 1.2)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(2, 4)); e.pewT = rnd(.9, 1.8) } }
     e.fireT -= dt * (.6 + G.diff * .4);
     if (e.fireT <= 0) {
       const x = e.sx, z = e.sz;
@@ -567,8 +607,8 @@ function shotsVsPlayer() {
     if (p.dead) continue;
     if (p.z > FIELD.hz + 3 || p.z < -FIELD.hz - 6 || M.abs(p.x) > FIELD.vw / 2 + 3) { p.dead = true; continue }
     const d2 = (p.x - P.x) ** 2 + (p.z - P.z) ** 2, hr = .55 + p.hr;
-    if (d2 < hr * hr) { if (damagePlayer(p.dmg * (G.dmgK || 1))) { p.dead = true; boom(p.x, AIR + .6, p.z, .35) } continue }
-    if (gz && !p.gr && d2 < 6.5 && P.roll <= 0) { p.gr = 1; P.od = M.min(100, P.od + 1.4 * gz); FXA.add({ x: p.x, y: AIR + 1, z: p.z, life: .25, s0: .9, s1: .1, f0: 4, r: .8, g: .5, b: 1, a0: 1, a1: 0 }) }
+    if (d2 < hr * hr) { if (p.fake) continue; if (damagePlayer(p.dmg * (G.dmgK || 1))) { p.dead = true; boom(p.x, AIR + .6, p.z, .35) } continue }
+    if (gz && !p.gr && d2 < 6.5 && P.roll <= 0) { p.gr = 1; P.od = M.min(100, P.od + (p.fake ? .5 : 1.4) * gz); FXA.add({ x: p.x, y: AIR + 1, z: p.z, life: .25, s0: .9, s1: .1, f0: 4, r: .8, g: .5, b: 1, a0: 1, a1: 0 }) }
   }
   // ramming air units hurts
   for (const e of ENEMIES) if (e.alive && e.air && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < (e.r * .8 + .8) ** 2) { if (damagePlayer(22)) hitEnemy(e, 40, e.x, e.z) }
@@ -612,7 +652,7 @@ function collect(k) {
   if (k.type === 'cr') { G.cr += k.v; sfx('pickup', .25, 1.6, .04) }
   else if (k.type === 'shield') { P.sh = P.shMax; sfx('shield', .6, 1.2); hint('Shield Restored') }
   else if (k.type === 'hull') { P.hp = M.min(P.hpMax, P.hp + P.hpMax * .3); sfx('pickup', .6, .8); hint('Hull Repaired') }
-  else if (k.type === 'power') { P.pow = 14; P.pulse = .45; if ((P.pup || 0) < 3) { P.pup = (P.pup || 0) + 1; hint('Power Level ' + (P.pup + 1)) } else hint('Weapon Overcharged'); sfx('boost', .5, 1.2) }  // each power-up adds a gun level for the mission and the jet grows
+  else if (k.type === 'power') { P.pow = 14; P.pulse = .45; shockwave(P.x, AIR, P.z, 10, 1, .8, .35); sparks(P.x, AIR, P.z, 14, 20, 1, .85, .45); camPunch(.2); if ((P.pup || 0) < 3) { P.pup = (P.pup || 0) + 1; hint('Power Level ' + (P.pup + 1)) } else hint('Weapon Overcharged'); sfx('boost', .5, 1.2) }  // each power-up adds a gun level for the mission and the jet grows
   else if (k.type === 'bomb') { if (P.bombs < P.bombMax) { P.bombs++; S.bombs = P.bombs } else G.cr += 150; sfx('pickup', .6, 1); hint('Mega Bomb') }
   FXA.add({ x: k.x, y: AIR + 1, z: k.z, life: .25, s0: 1, s1: 3, f0: 2, r: 1, g: .9, b: .5, a0: 1, a1: 0 });
 }

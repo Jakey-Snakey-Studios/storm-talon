@@ -220,7 +220,7 @@ function hitPart(B, pt, d) {
 }
 function bossDown() {
   const B = G.boss; B.dead = true; $('boss').style.display = 'none';
-  msg('TARGET DESTROYED', B.name, 2.4); sfx('nuke', 1); addTrauma(1); buzz(3);
+  msg('TARGET DESTROYED', B.name, 2.4); sfx('nuke', 1); addTrauma(1); buzz(3); slowMo(.25, 1.1); screenFlash(.9, '#fff0cc'); camPunch(1);
   for (let i = 0; i < 14; i++) setTimeoutG(() => { boom((B.ground ? gX(B.x) : B.x) + rnd(-10, 10), B.y + 1, (B.ground ? gZ(B.z) : B.z) + rnd(-8, 8), rnd(1, 2.2), B.ground ? 1 : 0); sfx('boom', .5, rnd(.7, 1.1), .02); addTrauma(.2) }, i * .14);
   G.score += 20000; G.cr += M.round(2500 * P.st.cr * (1 + G.sec * .5)); G.xp += 400 + G.sec * 200;
   G.cr += M.round(1280 * P.st.cr);
