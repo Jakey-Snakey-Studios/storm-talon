@@ -509,9 +509,10 @@ const COL_A = .62;
 function VW() { return document.body.classList.contains('col') ? document.body.clientWidth : window.innerWidth }
 function portraitMode() {
   const land = window.innerWidth > window.innerHeight * .9;
-  document.body.classList.toggle('col', land && !IS_TOUCH);
-  document.body.classList.toggle('turn', land && IS_TOUCH);
-  if (land && IS_TOUCH) { try { if (G.on && !G.paused && SCREEN === 'hud') pauseGame(true) } catch (e) { } }
+  const sc = /showcase/.test(location.hash);   /* the showcase plays the demo in whatever way the phone is held */
+  document.body.classList.toggle('col', land && (!IS_TOUCH || sc));
+  document.body.classList.toggle('turn', land && IS_TOUCH && !sc);
+  if (land && IS_TOUCH && !sc) { try { if (G.on && !G.paused && SCREEN === 'hud') pauseGame(true) } catch (e) { } }
 }
 try { screen.orientation.lock('portrait').catch(() => { }) } catch (e) { }
 function resize(snap) {
