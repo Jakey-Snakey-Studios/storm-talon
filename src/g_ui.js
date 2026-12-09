@@ -71,6 +71,8 @@ $('hgTabs').addEventListener('click', e => { const b = e.target.closest('[data-t
 const pips = (n, m = 5) => '<div class="pips">' + Array.from({ length: m }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('') + '</div>';
 const costTag = c => `<span class="cost${S.cr < c ? ' no' : ''}"><span class="cr" style="display:inline-flex"></span>${fmt(c)}</span>`;
 function statRows(rows) { return rows.map(([n, v, max, nv, txt]) => `<div class="stat"><span>${n}</span><div class="sb"><i style="width:${clamp(v / max * 100, 2, 100)}%"></i>${nv > v ? `<u style="left:${v / max * 100}%;width:${(nv - v) / max * 100}%"></u>` : ''}</div><em>${txt ?? M.round(v)}</em></div>`).join('') }
+// on phones the details (upgrade and buy buttons) sit below the jet: picking a jet or weapon glides down to them
+function hgPeek() { if (!matchMedia('(max-width:820px)').matches) return; const w = $('hgWrap'), r = $('hgR'); setTimeout(() => { try { w.scrollTo({ top: w.scrollTop + r.getBoundingClientRect().top - w.getBoundingClientRect().top - w.clientHeight * .3, behavior: 'smooth' }) } catch (e) { } }, 60) }
 function renderHangar() {
   refreshTop();
   const L = $('hgL'), R = $('hgR');
@@ -129,11 +131,11 @@ function armStats(k, lv) {
 }
 $('hangar').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
-  if (d.jet) { hgJet = d.jet; renderHangar(); sfx('click', .3) }
+  if (d.jet) { hgJet = d.jet; renderHangar(); sfx('click', .3); hgPeek() }
   else if (d.up) { const lv = S.jets[hgJet][d.up], c = trackCost(hgJet, lv + 1); if (S.cr >= c && lv < 5) { S.cr -= c; S.jets[hgJet][d.up]++; save(); sfx('pickup', .6, .9); toast(TRACKS.find(x => x.k === d.up).name + ' upgraded to ' + (lv + 1)); renderHangar() } }
   else if (d.fly) { S.jet = d.fly; S.bombs = M.min(S.bombs, JETS[S.jet].bombs + perk('pay')); save(); sfx('boost', .4); renderHangar() }
   else if (d.buyjet) { const j = JETS[d.buyjet]; if (S.cr >= j.price) { S.cr -= j.price; S.jets[d.buyjet] = { a: 0, s: 0, e: 0, r: 0 }; S.jet = d.buyjet; save(); sfx('pickup', .7, .7); toast(j.name + ' added to your hangar'); renderHangar() } }
-  else if (d.arm) { hgArm = d.arm; renderHangar(); sfx('click', .3) }
+  else if (d.arm) { hgArm = d.arm; renderHangar(); sfx('click', .3); hgPeek() }
   else if (d.slot) { hgArm = S.eq[d.slot] || ARM_ORDER[d.slot][0]; renderHangar(); sfx('click', .3) }
   else if (d.buyarm) { const a = ARMS[d.buyarm]; if (S.cr >= a.price) { S.cr -= a.price; S.arms[d.buyarm] = 1; S.eq[a.slot] = d.buyarm; save(); sfx('pickup', .7, .8); toast(a.name + ' bought and equipped'); renderHangar() } }
   else if (d.uparm) { const lv = S.arms[d.uparm], c = armUpCost(d.uparm, lv); if (S.cr >= c && lv < 5) { S.cr -= c; S.arms[d.uparm]++; save(); sfx('pickup', .6, .9); renderHangar() } }

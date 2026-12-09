@@ -3,6 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script>
+/* Jakey Snakey: iOS 26 Home Screen fix. Installed web apps report a viewport that stops short of the
+   bottom of the screen (a dark band, panels cut off). When running from the Home Screen, measure the real
+   screen height (100lvh) and stretch the full-screen layers and window.innerHeight to it. */
+(function () {
+  var sa = (window.navigator.standalone === true) || (window.matchMedia && (matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches));
+  if (!sa) return;
+  var de = document.documentElement, pr = document.createElement('div');
+  pr.style.cssText = 'position:absolute;left:-9px;top:0;width:1px;height:100vh;height:100lvh;visibility:hidden;pointer-events:none';
+  de.appendChild(pr);
+  var d = Object.getOwnPropertyDescriptor(window, 'innerHeight') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight');
+  var raw = function () { return d && d.get ? d.get.call(window) : de.clientHeight };
+  var H = 0;
+  function measure() {
+    var ih = raw(), p = pr.offsetHeight, land = innerWidth > ih, sh = Math.max(screen.width, screen.height), sw = Math.min(screen.width, screen.height), cap = (land ? sw : sh) + 2;
+    H = (p > ih + 16 && p - ih < 160 && p <= cap) ? p : 0; return H;
+  }
+  try { Object.defineProperty(window, 'innerHeight', { configurable: true, get: function () { return H || raw() } }) } catch (e) {}
+  var st = document.createElement('style'); de.appendChild(st);
+  function apply() {
+    measure();
+    st.textContent = H ? 'html,body{height:' + H + 'px!important;min-height:' + H + 'px}' : '';
+    if (!document.body) return;
+    var all = document.body.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) { var el = all[i], c;
+      if (el.dataset.jssFit) { el.style.height = H ? H + 'px' : ''; el.style.bottom = H ? 'auto' : ''; continue }
+      c = getComputedStyle(el); if (c.position !== 'fixed' || c.top !== '0px' || c.bottom !== '0px') continue;
+      el.dataset.jssFit = 1; if (H) { el.style.height = H + 'px'; el.style.bottom = 'auto' } }
+  }
+  var tm = 0, later = function () { clearTimeout(tm); tm = setTimeout(apply, 60) };
+  measure();
+  addEventListener('DOMContentLoaded', function () { apply(); try { new MutationObserver(later).observe(document.body, { childList: true, subtree: true }) } catch (e) {} });
+  addEventListener('load', apply); addEventListener('resize', function () { measure(); later() }); addEventListener('orientationchange', function () { setTimeout(apply, 250) });
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -183,7 +218,7 @@ input[type=text]{font:400 18px 'Audiowide';padding:10px 12px;border-radius:9px;b
 .toast{position:fixed;left:50%;top:calc(16px + var(--st));transform:translate(-50%,-20px);z-index:70;padding:10px 16px;border-radius:10px;background:#1d2a38;border:1px solid var(--am);font:400 14px 'Audiowide';opacity:0;transition:.25s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 /* ---------- responsive ---------- */
-@media (max-width:820px){#hgWrap{display:block;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}#hgView{height:30vh;margin-bottom:10px}.pane{overflow:visible;margin-bottom:10px}#hgR{order:-1}.perkgrid{grid-template-columns:1fr 1fr 1fr;gap:6px}.perk{padding:7px 6px}.mcard{min-height:92px}}
+@media (max-width:820px){#hgWrap{display:block;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}#hgView{height:26vh;margin-bottom:10px}.pane{overflow:visible;margin-bottom:10px}#hgR{order:-1}.perkgrid{grid-template-columns:1fr 1fr 1fr;gap:6px}.perk{padding:7px 6px}.mcard{min-height:92px}}
 @media (max-height:520px) and (min-width:700px){#hgWrap{grid-template-columns:minmax(200px,260px) 1fr minmax(230px,300px)}.hdr{min-height:52px;padding-top:calc(6px + var(--st))}#title .menu{margin-top:6px;gap:6px}.btn{min-height:40px;padding:9px 18px}.logo{font-size:46px}.mcard{min-height:96px}.act{width:56px;height:56px}}
 @media (max-height:520px) and (min-width:600px){#hgWrap .pane{padding:7px 9px}#hgWrap .item{padding:5px 8px;margin-bottom:4px;gap:8px}#hgWrap .item .ic{width:30px;height:30px;flex-basis:30px;font-size:16px}#hgWrap .up{padding:4px 8px;margin-bottom:4px}#hgWrap .up .mu{display:none}#hgWrap .stat{margin:2px 0;font-size:12px}#hgWrap .sec{margin:2px 0 4px}#hgWrap .item .t>span{font-size:11px}#hgWrap .btn.sm{min-height:34px;padding:5px 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -2358,6 +2393,8 @@ $('hgTabs').addEventListener('click', e => { const b = e.target.closest('[data-t
 const pips = (n, m = 5) => '<div class="pips">' + Array.from({ length: m }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('') + '</div>';
 const costTag = c => `<span class="cost${S.cr < c ? ' no' : ''}"><span class="cr" style="display:inline-flex"></span>${fmt(c)}</span>`;
 function statRows(rows) { return rows.map(([n, v, max, nv, txt]) => `<div class="stat"><span>${n}</span><div class="sb"><i style="width:${clamp(v / max * 100, 2, 100)}%"></i>${nv > v ? `<u style="left:${v / max * 100}%;width:${(nv - v) / max * 100}%"></u>` : ''}</div><em>${txt ?? M.round(v)}</em></div>`).join('') }
+// on phones the details (upgrade and buy buttons) sit below the jet: picking a jet or weapon glides down to them
+function hgPeek() { if (!matchMedia('(max-width:820px)').matches) return; const w = $('hgWrap'), r = $('hgR'); setTimeout(() => { try { w.scrollTo({ top: w.scrollTop + r.getBoundingClientRect().top - w.getBoundingClientRect().top - w.clientHeight * .3, behavior: 'smooth' }) } catch (e) { } }, 60) }
 function renderHangar() {
   refreshTop();
   const L = $('hgL'), R = $('hgR');
@@ -2416,11 +2453,11 @@ function armStats(k, lv) {
 }
 $('hangar').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
-  if (d.jet) { hgJet = d.jet; renderHangar(); sfx('click', .3) }
+  if (d.jet) { hgJet = d.jet; renderHangar(); sfx('click', .3); hgPeek() }
   else if (d.up) { const lv = S.jets[hgJet][d.up], c = trackCost(hgJet, lv + 1); if (S.cr >= c && lv < 5) { S.cr -= c; S.jets[hgJet][d.up]++; save(); sfx('pickup', .6, .9); toast(TRACKS.find(x => x.k === d.up).name + ' upgraded to ' + (lv + 1)); renderHangar() } }
   else if (d.fly) { S.jet = d.fly; S.bombs = M.min(S.bombs, JETS[S.jet].bombs + perk('pay')); save(); sfx('boost', .4); renderHangar() }
   else if (d.buyjet) { const j = JETS[d.buyjet]; if (S.cr >= j.price) { S.cr -= j.price; S.jets[d.buyjet] = { a: 0, s: 0, e: 0, r: 0 }; S.jet = d.buyjet; save(); sfx('pickup', .7, .7); toast(j.name + ' added to your hangar'); renderHangar() } }
-  else if (d.arm) { hgArm = d.arm; renderHangar(); sfx('click', .3) }
+  else if (d.arm) { hgArm = d.arm; renderHangar(); sfx('click', .3); hgPeek() }
   else if (d.slot) { hgArm = S.eq[d.slot] || ARM_ORDER[d.slot][0]; renderHangar(); sfx('click', .3) }
   else if (d.buyarm) { const a = ARMS[d.buyarm]; if (S.cr >= a.price) { S.cr -= a.price; S.arms[d.buyarm] = 1; S.eq[a.slot] = d.buyarm; save(); sfx('pickup', .7, .8); toast(a.name + ' bought and equipped'); renderHangar() } }
   else if (d.uparm) { const lv = S.arms[d.uparm], c = armUpCost(d.uparm, lv); if (S.cr >= c && lv < 5) { S.cr -= c; S.arms[d.uparm]++; save(); sfx('pickup', .6, .9); renderHangar() } }
