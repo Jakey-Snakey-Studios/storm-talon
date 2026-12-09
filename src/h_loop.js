@@ -11,12 +11,17 @@ function applyQuality() {
   resize();
 }
 function adaptQuality(dt) {
-  // Only ever steps the resolution down, at most once every 6 s, and never while a mission is starting.
-  // Stepping up and down made the canvas reallocate over and over, which showed as screen flicker.
-  if (S.set.q !== 'auto' || G.hold) return;
-  perfAvg = lerp(perfAvg, M.min(dt, .05) * 1000, .03); if (++perfN < 360) return; perfN = 0;
-  if (perfAvg > 24 && PR > .8) { PR = M.max(.8, PR - .2); resize() }
+  // Never changes the resolution during play: a mid-fight change showed as a flicker and a blurrier picture.
+  // If the game runs slow, the lower resolution is saved and used from the next mission (applied on the
+  // loading screen). Phones and iPads never go below 1x, so the picture stays sharp.
+  if (S.set.q !== 'auto') return;
+  if (G.on && !G.hold && !G.paused) {
+    perfAvg = lerp(perfAvg, M.min(dt, .05) * 1000, .03); if (++perfN < 600) return; perfN = 0;
+    const floor = IS_TOUCH ? 1 : .8;
+    if (perfAvg > 26 && PR > floor) PR_NEXT = M.max(floor, PR - .25);
+  } else if (PR_NEXT && G.hold) { PR = PR_NEXT; PR_NEXT = 0; resize(); perfAvg = 16; perfN = 0 }
 }
+let PR_NEXT = 0;
 
 // ================= title backdrop =================
 function titleScene() {

@@ -81,12 +81,14 @@ const pips = (n, m = 5) => '<div class="pips">' + Array.from({ length: m }, (_, 
 const costTag = c => `<span class="cost${S.cr < c ? ' no' : ''}"><span class="cr" style="display:inline-flex"></span>${fmt(c)}</span>`;
 function statRows(rows) { return rows.map(([n, v, max, nv, txt]) => `<div class="stat"><span>${n}</span><div class="sb"><i style="width:${clamp(v / max * 100, 2, 100)}%"></i>${nv > v ? `<u style="left:${v / max * 100}%;width:${(nv - v) / max * 100}%"></u>` : ''}</div><em>${txt ?? M.round(v)}</em></div>`).join('') }
 // on phones the details (upgrade and buy buttons) sit below the jet: picking a jet or weapon glides down to them
-function hgPeek() { if (!matchMedia('(max-width:820px)').matches) return; const w = $('hgWrap'), r = $('hgR'); setTimeout(() => { try { w.scrollTo({ top: w.scrollTop + r.getBoundingClientRect().top - w.getBoundingClientRect().top - w.clientHeight * .3, behavior: 'smooth' }) } catch (e) { } }, 60) }
+function hgPeek() { // phones: the item list is a sideways strip; keep the picked item in view and the details at the top
+  if (!matchMedia('(max-width:820px)').matches) return;
+  setTimeout(() => { try { const on = $('hgL').querySelector('.item.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); $('hgR').scrollTop = 0 } catch (e) { } }, 60) }
 function renderHangar() {
-  refreshTop();
+  refreshTop(); $('hgWrap').dataset.t = hgTab;
   const L = $('hgL'), R = $('hgR');
   if (hgTab === 'jets') {
-    L.innerHTML = '<div class="sec">Jets</div>' + JET_ORDER.map(k => { const j = JETS[k], own = !!S.jets[k], lock = S.lv < j.lv; return `<button class="item${hgJet === k ? ' on' : ''}${lock && !own ? ' lock' : ''}" data-jet="${k}"><span class="ic jthumb"${lock && !own ? '' : ` style="background-image:url(fx/jets/${j.spr}.webp)"`}>${lock && !own ? '🔒' : ''}</span><span class="t"><b>${j.name}</b><span>${j.cls}${own ? (S.jet === k ? ' · Flying' : ' · Owned') : lock ? ' · Pilot level ' + j.lv : ' · ' + fmt(j.price) + ' cr'}</span></span></button>` }).join('');
+    L.innerHTML = '<div class="sec">Jets</div><div class="strip">' + JET_ORDER.map(k => { const j = JETS[k], own = !!S.jets[k], lock = S.lv < j.lv; return `<button class="item${hgJet === k ? ' on' : ''}${lock && !own ? ' lock' : ''}" data-jet="${k}"><span class="ic jthumb"${lock && !own ? '' : ` style="background-image:url(fx/jets/${j.spr}.webp)"`}>${lock && !own ? '🔒' : ''}</span><span class="t"><b>${j.name}</b><span>${j.cls}${own ? (S.jet === k ? ' · Flying' : ' · Owned') : lock ? ' · Pilot level ' + j.lv : ' · ' + fmt(j.price) + ' cr'}</span></span></button>` }).join('') + '</div>';
     const j = JETS[hgJet], own = S.jets[hgJet], up = own || { a: 0, s: 0, e: 0, r: 0 };
     const hp = j.hp * (1 + .15 * up.a), sh = j.sh * (1 + .18 * up.s), sp = j.spd * (1 + .06 * up.e), rf = 1 + .06 * up.r;
     let h = `<div class="sec">${j.name} · ${j.cls}</div><div class="mu" style="font-size:13px;margin-bottom:6px">${j.perk}</div>` + statRows([['Hull', hp, 300], ['Shield', sh, 250], ['Speed', sp, 1.8, 0, M.round(sp * 100) + '%'], ['Fire Rate', rf, 1.5, 0, M.round(rf * 100) + '%'], ['Mega Bombs', j.bombs + perk('pay'), 6]]);
@@ -99,7 +101,7 @@ function renderHangar() {
   } else if (hgTab === 'arms') {
     // no scrolling: one slot at a time, picked with a segmented control (Primary / Secondary / Support)
     const slotNow = ARMS[hgArm].slot;
-    L.innerHTML = `<div class="seg armseg">${['p', 's', 'u'].map(sl => `<button data-slot="${sl}" class="${sl === slotNow ? 'on' : ''}">${SLOT_NAME[sl]}</button>`).join('')}</div>` + [slotNow].map(sl => ARM_ORDER[sl].map(k => { const a = ARMS[k], lv = S.arms[k] || 0, lock = !lv && S.lv < a.lv, eq = S.eq[sl] === k; return `<button class="item${hgArm === k ? ' on' : ''}${lock ? ' lock' : ''}" data-arm="${k}"><span class="ic">${a.ic}</span><span class="t"><b>${a.name}</b><span>${eq ? 'Equipped' : lv ? 'Owned' : lock ? 'Pilot level ' + a.lv : fmt(a.price) + ' cr'}</span>${lv ? pips(lv) : ''}</span></button>` }).join('')).join('');
+    L.innerHTML = `<div class="seg armseg">${['p', 's', 'u'].map(sl => `<button data-slot="${sl}" class="${sl === slotNow ? 'on' : ''}">${SLOT_NAME[sl]}</button>`).join('')}</div><div class="strip">` + [slotNow].map(sl => ARM_ORDER[sl].map(k => { const a = ARMS[k], lv = S.arms[k] || 0, lock = !lv && S.lv < a.lv, eq = S.eq[sl] === k; return `<button class="item${hgArm === k ? ' on' : ''}${lock ? ' lock' : ''}" data-arm="${k}"><span class="ic">${a.ic}</span><span class="t"><b>${a.name}</b><span>${eq ? 'Equipped' : lv ? 'Owned' : lock ? 'Pilot level ' + a.lv : fmt(a.price) + ' cr'}</span>${lv ? pips(lv) : ''}</span></button>` }).join('')).join('') + '</div>';
     const a = ARMS[hgArm], lv = S.arms[hgArm] || 0, eq = S.eq[a.slot] === hgArm, lock = !lv && S.lv < a.lv;
     let h = `<div class="sec">${SLOT_NAME[a.slot]}</div><h3 style="font-size:20px">${a.ic} ${a.name}</h3><div class="mu" style="margin:6px 0 8px">${a.d}</div>` + armStats(hgArm, lv);
     if (lock) h += `<div class="mu" style="text-align:center;margin-top:10px">Unlocks at pilot level ${a.lv}</div>`;
