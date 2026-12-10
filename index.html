@@ -3519,7 +3519,7 @@ function renderHangar() {
     R.innerHTML = h; hgSetJet(S.jet);
   } else {
     const need = xpNeed(S.lv);
-    L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:12px;margin-top:4px">${S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP'}</div><div class="sec">Perk Points</div><div style="font:400 28px Audiowide;color:var(--am)">${S.pts}</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks</button><div class="sec">Cards · ${Object.keys(S.cards || {}).length} / ${CARDS.length}</div><div class="achl">${CARDS.filter(c => S.cards && S.cards[c.k]).map(c => `<span class="ok">◆</span><span>${c.n} · ${c.d}</span>`).join('')}<span class="no">◇</span><span class="no">${CARDS.length - Object.keys(S.cards || {}).length} hidden with downed scouts</span></div><div class="sec">Feats</div><div class="achl">${ACH.map(a => `<span class="${S.ach && S.ach[a.k] ? 'ok' : 'no'}">${S.ach && S.ach[a.k] ? '✔' : '·'}</span><span>${a.n} · ${a.d}</span>`).join('')}</div><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / 45 · Gauntlet Best ${fmt(S.gauntlet || 0)}</div>`;
+    L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:12px;margin-top:4px">${S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP'}</div><div class="sec">Perk Points</div><div style="font:400 28px Audiowide;color:var(--am)">${S.pts}</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks</button><div class="sec">Cards · ${Object.keys(S.cards || {}).length} / ${CARDS.length}</div><div class="achl">${CARDS.filter(c => S.cards && S.cards[c.k]).map(c => `<span class="ok">◆</span><span>${c.n} · ${c.d}</span>`).join('')}<span class="no">◇</span><span class="no">${CARDS.length - Object.keys(S.cards || {}).length} more · Three-star missions to earn</span></div><div class="sec">Feats</div><div class="achl">${ACH.map(a => `<span class="${S.ach && S.ach[a.k] ? 'ok' : 'no'}">${S.ach && S.ach[a.k] ? '✔' : '·'}</span><span>${a.n} · ${a.d}</span>`).join('')}</div><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / 45 · Gauntlet Best ${fmt(S.gauntlet || 0)}</div>`;
     $('pName').addEventListener('change', e => { S.name = e.target.value.trim().slice(0, 14) || 'Pilot'; save(); refreshTop() });
     $('respec').addEventListener('click', () => { let n = 0; for (const k in S.perks) n += S.perks[k]; S.perks = {}; S.pts += n; save(); renderHangar(); toast(n ? n + ' Points Returned' : 'No Perks to Reset') });
     R.innerHTML = '<div class="perkgrid">' + Object.entries(PERKS).map(([b, br]) => `<div class="pcol"><h4 style="color:${br.col}">${br.name} · ${branchPts(b)}</h4>` + br.list.map(p => { const r = perk(p.k), max = r >= p.max, lock = branchPts(b) < p.req, can = !max && !lock && S.pts > 0; return `<button class="perk${max ? ' max' : ''}${lock ? ' lock' : ''}${can ? ' can' : ''}" data-perk="${b}:${p.k}"><b>${p.name} ${r}/${p.max}</b><span>${p.d}${lock ? '<br>Needs ' + p.req + ' Points in ' + br.name : ''}</span></button>` }).join('') + '</div>').join('') + '</div>';
@@ -3913,7 +3913,7 @@ const BOONS = [
   { k: 'magnet', n: 'Tractor', d: 'Huge pickup range', ic: '⊕' }, { k: 'heal', n: 'Regrowth', d: 'Hull heals while firing', ic: '✚' },
   { k: 'barrel', n: 'Extra Barrel', d: '+1 gun level', ic: '⁞' }, { k: 'chain', n: 'Storm', d: 'Hits arc to nearby enemies', ic: 'ϟ' },
 ];
-// cards: found by rescuing a downed scout hidden in each mission; each is a small permanent bonus
+// cards: earned the first time you three-star a mission; each is a small permanent bonus
 const CARDS = [
   { k: 'c_dmg', n: 'Old Wounds', d: '+5% damage' }, { k: 'c_rof', n: 'Quick Hands', d: '+5% fire rate' }, { k: 'c_hp', n: 'Thick Shell', d: '+10% hull' },
   { k: 'c_cr', n: 'Scavenger', d: '+8% credits' }, { k: 'c_drv', n: 'Live Wire', d: '+15% Drive charge' }, { k: 'c_mag', n: 'Long Reach', d: '+25% pickup range' },
@@ -3933,7 +3933,7 @@ const ACH = [
   { k: 'untouched', n: 'Untouched', d: 'Beat a boss without being hit', pat: 'untouched' },
   { k: 'overload', n: 'Overload', d: 'Reach a x100 combo', pat: 'overload' },
   { k: 'sovereign', n: 'Sovereign', d: 'Beat an Elite boss', pat: 'sovereign' },
-  { k: 'rescuer', n: 'Shepherd', d: 'Rescue 5 downed scouts', pat: 'shepherd' },
+  { k: 'rescuer', n: 'Shepherd', d: 'Collect 5 cards', pat: 'shepherd' },
   { k: 'breaker', n: 'Breakpoint', d: 'Break three times in one mission', pat: 'fracture' },
   { k: 'goldchain', n: 'Gilded', d: 'Collect a 10,000 medal', pat: 'gilded' },
 ];
@@ -3973,7 +3973,7 @@ function metaStart() {
   if (G.mod === 'swarm') G.swarm = 1; else G.swarm = 0;
   if (card('c_bomb')) P.bombs = M.min(P.bombMax + 1, P.bombs + 1);
   // the secret: a downed alien scout somewhere in this mission; hover over it to bring it home
-  if (G.mode === 'mission' || G.mode === 'daily') { const r = RNG(G.sec * 31 + G.idx * 7 + 3); G.secretAt = G.len * (.25 + r() * .5); G.secretX = (r() - .5) * FIELD.vw * .6 }
+  G.secretAt = undefined; // the downed-scout rescue was removed (Jacob, Dec 9)
   applyMusicRate(1);
 }
 
@@ -4083,7 +4083,7 @@ function metaKill(e) {
   if (G.combo === 25 || G.combo === 50 || G.combo === 100) sass('combo');
 }
 // a crippled jet instead of a kill, now and then
-function metaPreKill(e) { if (e.air && !e.dis && !e.mini && !e.boss && e.r < 2.5 && G.esc.length < 2 && M.random() < .1) { cripple(e); return true } return false }
+function metaPreKill(e) { return false } // captures removed (Jacob, Dec 9)
 // hit hook: arcs, echo rounds
 function metaHit(e, p) { const tr = P.st.traits || {}; if (tr.chain && M.random() < .2) { let best = null, bd = 64; for (const o of ENEMIES) if (o.alive && o !== e) { const d = (o.sx - e.sx) ** 2 + (o.sz - e.sz) ** 2; if (d < bd) { bd = d; best = o } } if (best) { zap(e.sx, e.sz, best.sx, best.sz, P.pcol || [.5, .9, 1]); hitEnemy(best, p.dmg * .5, best.sx, best.sz, true) } } }
 
@@ -4168,6 +4168,7 @@ function metaResult(won) {
   if (won && G.mis && G.mis.boss) { if (!G.hitsTaken) unlockAch('untouched'); dropLootDirect(1) }
   if (G.mode === 'daily') { const d = dayKey(); S.daily[d] = M.max(S.daily[d] || 0, G.score); rows.push(['Daily Best', fmt(S.daily[d])]) }
   // the invasion: winning takes ground; Earth hits back somewhere you already hold
+  if (won && G.mode === 'mission' && (S.stars[key] || 0) >= 3 && !S.cardFrom?.[key]) { (S.cardFrom || (S.cardFrom = {}))[key] = 1; const own = CARDS.filter(c => !S.cards[c.k]); if (own.length) { const c = own[0]; S.cards[c.k] = 1; rows.push(['Card', c.n]); if (Object.keys(S.cards).length >= 5) unlockAch('rescuer') } }
   if (won && G.mode === 'mission') {
     S.terr[key] = 'held'; if (G.defend) { rows.push(['Region', 'Defended']); S.cr += 800 }
     for (const k in S.terr) if (S.terr[k] === 'contest' && k !== key) { S.terr[k + '_n'] = (S.terr[k + '_n'] || 0) + 1; if (S.terr[k + '_n'] >= 2) { S.terr[k] = 'lost'; delete S.terr[k + '_n']; rows.push(['Region Lost', regionName(k)]) } }

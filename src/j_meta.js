@@ -30,7 +30,7 @@ const BOONS = [
   { k: 'magnet', n: 'Tractor', d: 'Huge pickup range', ic: '⊕' }, { k: 'heal', n: 'Regrowth', d: 'Hull heals while firing', ic: '✚' },
   { k: 'barrel', n: 'Extra Barrel', d: '+1 gun level', ic: '⁞' }, { k: 'chain', n: 'Storm', d: 'Hits arc to nearby enemies', ic: 'ϟ' },
 ];
-// cards: found by rescuing a downed scout hidden in each mission; each is a small permanent bonus
+// cards: earned the first time you three-star a mission; each is a small permanent bonus
 const CARDS = [
   { k: 'c_dmg', n: 'Old Wounds', d: '+5% damage' }, { k: 'c_rof', n: 'Quick Hands', d: '+5% fire rate' }, { k: 'c_hp', n: 'Thick Shell', d: '+10% hull' },
   { k: 'c_cr', n: 'Scavenger', d: '+8% credits' }, { k: 'c_drv', n: 'Live Wire', d: '+15% Drive charge' }, { k: 'c_mag', n: 'Long Reach', d: '+25% pickup range' },
@@ -50,7 +50,7 @@ const ACH = [
   { k: 'untouched', n: 'Untouched', d: 'Beat a boss without being hit', pat: 'untouched' },
   { k: 'overload', n: 'Overload', d: 'Reach a x100 combo', pat: 'overload' },
   { k: 'sovereign', n: 'Sovereign', d: 'Beat an Elite boss', pat: 'sovereign' },
-  { k: 'rescuer', n: 'Shepherd', d: 'Rescue 5 downed scouts', pat: 'shepherd' },
+  { k: 'rescuer', n: 'Shepherd', d: 'Collect 5 cards', pat: 'shepherd' },
   { k: 'breaker', n: 'Breakpoint', d: 'Break three times in one mission', pat: 'fracture' },
   { k: 'goldchain', n: 'Gilded', d: 'Collect a 10,000 medal', pat: 'gilded' },
 ];
@@ -90,7 +90,7 @@ function metaStart() {
   if (G.mod === 'swarm') G.swarm = 1; else G.swarm = 0;
   if (card('c_bomb')) P.bombs = M.min(P.bombMax + 1, P.bombs + 1);
   // the secret: a downed alien scout somewhere in this mission; hover over it to bring it home
-  if (G.mode === 'mission' || G.mode === 'daily') { const r = RNG(G.sec * 31 + G.idx * 7 + 3); G.secretAt = G.len * (.25 + r() * .5); G.secretX = (r() - .5) * FIELD.vw * .6 }
+  G.secretAt = undefined; // the downed-scout rescue was removed (Jacob, Dec 9)
   applyMusicRate(1);
 }
 
@@ -200,7 +200,7 @@ function metaKill(e) {
   if (G.combo === 25 || G.combo === 50 || G.combo === 100) sass('combo');
 }
 // a crippled jet instead of a kill, now and then
-function metaPreKill(e) { if (e.air && !e.dis && !e.mini && !e.boss && e.r < 2.5 && G.esc.length < 2 && M.random() < .1) { cripple(e); return true } return false }
+function metaPreKill(e) { return false } // captures removed (Jacob, Dec 9)
 // hit hook: arcs, echo rounds
 function metaHit(e, p) { const tr = P.st.traits || {}; if (tr.chain && M.random() < .2) { let best = null, bd = 64; for (const o of ENEMIES) if (o.alive && o !== e) { const d = (o.sx - e.sx) ** 2 + (o.sz - e.sz) ** 2; if (d < bd) { bd = d; best = o } } if (best) { zap(e.sx, e.sz, best.sx, best.sz, P.pcol || [.5, .9, 1]); hitEnemy(best, p.dmg * .5, best.sx, best.sz, true) } } }
 
@@ -285,6 +285,7 @@ function metaResult(won) {
   if (won && G.mis && G.mis.boss) { if (!G.hitsTaken) unlockAch('untouched'); dropLootDirect(1) }
   if (G.mode === 'daily') { const d = dayKey(); S.daily[d] = M.max(S.daily[d] || 0, G.score); rows.push(['Daily Best', fmt(S.daily[d])]) }
   // the invasion: winning takes ground; Earth hits back somewhere you already hold
+  if (won && G.mode === 'mission' && (S.stars[key] || 0) >= 3 && !S.cardFrom?.[key]) { (S.cardFrom || (S.cardFrom = {}))[key] = 1; const own = CARDS.filter(c => !S.cards[c.k]); if (own.length) { const c = own[0]; S.cards[c.k] = 1; rows.push(['Card', c.n]); if (Object.keys(S.cards).length >= 5) unlockAch('rescuer') } }
   if (won && G.mode === 'mission') {
     S.terr[key] = 'held'; if (G.defend) { rows.push(['Region', 'Defended']); S.cr += 800 }
     for (const k in S.terr) if (S.terr[k] === 'contest' && k !== key) { S.terr[k + '_n'] = (S.terr[k + '_n'] || 0) + 1; if (S.terr[k + '_n'] >= 2) { S.terr[k] = 'lost'; delete S.terr[k + '_n']; rows.push(['Region Lost', regionName(k)]) } }
