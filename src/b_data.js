@@ -123,31 +123,31 @@ const GROUNDS = {
 // (frightened, then defiant). Each mission: s = start, m = halfway, b = before the boss or final wave, w = won.
 const STORY = [
   [
-    { s: ['HIVE', 'Scout. Their coast is undefended. Begin.'], m: ['EARTH', 'Unknown craft over the beach. It\'s not ours!'], b: ['EARTH', 'Gunships up. Bring it down!'], w: ['HIVE', 'Good. They have seen you now.'] },
-    { s: ['HIVE', 'Their boats carry fuel inland. Sink them.'], m: ['EARTH', 'Harbour is burning. Where are the jets?'], b: ['HIVE', 'A heavy ship comes. Do not flinch.'], w: ['EARTH', 'Harbour lost. Pull back to the islands.'] },
-    { s: ['EARTH', 'All island guns, weapons free.'], m: ['HIVE', 'Their guns are slow. You are not.'], b: ['EARTH', 'It\'s through the guns. Send everything!'], w: ['HIVE', 'The islands are ours. Keep moving.'] },
-    { s: ['EARTH', 'Every interceptor on the coast. Now!'], m: ['HIVE', 'They come in numbers. Numbers are not enough.'], b: ['EARTH', 'Last squadron up. Hold it here!'], w: ['EARTH', 'Interceptor wing gone. It can\'t be one ship…'] },
-    { s: ['HIVE', 'Their flagship guards the coast. Break it.'], m: ['EARTH', 'Leviathan, it\'s coming straight for you.'], b: ['EARTH', 'Leviathan, open fire. All batteries!'], w: ['HIVE', 'The coast is open. Go inland.'] },
+    { s: ['HIVE', 'Scout. Their coast is undefended. Begin.'], m: ['EARTH', 'Bogey over the beach! Somebody call the President!'], b: ['EARTH', 'Gunships up! Show it some freedom, boys!'], w: ['HIVE', 'Good. They have seen you now.'] },
+    { s: ['HIVE', 'Their boats carry fuel inland. Sink them.'], m: ['EARTH', 'Harbor\'s on fire! Where in the Sam Hill are our jets?'], b: ['HIVE', 'A heavy ship comes. Do not flinch.'], w: ['EARTH', 'We lost the harbor. Tell Mom I love her.'] },
+    { s: ['EARTH', 'All guns, weapons free! Light \'em up, America!'], m: ['HIVE', 'Their guns are slow. You are not.'], b: ['EARTH', 'It\'s through! Send everything! Send the Marines!'], w: ['HIVE', 'The islands are ours. Keep moving.'] },
+    { s: ['EARTH', 'Scramble every jet! This is the U-S-of-A!'], m: ['HIVE', 'They come in numbers. Numbers are not enough.'], b: ['EARTH', 'Eagle Squadron, hold the line! For apple pie!'], w: ['EARTH', 'Whole wing\'s gone. One ship? Not on the Fourth!'] },
+    { s: ['HIVE', 'Their flagship guards the coast. Break it.'], m: ['EARTH', 'Leviathan, it\'s coming. Hoist the big flag.'], b: ['EARTH', 'Leviathan, all guns! Play the anthem! LOUDER!'], w: ['HIVE', 'The coast is open. Go inland.'] },
   ],
   [
-    { s: ['HIVE', 'The badlands feed their war. Burn the roads.'], m: ['EARTH', 'Armour, scatter! It hunts in the open!'], b: ['EARTH', 'Gunship inbound. Hold the canyon.'], w: ['HIVE', 'Their columns are broken.'] },
-    { s: ['HIVE', 'Fire their fuel. Their machines will starve.'], m: ['EARTH', 'Oil field is going up. Get the crews out!'], b: ['EARTH', 'Save the main tanks. Whatever it takes!'], w: ['EARTH', 'We lost the field. All of it.'] },
-    { s: ['EARTH', 'Flak batteries along the mesa. Fill the sky.'], m: ['HIVE', 'Fly low. Let their guns waste themselves.'], b: ['EARTH', 'It\'s in the canyon. Close the gate!'], w: ['HIVE', 'The canyon is ours.'] },
-    { s: ['EARTH', 'Bombers, push for the alien beachhead.'], m: ['HIVE', 'They try to reach the landing site. Stop them.'], b: ['EARTH', 'Escort the bombers through. Go!'], w: ['EARTH', 'Bomber group lost. Recall. Recall.'] },
-    { s: ['EARTH', 'Black Talon, you\'re cleared. Kill that thing.'], m: ['HIVE', 'Their best ship hunts you. Let it come.'], b: ['EARTH', 'Black Talon on station. This ends now.'], w: ['HIVE', 'Their pride falls. Only the north remains.'] },
+    { s: ['HIVE', 'The badlands feed their war. Burn the roads.'], m: ['EARTH', 'Armor, scatter! Protect the barbecue trailer!'], b: ['EARTH', 'Gunship inbound. Don\'t mess with Texas!'], w: ['HIVE', 'Their columns are broken.'] },
+    { s: ['HIVE', 'Fire their fuel. Their machines will starve.'], m: ['EARTH', 'Not the oil! Anything but the oil!'], b: ['EARTH', 'Save the main tanks! Gas is $2.99 here!'], w: ['EARTH', 'Field\'s gone. Gas just hit nine bucks a gallon.'] },
+    { s: ['EARTH', 'Flak up! Fill that sky like a Fourth of July!'], m: ['HIVE', 'Fly low. Let their guns waste themselves.'], b: ['EARTH', 'It\'s in the canyon! Close the gate, y\'all!'], w: ['HIVE', 'The canyon is ours.'] },
+    { s: ['EARTH', 'Bombers, go! Deliver some democracy, express!'], m: ['HIVE', 'They try to reach the landing site. Stop them.'], b: ['EARTH', 'Escorts! Get those bombers through! USA! USA!'], w: ['EARTH', 'Bombers down. Somebody cancel the parade.'] },
+    { s: ['EARTH', 'Black Talon, you\'re cleared, son. Make Uncle Sam proud.'], m: ['HIVE', 'Their best ship hunts you. Let it come.'], b: ['EARTH', 'Black Talon here. Time for some good old payback.'], w: ['HIVE', 'Their pride falls. Only the north remains.'] },
   ],
   [
-    { s: ['HIVE', 'The cold north. Their last stronghold.'], m: ['EARTH', 'It\'s here. Wake everyone up!'], b: ['EARTH', 'Gunship, keep it off the coast!'], w: ['HIVE', 'The coast is ours. Press on.'] },
-    { s: ['HIVE', 'Icebreakers keep their fortress fed. Sink them.'], m: ['EARTH', 'Convoy under attack. Break formation!'], b: ['EARTH', 'Protect the last ship. Anything!'], w: ['EARTH', 'The convoy\'s gone. We\'re cut off.'] },
-    { s: ['EARTH', 'Outer guns, hold the gate. No one passes.'], m: ['HIVE', 'The gate cracks. Keep striking.'], b: ['EARTH', 'It\'s at the gate. Everything you have!'], w: ['HIVE', 'The gate is open.'] },
-    { s: ['EARTH', 'Aces, this is our last good chance.'], m: ['HIVE', 'Their finest. Still not enough.'], b: ['EARTH', 'Lead ace up. For everyone back home.'], w: ['EARTH', 'All aces down. God help us.'] },
-    { s: ['HIVE', 'The Iron Crown. Break it and the planet kneels.'], m: ['EARTH', 'Crown, it\'s coming. Raise the shields.'], b: ['EARTH', 'This is Iron Crown. We do not fall.'], w: ['HIVE', 'It is done. This world is ours.'] },
+    { s: ['HIVE', 'The cold north. Their last stronghold.'], m: ['EARTH', 'It\'s here! Wake up, Alaska!'], b: ['EARTH', 'Gunship, keep it off our coast! Yeehaw!'], w: ['HIVE', 'The coast is ours. Press on.'] },
+    { s: ['HIVE', 'Icebreakers keep their fortress fed. Sink them.'], m: ['EARTH', 'Convoy hit! Save the hot dog supply!'], b: ['EARTH', 'Last ship\'s got all the bald eagles! Protect it!'], w: ['EARTH', 'Convoy\'s gone. No more ketchup. This is war.'] },
+    { s: ['EARTH', 'Hold the gate! Nobody gets past a Patriot!'], m: ['HIVE', 'The gate cracks. Keep striking.'], b: ['EARTH', 'It\'s at the gate! Fire the freedom cannons!'], w: ['HIVE', 'The gate is open.'] },
+    { s: ['EARTH', 'Aces, saddle up. America\'s counting on you.'], m: ['HIVE', 'Their finest. Still not enough.'], b: ['EARTH', 'Lead ace up. For baseball. For Mom. For America.'], w: ['EARTH', 'All aces down. God bless America. Seriously, help.'] },
+    { s: ['HIVE', 'The Iron Crown. Break it and the planet kneels.'], m: ['EARTH', 'Crown, it\'s coming! Raise the flags! ALL the flags!'], b: ['EARTH', 'This is Iron Crown. We don\'t do surrender. It\'s un-American.'], w: ['HIVE', 'It is done. This world is ours.'] },
   ],
 ];
 // overheard when something big goes up, and when you're hurt
-const CHATTER = { boom: [['EARTH', 'We\'ve lost the base!'], ['EARTH', 'Depot\'s gone. Fall back!'], ['EARTH', 'Fuel\'s cooking off. Get clear!'], ['EARTH', 'Command post is down!'], ['EARTH', 'It hit the hangars!']],
+const CHATTER = { boom: [['EARTH', 'They hit the base! And the Walmart!'], ['EARTH', 'Depot\'s gone. There goes the fireworks stash!'], ['EARTH', 'Fuel\'s blowing! Somebody save the pickup!'], ['EARTH', 'Command\'s down! Who\'s got the drone footage?'], ['EARTH', 'Hangars hit! I\'m suing!']],
   hurt: [['HIVE', 'You are damaged. Break off. Recover.'], ['HIVE', 'Your shell is failing. Evade.']],
-  boss: [['EARTH', 'It\'s hurting it. Keep firing!'], ['HIVE', 'It weakens. Finish it.']],
+  boss: [['EARTH', 'Don\'t let it win! Think of the eagles!'], ['HIVE', 'It weakens. Finish it.']],
   gauntlet: [['HIVE', 'They will not stop coming. Neither will you.']] };
 const TIPS = [
   'Drag anywhere to fly. Guns fire while your finger is down.',
