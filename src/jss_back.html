@@ -33,7 +33,7 @@
       a.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Showcase</span>';
       a.addEventListener('click', function () { ui() });
       document.body.appendChild(a);
-      setInterval(function () { var e = C.title && document.querySelector(C.title); var on = !!(e && e.getClientRects().length && !e.closest('.hide') && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0'); a.style.display = on && !rot.classList.contains('on') ? 'flex' : 'none' }, 300);
+      setInterval(function () { var e = C.title && document.querySelector(C.title); var on = !!(e && e.getClientRects().length && !e.closest('.hide') && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0'); if (on) { a.style.pointerEvents = 'none'; a.style.display = 'flex'; var rr = a.getBoundingClientRect(), hh = document.elementFromPoint(rr.left + rr.width / 2, rr.top + rr.height / 2); a.style.pointerEvents = ''; if (hh && hh !== a && !a.contains(hh) && !e.contains(hh) && !/^(CANVAS|BODY|HTML)$/.test(hh.tagName)) on = false } /* hide under panels (Settings, How To Play) opened over the title */ a.style.display = on && !rot.classList.contains('on') ? 'flex' : 'none' }, 300);
     }
     // ---- 2) Turn card ----
     var want = C.orient || 'landscape', rot = document.createElement('div'); rot.id = 'jssRot'; if (want === 'portrait') rot.className = 'p';
