@@ -160,17 +160,25 @@ if (window.visualViewport) visualViewport.addEventListener('resize', () => rzSoo
 // ================= loaders =================
 const gltfL = new GLTFLoader(), texL = new THREE.TextureLoader();
 const MODELS = {}, TEX = {};
-async function loadShip(k) { const j = await (await fetch('models/' + k + '.json')).json(); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
+// a JSON file the game needs. Safari reports an unreadable reply as "The string did not match the expected pattern" with no file name,
+// so: one retry straight from the server (skipping any cached copy), then an error that names the file
+async function getJson(p) {
+  for (let k = 0; k < 2; k++) {
+    try { const r = await fetch(p, k ? { cache: 'reload' } : undefined); if (!r.ok) throw new Error('status ' + r.status); return await r.json() }
+    catch (e) { if (k) throw new Error(p.split('/').pop() + ': ' + e.message) }
+  }
+}
+async function loadShip(k) { const j = await getJson('models/' + k + '.json'); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
 // Claude artifact pages can't serve .glb or .exr files, so there the game reads base64 .json copies of the same files
 // (src/tools/pack_b64.py); GitHub Pages and local testing read the real files
 const B64 = /[?&]b64/.test(location.search) || !/github\.io$|^localhost$|^127\./.test(location.hostname);
 async function fetchBin(p) {
   if (!B64) { const r = await fetch(p); if (!r.ok) throw new Error(p + ' ' + r.status); return r.arrayBuffer() }
-  const j = await (await fetch(p + '.json')).json(), b = atob(j.b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer;
+  const j = await getJson(p + '.json'), b = atob(j.b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer;
 }
 async function loadGlb(path) { const buf = await fetchBin(path); return new Promise((res, rej) => gltfL.parse(buf, path.replace(/[^/]*$/, ''), g => res(g.scene), rej)) }
 async function loadGround(n) { const t = await texL.loadAsync('tex/ground/' + n + (n === 'road' ? '.png' : '.webp')); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; TEX['g_' + n] = t; return t }
-async function loadJsonGlb(path) { const j = await (await fetch(path)).json(); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
+async function loadJsonGlb(path) { const j = await getJson(path); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
 async function loadPbr(n) { // ambientCG colour + normal pair from tex/pbr; avg = mean colour, so detail can be applied around 1.0
   const [c, nm] = await Promise.all([texL.loadAsync('tex/pbr/' + n + '_c.webp'), texL.loadAsync('tex/pbr/' + n + '_n.webp')]);
   c.colorSpace = THREE.SRGBColorSpace; for (const t of [c, nm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8 }

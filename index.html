@@ -778,17 +778,25 @@ if (window.visualViewport) visualViewport.addEventListener('resize', () => rzSoo
 // ================= loaders =================
 const gltfL = new GLTFLoader(), texL = new THREE.TextureLoader();
 const MODELS = {}, TEX = {};
-async function loadShip(k) { const j = await (await fetch('models/' + k + '.json')).json(); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
+// a JSON file the game needs. Safari reports an unreadable reply as "The string did not match the expected pattern" with no file name,
+// so: one retry straight from the server (skipping any cached copy), then an error that names the file
+async function getJson(p) {
+  for (let k = 0; k < 2; k++) {
+    try { const r = await fetch(p, k ? { cache: 'reload' } : undefined); if (!r.ok) throw new Error('status ' + r.status); return await r.json() }
+    catch (e) { if (k) throw new Error(p.split('/').pop() + ': ' + e.message) }
+  }
+}
+async function loadShip(k) { const j = await getJson('models/' + k + '.json'); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
 // Claude artifact pages can't serve .glb or .exr files, so there the game reads base64 .json copies of the same files
 // (src/tools/pack_b64.py); GitHub Pages and local testing read the real files
 const B64 = /[?&]b64/.test(location.search) || !/github\.io$|^localhost$|^127\./.test(location.hostname);
 async function fetchBin(p) {
   if (!B64) { const r = await fetch(p); if (!r.ok) throw new Error(p + ' ' + r.status); return r.arrayBuffer() }
-  const j = await (await fetch(p + '.json')).json(), b = atob(j.b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer;
+  const j = await getJson(p + '.json'), b = atob(j.b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer;
 }
 async function loadGlb(path) { const buf = await fetchBin(path); return new Promise((res, rej) => gltfL.parse(buf, path.replace(/[^/]*$/, ''), g => res(g.scene), rej)) }
 async function loadGround(n) { const t = await texL.loadAsync('tex/ground/' + n + (n === 'road' ? '.png' : '.webp')); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; TEX['g_' + n] = t; return t }
-async function loadJsonGlb(path) { const j = await (await fetch(path)).json(); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
+async function loadJsonGlb(path) { const j = await getJson(path); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
 async function loadPbr(n) { // ambientCG colour + normal pair from tex/pbr; avg = mean colour, so detail can be applied around 1.0
   const [c, nm] = await Promise.all([texL.loadAsync('tex/pbr/' + n + '_c.webp'), texL.loadAsync('tex/pbr/' + n + '_n.webp')]);
   c.colorSpace = THREE.SRGBColorSpace; for (const t of [c, nm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8 }
@@ -2089,7 +2097,7 @@ const FLASHMAT = new THREE.MeshBasicMaterial({ color: 0xffffff });
 // into 7 bank frames; in game it is one flat quad that casts a real shadow and swaps frames as it banks.
 const JSPR = {};
 async function loadJetSprites() {
-  const meta = await (await fetch('fx/jets/jets.json')).json();
+  const meta = await getJson('fx/jets/jets.json');
   await Promise.all(Object.keys(meta).map(async k => {
     const t = await texL.loadAsync('fx/jets/' + k + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.repeat.set(1 / 7, 1);
     JSPR[k] = { tex: t, span: meta[k].span, hero: !!meta[k].hero };
@@ -2099,7 +2107,7 @@ async function loadJetSprites() {
 // pre-rendered ground and sea units: hull strip [coast, desert, arctic] (+ turret strip for tanks), one quad each
 const PSPR = {}, PVARS = ['coast', 'desert', 'arctic'];
 async function loadPropSprites() {
-  const meta = await (await fetch('fx/props/props.json')).json();
+  const meta = await getJson('fx/props/props.json');
   await Promise.all(Object.keys(meta).map(async k => {
     const ld = async n => { const t = await texL.loadAsync('fx/props/' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t };
     const n = meta[k].n || 1, hull = await ld(k); hull.repeat.set(1 / n, 1);
@@ -4401,7 +4409,8 @@ async function boot() {
   jobs.push(() => loadAliens3D().catch(e => console.warn('aliens', e)));
   for (const n of ['mammoth', 'stealthtank']) jobs.push(() => loadGlb('models/st/' + n + '.glb').then(g => { g.traverse(o => { if (o.isMesh) { o.castShadow = true; for (const m of [].concat(o.material)) { if ('roughness' in m) m.roughness = M.max(m.roughness ?? 1, .45); if ('envMapIntensity' in m) m.envMapIntensity = .5 } } }); MODELS['g_st_' + n] = g }).catch(e => console.warn(n, e)));
   jobs.push(() => loadNature().catch(e => console.warn('nature', e)));
-  let n = 0; await Promise.all(jobs.map(j => j().then(() => setP(.05 + ++n / jobs.length * .85))));
+  // six at a time: starting all ~90 downloads at once (many are big base64 model files) spiked memory on the iPad mini
+  let n = 0, nx = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (nx < jobs.length) { const j = jobs[nx++]; await j(); setP(.05 + ++n / jobs.length * .85) } }));
   for (const k of ['turret_Laser_Doble', 'turret_Laser_Quad']) MODELS[k].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.metalness = .6; o.material.roughness = .45 } });
   prepProps(); initFx(); initClouds();
   titleScene(); setHangarJet(S.jet);

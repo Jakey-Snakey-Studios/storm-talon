@@ -30,7 +30,7 @@ const FLASHMAT = new THREE.MeshBasicMaterial({ color: 0xffffff });
 // into 7 bank frames; in game it is one flat quad that casts a real shadow and swaps frames as it banks.
 const JSPR = {};
 async function loadJetSprites() {
-  const meta = await (await fetch('fx/jets/jets.json')).json();
+  const meta = await getJson('fx/jets/jets.json');
   await Promise.all(Object.keys(meta).map(async k => {
     const t = await texL.loadAsync('fx/jets/' + k + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.repeat.set(1 / 7, 1);
     JSPR[k] = { tex: t, span: meta[k].span, hero: !!meta[k].hero };
@@ -40,7 +40,7 @@ async function loadJetSprites() {
 // pre-rendered ground and sea units: hull strip [coast, desert, arctic] (+ turret strip for tanks), one quad each
 const PSPR = {}, PVARS = ['coast', 'desert', 'arctic'];
 async function loadPropSprites() {
-  const meta = await (await fetch('fx/props/props.json')).json();
+  const meta = await getJson('fx/props/props.json');
   await Promise.all(Object.keys(meta).map(async k => {
     const ld = async n => { const t = await texL.loadAsync('fx/props/' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t };
     const n = meta[k].n || 1, hull = await ld(k); hull.repeat.set(1 / n, 1);
