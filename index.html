@@ -481,6 +481,10 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
 .xpbar i{transition:width .9s cubic-bezier(.2,.8,.2,1)}
 .lvup{animation:bump .5s ease-out 1.5s backwards}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+/* menu pass: sector tabs show full names (the row scrolls sideways on narrow phones), settings switches fill their box */
+#secTabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}#secTabs::-webkit-scrollbar{display:none}
+#secTabs .tab{flex:0 0 auto!important;padding:9px 12px!important;overflow:visible!important;text-overflow:clip!important;font-size:12px!important}
+.seg button{flex:1 1 0}
 </style>
 <script src="jss-dev.js"></script>
 </head>
