@@ -167,7 +167,7 @@ function jetMesh(key) { const j = JETS[key]; return j.spr && J3[j.spr] ? jet3D(j
 function spawnPlayer() {
   if (P.m) scene.remove(P.m);
   P.st = calcStats(); const st = P.st;
-  P.pcol = null; P.m = new THREE.Group(); const body = jetMesh(S.jet); addKit(body, kitOf(S.jet)); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
+  P.pcol = null; G.wave = null; G.waveCd = 0; dropWingmen(); P.aegis = 0; G.dry = 0; P.m = new THREE.Group(); const body = jetMesh(S.jet); addKit(body, kitOf(S.jet)); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
   P.mats = []; body.traverse(o => { if (o.isMesh && !o.userData.noFlash) P.mats.push([o, o.material]) });
   P.x = 0; P.z = FIELD.hz * .55; P.tx = P.x; P.tz = P.z; P.vx = P.vz = 0; P.hpMax = P.hp = st.hp; P.shMax = P.sh = st.sh; P.shT = 0; P.roll = 0; P.rollCd = 0; P.rollMax = st.roll; P.od = 0; P.odT = 0;
   P.bombMax = st.bombs; P.bombs = M.min(S.bombs, st.bombs); P.alive = true; P.inv = 1.5; P.fireT = P.secT = 0; P.pow = 0; P.lowHp = false; document.body.classList.remove('lowhp'); P.pup = 0; P.sc = 1; P.pulse = 0; P.barrier = 0; P.barT = 3; P.bank = 0; P.flashT = 0;
@@ -180,20 +180,32 @@ function playerFlash(on) { if (!P.mats) return; for (const [o, m] of P.mats) o.m
 // ================= shots =================
 // player fire: gold tracers (Sky Force / Raptor cannon streams), violet-white beams, plasma bolts; never pink or cyan
 const PCOL = { round: [1, .85, .6], vulcan: [1, .82, .48], laser: [.7, .85, 1], scatter: [1, .7, .35], plasma: [.55, .8, 1], drone: [1, .82, .48], rocket: [1, .85, .55], homing: [1, .9, .65] };
-const PVIS = { pulse: [0, 1.25, .09], round: [0, .8, .11], vulcan: [0, 1.25, .1], laser: [3, 1.1, .22], scatter: [0, 1, .16], plasma: [1, .8, .55], drone: [0, 1.25, .08], rocket: [2, .55, .5], homing: [2, .5, .5] }; // [bullet cell, length k, width]; missiles are 3D, see MISS
+const PVIS = { pulse: [0, 1.25, .12], round: [0, .8, .11], vulcan: [0, 1.25, .1], laser: [3, 1.1, .22], scatter: [0, 1, .16], plasma: [1, .8, .55], drone: [0, 1.25, .08], rocket: [2, .55, .5], homing: [2, .5, .5] }; // [bullet cell, length k, width]; missiles are 3D, see MISS
 function pShot(x, z, ang, spd, dmg, o = {}) {
   const c = o.col || PCOL[o.w] || PCOL.vulcan, s = o.s || 1;
   const vx = M.sin(ang) * spd, vz = -M.cos(ang) * spd;
   const v = PVIS[o.w] || PVIS.vulcan, hd = !o.w || o.w === 'vulcan' || o.w === 'round' || o.w === 'drone' || o.w === 'pulse';
-  return PSH.add({ hd, x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s * v[1], s1: (o.len || 1.6) * s * v[1], sx: v[2], f0: o.kind === 'bomb' ? 0 : v[0], r: c[0], g: c[1], b: c[2], a0: o.w === 'round' ? .4 : .85, a1: o.w === 'round' ? .4 : .85, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0, fast: o.fast || 0 });
+  return PSH.add({ hd, x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s * v[1], s1: (o.len1 || o.len || 1.6) * s * v[1], sx: v[2] * (o.wk || 1), hv: o.hv || 0, seed: M.random() * 100, f0: o.kind === 'bomb' ? 0 : v[0], r: c[0], g: c[1], b: c[2], a0: o.w === 'round' ? .4 : .85, a1: o.w === 'round' ? .4 : .85, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0, fast: o.fast || 0 });
 }
 // alien pulse rifle (think the pulse rifles in Aliens): crazy-fast energy rounds in the ship's engine colour,
 // star-shaped muzzle flashes and a hard electric chatter
 function alienCol() { const J = J3[JETS[S.jet].spr], h = J && J.glow ? J.glow : 0x46c8ff, c = new THREE.Color(h); return [M.min(1, c.r * .85 + .15), M.min(1, c.g * .85 + .15), M.min(1, c.b * .85 + .15)] }
-function pulseFlash(x, y, z, c) {
-  FXA.add({ x, y, z: z - .4, life: .05, s0: 2.6, s1: 3.2, f0: pick(PX.star), rot: rnd(TAU), r: c[0], g: c[1], b: c[2], a0: 1, a1: .3 });
-  FXA.add({ x, y, z: z - 1.3, life: .04, s0: 3.2, s1: 3.6, sx: .16, f0: PX.streak, rot: 0, r: 1, g: 1, b: 1, a0: .9, a1: 0 });
-  FXA.add({ x, y: y + .1, z, life: .07, s0: 2.4, s1: 3.2, f0: PX.glow, r: c[0], g: c[1], b: c[2], a0: .6, a1: 0 });
+function pulseFlash(x, y, z, c, hv) {
+  // barrel end: a forked tongue of plasma thrown forward, a hard glint, and a small arc that jumps sideways off the gun
+  const k = hv ? 1.5 : 1;
+  FXA.add({ x, y, z: z - .5 * k, life: .05, s0: 2.1 * k, s1: 2.9 * k, sx: .6, f0: pick(PX.muzzle), rot: rnd(-.12, .12), r: c[0], g: c[1], b: c[2], a0: 1, a1: .2 });
+  FXA.add({ x, y: y + .02, z: z - .1, life: .045, s0: 1.9 * k, s1: .8, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: 1, a1: 0 });
+  if (M.random() < .4) FXA.add({ x: x + rnd(-.5, .5), y, z: z - .2, life: .06, s0: rnd(1.2, 2), s1: rnd(1.6, 2.4), f0: pick(PX.spark), rot: rnd(TAU), r: c[0], g: c[1], b: c[2], a0: .9, a1: 0 });
+  // an overcharged round kicks a shock ring off the nose and leaves a streak of light down its lane
+  if (hv) { FXA.add({ x, y, z: z - .6, life: .16, s0: 1.2, s1: 5.5, sx: 1, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: .8, a1: 0 });
+    FXA.add({ x, y, z: z - 9, life: .12, s0: 18, s1: 22, sx: .035, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: .5, a1: 0 }) }
+}
+// a pulse round landing: a splash of the ship's own colour, so hits read as alien energy and not as cannon shells
+function pulseHit(x, z, p, hv) {
+  const k = hv ? 1.5 : 1, c = [p.r, p.g, p.b];
+  FXA.add({ x, y: AIR + .7, z, life: .09, s0: 2.2 * k, s1: 3.4 * k, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: 1, a1: 0 });
+  FXA.add({ x, y: AIR + .7, z, life: .14, s0: .8, s1: 3.6 * k, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: .85, a1: 0 });
+  for (let i = 0; i < 2 + (hv ? 2 : 0); i++) { const a = rnd(TAU), v = rnd(10, 24); FXA.add({ x, y: AIR + .7, z, vx: M.sin(a) * v, vz: -M.cos(a) * v, rot: a, life: rnd(.1, .22), s0: rnd(1.2, 2), s1: .2, sx: .16, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0, drag: 6 }) }
 }
 // ---- auto lock-on: a narrow window straight ahead. The nearest target inside it gets a bracket and every barrel
 // toes in on it, so the fire converges into one focused stream. Outside the window the guns fire straight.
@@ -216,7 +228,7 @@ function lockScan(dt) {
 }
 function lockAim(ox, z) { const e = P.lock; if (!e || !e.alive) return 0; const dz = z - e.sz; if (dz < 2) return 0; return clamp(M.atan2(e.sx - ox, dz), -LOCK.max, LOCK.max) }
 function fireWeapons(dt) {
-  const st = P.st, od = P.odT > 0, rofK = st.rof * (od ? 2 : 1), dK = st.pdmg * (od ? 1.3 : 1);
+  const st = P.st, od = P.odT > 0, pw = P.pow > 0, rofK = st.rof * (od ? 2 : 1) * (pw ? 1.35 : 1), dK = st.pdmg * (od ? 1.3 : 1) * (pw ? 1.5 : 1);
   const L = M.min(6, st.pl + (P.pup || 0) + (P.pow > 0 ? 1 : 0)), x = P.x, z = P.z - 1.8;
   P.fireT -= dt;
   if (P.fireT <= 0) {
@@ -228,8 +240,10 @@ function fireWeapons(dt) {
       const lanes = [[[-.45, 0], [.45, 0]], [[-.6, 0], [0, 0], [.6, 0]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02]], [[-.4, 0], [.4, 0], [0, 0], [-1.1, -.035], [1.1, .035]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]], [[-.4, 0], [.4, 0], [0, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]]][L - 1];
       P.rnd = (P.rnd || 0) + 1; const half = P.rnd % 2, pc = P.pcol || (P.pcol = alienCol());
       lanes.forEach(([ox, a], i) => { if (i % 2 !== half && lanes.length > 1) return;
-        pShot(x + ox, z - rnd(0, 2), (P.lock ? lockAim(x + ox, z) : a) + rnd(-.004, .004), 330, 3.4 * dK, { w: 'pulse', len: 4.2, f: SH.vulcan, life: .3, fast: 1, col: pc });
-        pulseFlash(x + ox * .6, AIR + .6, z - .7, pc) });
+        // every round is a little different, and every few an overcharged one goes out: the stream never looks stamped
+        const hv = pw || (P.rnd + i * 3) % 7 === 0 ? 1 : 0;
+        pShot(x + ox, z - rnd(0, 2), (P.lock ? lockAim(x + ox, z) : a) + rnd(-.004, .004), 330 * rnd(.94, 1.06), 3.4 * dK, { w: 'pulse', len: rnd(1.6, 2.4), len1: rnd(8, 12) * (hv ? 1.3 : 1), wk: hv ? 1.9 : rnd(.8, 1.25), hv, f: SH.vulcan, life: .3, fast: 1, col: pc });
+        pulseFlash(x + ox * .6, AIR + .6, z - .7, pc, hv) });
       snd = 'pulse'; P.recoil = .16;    } else if (st.p === 'laser') {
       P.fireT += .3 / rofK;
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1, w = .32 + L * .05;
@@ -327,6 +341,7 @@ function updatePlayer(dt) {
   for (const d of P.drones) { d.x = lerp(d.x, P.x + d.s * 3.2, M.min(1, dt * 7)); d.z = lerp(d.z, P.z + 1.4, M.min(1, dt * 7)); d.m.position.set(d.x, AIR, d.z); d.m.rotation.z = -P.bank * .8; FXA.once({ x: d.x, y: AIR, z: d.z + .9, s: .9, f: 0, r: .6, g: 1, b: .6, a: .8 }) }
   // guns fire only while you're on the stick: finger or mouse held down, Z / J / Enter held, or a gamepad trigger (Sky Force-style)
   const firing = IN.drag || IN.fire || KEY.KeyZ || KEY.KeyJ || KEY.Enter || IN.gpFire;
+  P.firing = firing; updateBuffs(dt);
   if (firing) fireWeapons(dt); else { P.fireT = M.max(P.fireT - dt, 0); P.secT = M.max(P.secT - dt, 0) }
 }
 // air units' shadows on the ground, offset by the sun
@@ -334,6 +349,7 @@ function shadowOf(x, z, s) { if (sun.castShadow) return; const k = 1 / FIELD.k; 
 
 function damagePlayer(d, x, z) {
   if (!P.alive || P.inv > 0 || P.roll > 0 || DBG.god) return false;
+  if (P.aegis > 0) return true;
   if (P.barrier > 0) { P.barrier--; shockwave(P.x, AIR, P.z, 7, .4, .8, 1); sfx('shield', .5, 1.3); if (P.barrier <= 0) P.barT = 11 - P.st.ul; return true }
   d *= [0, .6, 1, 1.45][S.set.diff] || 1;
   P.shT = 2.6;
@@ -348,7 +364,7 @@ function damagePlayer(d, x, z) {
 function killPlayer() {
   P.lowHp = false; document.body.classList.remove('lowhp');
   P.alive = false; P.hp = 0; boom(P.x, AIR, P.z, 2); boom(P.x + 1, AIR, P.z - 1, 1.4); shockwave(P.x, AIR, P.z, 18); addTrauma(1); sfx('bigboom', .9); buzz(3);
-  P.m.visible = false; for (const d of P.drones) d.m.visible = false;
+  P.m.visible = false; for (const d of P.drones) d.m.visible = false; dropWingmen(); P.aegis = 0;
   G.failT = 2.2;
 }
 function clearShots(x, z, r, all) {
@@ -356,53 +372,88 @@ function clearShots(x, z, r, all) {
   for (const p of ESH.list) { if (all || (p.x - x) ** 2 + (p.z - z) ** 2 < r * r) { p.dead = true; n++; FXA.add({ x: p.x, y: AIR + 1, z: p.z, life: .3, s0: 1, s1: .1, f0: 4, r: 1, g: .9, b: .4, a0: 1, a1: 0 }) } }
   return n;
 }
-// Mega Bomb: an alien singularity. Light is sucked into the ship, then it detonates as a huge cyan-violet energy
-// dome with spinning rune rings, chain lightning to every enemy on screen and a slow rain of sparks.
+// Mega Bomb: an alien tidal wave. Light is pulled into the ship, then a bow-shaped wall of plasma breaks off the
+// nose and rolls forward up the whole screen. Everything it passes over is struck as the crest reaches it, so the
+// destruction travels with the wave: near targets first, far targets last.
+const MW = { CY: [.35, .9, 1], VI: [.75, .4, 1], WH: [1, 1, 1] };
 function megaBomb() {
   if (P.bombs <= 0 || !P.alive) { if (P.bombs <= 0) sfx('beep', .4, .7); return }
+  if (G.wave || G.t < (G.waveCd || 0)) return; G.waveCd = G.t + .6;
   P.bombs--; S.bombs = P.bombs;
   const n = clearShots(0, 0, 0, true); G.score += n * 10;
-  const x0 = P.x, z0 = P.z, Y = AIR + 1, CY = [.35, .9, 1], VI = [.75, .4, 1], WH = [1, 1, 1];
+  const x0 = P.x, z0 = P.z, Y = AIR + 1, { CY, VI, WH } = MW;
   const fx = (o, c) => FXA.add(Object.assign({ r: c[0], g: c[1], b: c[2] }, o));
-  slowMo(.22, 1.1); camPunch(.6); sfx('shield', .8, .5); buzz(2);
+  slowMo(.3, .5); camPunch(.6); sfx('shield', .8, .5); buzz(2);
   // 1. charge: streaks of light pulled into the ship, a tightening ring
-  for (let i = 0; i < 46; i++) { const a = rnd(TAU), d = rnd(14, 34), v = d / .38;
-    fx({ x: x0 + M.sin(a) * d, y: Y, z: z0 + M.cos(a) * d, vx: -M.sin(a) * v, vz: -M.cos(a) * v, life: .38, s0: rnd(2.5, 4.5), s1: .6, sx: .12, rot: M.atan2(-M.sin(a), M.cos(a)), f0: PX.glow, a0: .2, a1: 1 }, i % 2 ? CY : VI) }
-  fx({ x: x0, y: Y, z: z0, life: .4, s0: 36, s1: 4, f0: pick(PX.ring2), a0: .2, a1: 1, vr: 5 }, VI);
-  fx({ x: x0, y: Y, z: z0, life: .42, s0: 2, s1: 9, f0: PX.glow, a0: .6, a1: 1 }, CY);
-  // 2. detonation
+  for (let i = 0; i < 46; i++) { const a = rnd(TAU), d = rnd(14, 34), v = d / .3;
+    fx({ x: x0 + M.sin(a) * d, y: Y, z: z0 + M.cos(a) * d, vx: -M.sin(a) * v, vz: -M.cos(a) * v, life: .3, s0: rnd(2.5, 4.5), s1: .6, sx: .12, rot: M.atan2(-M.sin(a), M.cos(a)), f0: PX.soft, a0: .2, a1: 1 }, i % 2 ? CY : VI) }
+  fx({ x: x0, y: Y, z: z0, life: .32, s0: 36, s1: 4, f0: pick(PX.ring2), a0: .2, a1: 1, vr: 5 }, VI);
+  fx({ x: x0, y: Y, z: z0, life: .34, s0: 2, s1: 9, f0: PX.soft, a0: .6, a1: 1 }, CY);
+  // 2. the wave breaks
   setTimeoutG(() => {
-    screenFlash(.55, '#cdf4ff'); camPunch(1); addTrauma(1); sfx('mega', 1); sfx('nuke', .8, .8); buzz(3);
-    fx({ x: x0, y: Y, z: z0, life: .5, s0: 10, s1: 90, f0: PX.glow, a0: .55, a1: 0 }, WH);
-    fx({ x: x0, y: Y, z: z0, life: 1.1, s0: 20, s1: 110, f0: PX.glow, a0: .45, a1: 0 }, CY);
-    fx({ x: x0, y: Y, z: z0, life: 1.4, s0: 30, s1: 95, f0: PX.glow, a0: .4, a1: 0 }, VI);
-    // rune rings: several spinning circles expanding at different speeds
-    for (let i = 0; i < 6; i++) fx({ x: x0, y: Y, z: z0, t: -i * .07, life: .9 + i * .12, s0: 6, s1: 60 + i * 22, f0: i % 2 ? pick(PX.ring2) : PX.ring, rot: rnd(TAU), vr: (i % 2 ? -1 : 1) * rnd(1.5, 3.5), a0: 1, a1: 0 }, i % 3 === 0 ? WH : i % 3 === 1 ? CY : VI);
-    for (let i = 0; i < 3; i++) fx({ x: x0, y: Y + .5, z: z0, t: -.1 - i * .15, life: 1.6, s0: 14, s1: 40, f0: pick(PX.magic), rot: rnd(TAU), vr: (i % 2 ? -2 : 2), a0: .9, a1: 0 }, i ? VI : CY);
-    for (let i = 0; i < 2; i++) fx({ x: x0, y: Y + .5, z: z0, t: -.2 - i * .2, life: 1.4, s0: 10, s1: 55, f0: pick(PX.twirl), rot: rnd(TAU), vr: 3 * (i ? -1 : 1), a0: .8, a1: 0 }, CY);
-    // a plasma wave rolling across the whole screen
-    [10, 20, 32, 46].forEach((r, i) => setTimeoutG(() => {
-      const m = M.round(10 + r * .5);
-      for (let j = 0; j < m; j++) { const a = TAU * j / m + rnd(-.08, .08), x = x0 + M.sin(a) * r, z = z0 + M.cos(a) * r;
-        if (M.abs(x) > FIELD.vw / 2 + 6 || z < -FIELD.hz - 8 || z > FIELD.hz + 8) continue;
-        fx({ x, y: Y, z, vx: M.sin(a) * 18, vz: M.cos(a) * 18, life: .55, s0: 7 - i, s1: 2, f0: PX.glow, a0: .9, a1: 0, drag: 2 }, j % 2 ? CY : VI);
-        if (j % 3 === 0) fx({ x, y: Y, z, life: .45, s0: 3, s1: 6, f0: pick(PX.spark), rot: rnd(TAU), a0: 1, a1: 0 }, WH) }
-      addTrauma(.18);
-    }, i * .1));
-    // chain lightning to everything on screen, nearest first; each hit target bursts in plasma
-    const targets = ENEMIES.filter(e => e.alive && onScreen(e)).sort((a, b) => ((a.sx - x0) ** 2 + (a.sz - z0) ** 2) - ((b.sx - x0) ** 2 + (b.sz - z0) ** 2));
-    targets.forEach((e, i) => setTimeoutG(() => {
-      const tx = e.sx, tz = e.sz; zap(x0, z0, tx, tz, i % 2 ? CY : VI);
-      if (e.alive) hitEnemy(e, e.boss ? 0 : 70, tx, tz, true);
-      fx({ x: tx, y: Y, z: tz, life: .5, s0: 4, s1: 16, f0: PX.glow, a0: 1, a1: 0 }, CY); fx({ x: tx, y: Y, z: tz, life: .6, s0: 2, s1: 12, f0: pick(PX.ring2), a0: 1, a1: 0 }, VI);
-      boom(e.air ? tx : e.x, e.air ? AIR : e.y + .5, e.air ? tz : e.z, 1.1, e.air ? 0 : 1); sfx('elaser', .25, rnd(.7, 1), .03);
-    }, .12 + i * .045));
-    if (G.boss) { const B = G.boss; setTimeoutG(() => { for (const pt of B.parts) if (pt.alive) { zap(x0, z0, pt.sx ?? B.x, pt.sz ?? B.z, CY); hitPart(B, pt, pt.hpMax * .12) } if (B.core.alive) hitPart(B, B.core, B.core.hpMax * .05) }, .3) }
-    // afterglow: sparks drifting and fading for a couple of seconds
-    for (let i = 0; i < 60; i++) { const a = rnd(TAU), d = rnd(2, 40); fx({ x: x0 + M.sin(a) * d, y: Y, z: z0 + M.cos(a) * d, vx: rnd(-2, 2), vz: rnd(-6, -1), t: -rnd(.2, 1), life: rnd(.8, 1.8), s0: rnd(.6, 1.4), s1: 0, f0: pick(PX.star), rot: rnd(TAU), vr: rnd(-3, 3), a0: 1, a1: 0 }, M.random() < .5 ? CY : VI) }
-  }, .4);
+    const px = P.x, pz = P.z;
+    screenFlash(.5, '#cdf4ff'); camPunch(1); addTrauma(1); sfx('mega', 1); sfx('nuke', .8, .8); buzz(3); slowMo(.42, 1.3);
+    fx({ x: px, y: Y, z: pz, life: .35, s0: 8, s1: 60, f0: PX.soft, a0: .7, a1: 0 }, WH);
+    fx({ x: px, y: Y, z: pz, life: .5, s0: 4, s1: 34, f0: PX.ring, a0: 1, a1: 0 }, CY);
+    fx({ x: px, y: Y, z: pz, life: .7, s0: 6, s1: 46, f0: pick(PX.ring2), vr: 3, a0: .9, a1: 0 }, VI);
+    for (let i = 0; i < 2; i++) fx({ x: px, y: Y + .5, z: pz, t: -i * .1, life: .9, s0: 8, s1: 30, f0: pick(PX.twirl), rot: rnd(TAU), vr: 4 * (i ? -1 : 1), a0: .8, a1: 0 }, i ? VI : CY);
+    G.wave = { x0: px, z: pz + 3, spd: 62, acc: 60, t: 0, acc_d: 0, snd: 0, hit: new Set() };
+  }, .3);
 }
-// a jagged lightning bolt from (x0,z0) to (x1,z1), drawn as short glowing segments
+// the crest is bowed: it leads at the ship's column and trails toward the edges, and it ripples as it runs
+function waveZ(w, x) { return w.z + (x - w.x0) ** 2 * .011 + M.sin(x * .45 + w.t * 11) * .9 + M.sin(x * .17 - w.t * 6) * .7 }
+function waveStrike(w, e, tx, tz, big) {
+  const Y = AIR + 1, { CY, VI, WH } = MW, k = big ? 1.6 : 1;
+  // a pillar of light where the crest takes the target, a ring, and arcs thrown off it
+  FXA.add({ x: tx, y: Y, z: tz - 3 * k, life: .22, s0: 16 * k, s1: 22 * k, sx: .1, f0: PX.streak, r: 1, g: 1, b: 1, a0: 1, a1: 0 });
+  FXA.add({ x: tx, y: Y, z: tz - 3 * k, life: .3, s0: 14 * k, s1: 20 * k, sx: .35, f0: PX.soft, r: CY[0], g: CY[1], b: CY[2], a0: .8, a1: 0 });
+  FXA.add({ x: tx, y: Y, z: tz, life: .45, s0: 2, s1: 13 * k, f0: pick(PX.ring2), r: VI[0], g: VI[1], b: VI[2], a0: 1, a1: 0 });
+  FXA.add({ x: tx, y: Y, z: tz, life: .16, s0: 7 * k, s1: 3, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: 1, a1: 0 });
+  for (let i = 0; i < 3; i++) FXA.add({ x: tx + rnd(-1.5, 1.5), y: Y, z: tz + rnd(-1.5, 1.5), life: rnd(.1, .2), t: -i * .03, s0: rnd(3, 5) * k, s1: rnd(4, 6) * k, f0: pick(PX.spark), rot: rnd(TAU), r: CY[0], g: CY[1], b: CY[2], a0: 1, a1: 0 });
+  if (e) boom(e.air ? tx : e.x, e.air ? AIR : e.y + .5, e.air ? tz : e.z, 1.1, e.air ? 0 : 1);
+  if (G.t - w.snd > .05) { w.snd = G.t; sfx('elaser', .28, rnd(.6, 1.1), .02); buzz(1) }
+}
+function updateWave(dt) {
+  const w = G.wave; if (!w) return;
+  const { CY, VI, WH } = MW, Y = AIR + 1, hw = FIELD.vw / 2 + 4, z0 = w.z;
+  w.t += dt; w.spd += w.acc * dt; w.z -= w.spd * dt;
+  // -- the crest, redrawn every frame: a continuous wall built from heavily overlapped soft bars (white-hot lip,
+  // cyan body, violet skirt), tongues of plasma leaping off the lip, and a fainter echo rolling in behind it
+  const N = 30, seg = hw * 2 / N, pulse = .85 + .15 * M.sin(w.t * 40), S6 = seg * 6.5;
+  for (let i = 0; i <= N; i++) {
+    const x = -hw + i * seg, z = waveZ(w, x), rot = M.atan2(waveZ(w, x + seg) - z, seg) + PI / 2;
+    FXA.once({ x, y: Y + .2, z, s: S6, sx: .2, rot, f: PX.soft, r: 1, g: 1, b: 1, a: .8 * pulse });
+    FXA.once({ x, y: Y + .1, z: z + 1.3, s: S6, sx: .85, rot, f: PX.soft, r: CY[0], g: CY[1], b: CY[2], a: .5 });
+    FXA.once({ x, y: Y, z: z + 4.5, s: S6 * 1.2, sx: 2.2, rot, f: PX.soft, r: VI[0], g: VI[1], b: VI[2], a: .26 });
+    FXA.once({ x, y: Y, z: z + 10, s: S6, sx: .5, rot, f: PX.soft, r: CY[0], g: CY[1], b: CY[2], a: .16 * pulse });
+    const fl = PX.flame[(i * 5 + ((w.t * 22) | 0)) % PX.flame.length], h = 4.5 + 2.5 * M.sin(w.t * 26 + i * 1.9);
+    FXA.once({ x: x + M.sin(w.t * 17 + i) * .4, y: Y + .25, z: z - h * .32, s: h, sx: .8, rot: rot - PI / 2, f: fl, r: i % 3 ? CY[0] : 1, g: i % 3 ? CY[1] : 1, b: 1, a: .85 });
+    if (i % 3 === 0) FXA.once({ x, y: Y + .3, z: z - .2, s: 2.6 + 1.4 * M.sin(w.t * 30 + i), f: PX.flare, rot: w.t * 8 + i, r: 1, g: 1, b: 1, a: .9 });
+  }
+  // -- what it throws off as it runs, laid down per unit of ground covered so slow motion never thins it out
+  w.acc_d += z0 - w.z;
+  while (w.acc_d > 1) { w.acc_d -= 1;
+    for (let j = 0; j < 3; j++) { const x = rnd(-hw, hw), z = waveZ(w, x), c = j ? (M.random() < .5 ? CY : VI) : WH;
+      // spray leaping ahead of the lip
+      if (j === 0) FXA.add({ x, y: Y, z: z - 1, vz: -w.spd * rnd(.5, .9), vx: rnd(-6, 6), life: rnd(.12, .25), s0: rnd(3, 6), s1: 1, sx: .1, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0, drag: 3 });
+      // arcs crawling along the crest
+      else if (j === 1) FXA.add({ x, y: Y + .2, z: z + rnd(0, 2), life: rnd(.08, .16), s0: rnd(4, 7), s1: rnd(5, 8), f0: pick(PX.spark), rot: rnd(TAU), r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
+      // the wake: glowing surf left burning behind it, drifting on with the wave and dying out
+      else FXA.add({ x, y: Y - .2, z: z + rnd(3, 7), vz: -w.spd * .18, life: rnd(.5, .9), s0: rnd(12, 18), s1: rnd(20, 28), f0: PX.soft, r: c[0], g: c[1], b: c[2], a0: .2, a1: 0, drag: 1.5 }) }
+    if (M.random() < .5) { const x = rnd(-hw, hw); FXA.add({ x, y: Y, z: waveZ(w, x) + rnd(1, 6), vx: rnd(-2, 2), vz: rnd(-8, -2), life: rnd(.7, 1.5), s0: rnd(.7, 1.5), s1: 0, f0: pick(PX.star), rot: rnd(TAU), vr: rnd(-3, 3), r: CY[0], g: CY[1], b: CY[2], a0: 1, a1: 0 }) }
+    if (M.random() < .35) { const x = rnd(-hw, hw), z = waveZ(w, x) + 3; SOFT.add({ x: gX(x), y: .4, z: gZ(z), life: rnd(.8, 1.4), s0: 3, s1: 9, f0: pick(PX.smoke), rot: rnd(TAU), vr: rnd(-1, 1), r: .55, g: .62, b: .7, a0: .3, a1: 0, gs: 1 }) }
+  }
+  addTrauma(dt * 1.6);
+  // -- destruction travels with the crest
+  for (const e of ENEMIES) { if (!e.alive || w.hit.has(e) || e.sz < waveZ(w, e.sx) || e.sz < -FIELD.hz - 3) continue;
+    w.hit.add(e); const tx = e.sx, tz = e.sz; waveStrike(w, e, tx, tz, e.boss); hitEnemy(e, e.boss ? 0 : 70, tx, tz, true) }
+  const B = G.boss; if (B && !B.dead) for (const pt of [...B.parts, B.core]) { if (!pt.alive || w.hit.has(pt) || pt.sx === undefined || pt.sz < waveZ(w, pt.sx)) continue;
+    w.hit.add(pt); waveStrike(w, null, pt.sx, pt.sz, 1); hitPart(B, pt, pt.hpMax * (pt === B.core ? .05 : .12)) }
+  for (const p of ESH.list) if (!p.dead && p.z > waveZ(w, p.x) && p.z < z0 + 6) { p.dead = true; G.score += 10 }
+  // -- it runs off the top of the screen and breaks
+  if (w.z < -FIELD.hz - 14) { G.wave = null; screenFlash(.22, '#b9a6ff'); addTrauma(.4);
+    for (let i = 0; i < 40; i++) { const x = rnd(-hw, hw); FXA.add({ x, y: Y, z: rnd(-FIELD.hz, FIELD.hz), vx: rnd(-2, 2), vz: rnd(-6, -1), t: -rnd(0, .6), life: rnd(.8, 1.6), s0: rnd(.6, 1.4), s1: 0, f0: pick(PX.star), rot: rnd(TAU), vr: rnd(-3, 3), r: M.random() < .5 ? CY[0] : VI[0], g: M.random() < .5 ? CY[1] : VI[1], b: 1, a0: 1, a1: 0 }) } }
+}
 function zap(x0, z0, x1, z1, c) {
   const d = M.hypot(x1 - x0, z1 - z0), n = M.max(4, M.round(d / 3)), nx = -(z1 - z0) / (d || 1), nz = (x1 - x0) / (d || 1);
   let px = x0, pz = z0;
@@ -422,15 +473,15 @@ function spawnAir(type, x, z, path, o = {}) {
   const f = FOES[type], dK = G.diff;
   const m = f.spr && J3[f.spr] ? jet3D(f.spr, f.len) : shipMesh(f.model, f.len, f.tex); scene.add(m);
   const mats = []; m.traverse(c => { if (c.isMesh && !c.userData.noFlash) mats.push([c, c.material]) });
-  const hp = f.hp * (.75 + dK * .35) * (o.hpK || 1);
-  const e = { air: true, type, f, m, mats, x, z, y: AIR + .4, sx: x, sz: z, vx: 0, vz: 0, hp, hpMax: hp, r: f.r, t: 0, fireT: rnd(.6, 1.6) / M.sqrt(dK), alive: true, path, o, bank: 0, flashT: 0, val: f.val, xp: f.xp, ph: 0, ang: 0 };
+  const hp = f.hp * toughK(f.hp) * (.75 + dK * .35) * (o.hpK || 1);
+  const e = { air: true, type, f, m, mats, x, z, y: AIR + .4, sx: x, sz: z, vx: 0, vz: 0, hp, hpMax: hp, r: f.r, t: 0, fireT: rnd(.3, .9) / M.sqrt(dK), alive: true, path, o, bank: 0, flashT: 0, val: f.val, xp: f.xp, ph: 0, ang: 0 };
   m.position.set(x, e.y, z); ENEMIES.push(e); G.spawned++; return e;
 }
 function spawnGround(type, x, tz, o = {}) {
   const gd = GROUNDS[type], b = buildGround(type), m = b.g; scene.add(m);
   const mats = []; m.traverse(c => { if (c.isMesh) mats.push([c, c.material]) });
-  const hp = gd.hp * (.8 + G.diff * .3);
-  const e = { air: false, type, f: gd, m, top: b.top, mats, x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r, t: 0, fireT: rnd(1, 2.5), alive: true, o, flashT: 0, val: gd.val, xp: gd.xp, mv: o.mv || 0, dir: o.dir || 0, water: type === 'boat' || type === 'gunboat' || type === 'cargo' };
+  const hp = gd.hp * M.max(1.4, toughK(gd.hp) * .8) * (.8 + G.diff * .3);
+  const e = { air: false, type, f: gd, m, top: b.top, mats, x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r, t: 0, fireT: rnd(.6, 1.5), alive: true, o, flashT: 0, val: gd.val, xp: gd.xp, mv: o.mv || 0, dir: o.dir || 0, water: type === 'boat' || type === 'gunboat' || type === 'cargo' };
   if (e.water) e.y = 0; if (type === 'truck' || type === 'tank') e.m.rotation.y = e.dir;
   m.position.set(x, e.y, e.z); ENEMIES.push(e); G.spawned++; return e;
 }
@@ -517,6 +568,8 @@ function pewSound() { const t = performance.now(); if (t - pewLast < 55) return;
 function pewBurst(e, n) {
   for (let i = 0; i < n; i++) setTimeoutG(() => { if (!e.alive || !P.alive) return; const x = e.sx, z = e.air ? e.z + e.r * .6 : e.sz; eShot(x, z, aimAt(x, z) + rnd(-.12, .12), 14, e.air ? 0 : 3, 1.05, { real: false }) }, i * .06);
 }
+// enemies are built to last long enough to fight back: small craft gain the most, big ones less (they were already tough)
+const toughK = hp => clamp(2.6 - (hp - 20) / 100 * 1.1, 1.5, 2.6);
 const aimAt = (x, z) => M.atan2(P.x - x, P.z - z);
 function fan(x, z, n, spread, spd, f, s, base) { const a0 = base ?? aimAt(x, z); for (let i = 0; i < n; i++) eShot(x, z, a0 + (n > 1 ? -spread / 2 + spread * i / (n - 1) : 0), spd, f, s) }
 function ring(x, z, n, spd, f, s, off = 0) { for (let i = 0; i < n; i++) eShot(x, z, off + TAU * i / n, spd, f, s) }
@@ -546,8 +599,8 @@ function updateAir(e, dt) {
   animJet(e.m, dt, clamp(e.vx / 20, -1, 1), clamp((evz - 10) / 20, -1, 1), 0, evz > 16 ? 1.3 : .8);
   shadowOf(e.x, e.z, e.r * 1.6);
   // shooting: only while on screen and not too close to the bottom
-  if (e.z > -FIELD.hz + 2 && e.z < FIELD.hz * .55 && P.alive) {
-    e.pewT = (e.pewT ?? rnd(.3, 1)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(3, 5)); e.pewT = rnd(.7, 1.4) / M.sqrt(dK) }
+  if (e.z > -FIELD.hz - 1 && e.z < FIELD.hz * .55 && P.alive) {
+    e.pewT = (e.pewT ?? rnd(0, .3)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(4, 7)); e.pewT = rnd(.45, .95) / M.sqrt(dK) }
     e.fireT -= dt * (.65 + dK * .35);
     if (e.fireT <= 0) {
       const x = e.sx, z = e.z + e.r * .6;
@@ -582,7 +635,7 @@ function updateGround(e, dt) {
   if (e.top && P.alive) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(gX(P.x) - e.x, gZ(P.z) - e.z); e.top.rotation.y = a - e.m.rotation.y } }
   if (e.z > gZ(FIELD.hz) + 12) { removeEnemy(e); return }
   if (e.sz > -FIELD.hz + 1 && e.sz < FIELD.hz * .6 && M.abs(e.sx) < FIELD.hx && P.alive) {
-    if (e.top) { e.pewT = (e.pewT ?? rnd(.4, 1.2)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(2, 4)); e.pewT = rnd(.9, 1.8) } }
+    if (e.top) { e.pewT = (e.pewT ?? rnd(.1, .5)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(3, 5)); e.pewT = rnd(.7, 1.3) } }
     e.fireT -= dt * (.6 + G.diff * .4);
     if (e.fireT <= 0) {
       const x = e.sx, z = e.sz;
@@ -658,6 +711,7 @@ function shotsVsEnemies() {
       if (!e.alive || (p.hit && p.hit.includes(e))) continue;
       const r = e.r + p.hr; if ((p.fast ? segD2(e.sx, e.sz, p) : (e.sx - p.x) ** 2 + (e.sz - p.z) ** 2) > r * r) continue;
       hitEnemy(e, p.dmg, p.x, p.z); G.hits++;
+      if (p.fast) pulseHit(e.sx + rnd(-.5, .5) * e.r, e.sz + rnd(.2, .9) * e.r, p, p.hv);
       if (p.splash) splash(p.x, p.z, p.splash, p.sdmg, e);
       if (p.pierce > 0) { p.pierce--; (p.hit || (p.hit = [])).push(e) } else { p.dead = true; dropMiss(p); break }
     }
@@ -706,7 +760,7 @@ function dropPick(type, x, z, v = 0) {
   PICKS.push({ type, x, z, vx: M.sin(a) * s, vz: M.cos(a) * s - 4, v, t: 0 });
 }
 function updatePicks(dt) {
-  const mr = P.st && P.st.u === 'magnet' ? 10 + P.st.ul * 2.5 : 4.5;
+  const mr = P.st && P.st.u === 'magnet' ? 12 + P.st.ul * 2.5 : 7.5;
   for (let i = PICKS.length - 1; i >= 0; i--) {
     const k = PICKS[i]; k.t += dt; const dx = P.x - k.x, dz = P.z - k.z, d = M.hypot(dx, dz);
     if (P.alive && (d < mr || G.ending)) { const sp = 28 + k.t * 6; k.vx = dx / d * sp; k.vz = dz / d * sp }
@@ -721,7 +775,7 @@ function updatePicks(dt) {
     if ((k.t * 2.5 | 0) % 2 === 0) FXA.once({ x: k.x, y: AIR + 1.7, z: k.z, s: 1.4, f: PX.glow, r: bc[0], g: bc[1], b: bc[2], a: .9 });
   }
 }
-const CRATECOL = { shield: [.35, .7, 1], hull: [.9, .95, 1], power: [1, .7, .2], bomb: [1, .3, .2] };
+const CRATECOL = { shield: [.35, .7, 1], hull: [.5, 1, .6], power: [1, .7, .2], bomb: [1, .3, .2] };
 const CRATES = { live: [], geo: null };
 function crateMesh(type) {
   if (!CRATES.geo) CRATES.geo = new THREE.BoxGeometry(1.5, .9, 1.1);
@@ -731,11 +785,45 @@ function crateMesh(type) {
   body.castShadow = true; g.add(body, band); scene.add(g); return g;
 }
 function dropCrate(k) { if (k.m) { scene.remove(k.m); k.m = null } }
+function pickMsg(t, sub, col) { hint(t + ' · ' + sub); const e = $('hint'); e.style.color = col; clearTimeout(pickMsg.t); pickMsg.t = setTimeout(() => { e.style.color = '' }, 2300) }
+// wingmen: small copies of your own ship that hold formation, aim with your lock and peel away when their time is up
+function callWingmen(t) {
+  P.wingT = t; if (P.wing && P.wing.length) return; P.wing = [];
+  for (const s of [-1, 1]) { const m = jetMesh(S.jet); m.rotation.y = PI; m.scale.multiplyScalar(.5); scene.add(m); P.wing.push({ m, s, x: P.x + s * 14, z: P.z + 12, t: rnd(.1) }) }
+}
+function dropWingmen() { for (const d of P.wing || []) scene.remove(d.m); P.wing = []; P.wingT = 0 }
+function updateBuffs(dt) {
+  const c = P.pcol || (P.pcol = alienCol());
+  // Aegis
+  if (P.aegis > 0) { P.aegis -= dt; const R = 3.6, k = P.aegis < 1.5 ? (M.sin(G.t * 30) > 0 ? 1 : .35) : 1;
+    FXA.once({ x: P.x, y: AIR + .5, z: P.z, s: R * 2.5, f: PX.bubble, r: .3, g: .7, b: 1, a: .4 * k });
+    FXA.once({ x: P.x, y: AIR + .5, z: P.z, s: R * 2.9, f: PX.ring, rot: G.t * 2, r: .6, g: .9, b: 1, a: .5 * k });
+    for (const p of ESH.list) { if (p.dead || (p.x - P.x) ** 2 + (p.z - P.z) ** 2 > (R + p.hr) ** 2) continue; p.dead = true; P.od = M.min(100, P.od + 1.2); G.score += 5;
+      const a = M.atan2(p.x - P.x, p.z - P.z); FXA.add({ x: P.x + M.sin(a) * R, y: AIR + .6, z: P.z + M.cos(a) * R, life: .16, s0: 2.6, s1: .6, f0: PX.flare, rot: rnd(TAU), r: .7, g: .95, b: 1, a0: 1, a1: 0 }) }
+    if (P.aegis <= 0) { shockwave(P.x, AIR, P.z, 10, .4, .8, 1); sfx('shield', .4, .8) } }
+  // Wingmen
+  if (P.wing && P.wing.length) { P.wingT -= dt; const leave = P.wingT <= 0;
+    for (const d of P.wing) { const tx = leave ? d.x + d.s * 30 : P.x + d.s * 5.2, tz = leave ? d.z - 40 : P.z + 2.2;
+      d.x = lerp(d.x, tx, M.min(1, dt * (leave ? 1.5 : 6))); d.z = lerp(d.z, tz, M.min(1, dt * (leave ? 1.5 : 6))); d.m.position.set(d.x, AIR, d.z); d.m.rotation.z = -P.bank * .8 - (leave ? d.s * .9 : 0);
+      FXA.once({ x: d.x, y: AIR, z: d.z + 1.1, s: 1.2, f: PX.soft, r: c[0], g: c[1], b: c[2], a: .8 });
+      if (leave || !P.firing) continue; d.t -= dt;
+      if (d.t <= 0) { d.t = .11; pShot(d.x, d.z - 1.2, lockAim(d.x, d.z - 1.2) + rnd(-.006, .006), 330, 3 * P.st.pdmg, { w: 'pulse', len: rnd(1.6, 2.2), len1: rnd(7, 10), f: SH.vulcan, life: .3, fast: 1, col: c }); pulseFlash(d.x, AIR + .5, d.z - 1, c, 0) } }
+    if (P.wingT < -1.6) dropWingmen() }
+  // Overcharge: the ship burns in its own colour while it lasts
+  if (P.pow > 0) { FXA.once({ x: P.x, y: AIR + .2, z: P.z, s: 7 + M.sin(G.t * 18) * .8, f: PX.soft, r: c[0], g: c[1], b: c[2], a: .35 });
+    if (M.random() < dt * 30) FXA.add({ x: P.x + rnd(-1.6, 1.6), y: AIR + .4, z: P.z + rnd(-1, 1.5), vz: 14, life: .3, s0: rnd(1.4, 2.4), s1: .3, sx: .14, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: .9, a1: 0 }) }
+}
 function collect(k) {
   if (k.type === 'cr') { G.cr += k.v; sfx('pickup', .25, 1.6, .04) }
-  else if (k.type === 'shield') { P.sh = P.shMax; sfx('shield', .6, 1.2); hint('Shield Restored') }
-  else if (k.type === 'hull') { P.hp = M.min(P.hpMax, P.hp + P.hpMax * .3); sfx('pickup', .6, .8); hint('Hull Repaired') }
-  else if (k.type === 'power') { P.pow = 14; P.pulse = .45; shockwave(P.x, AIR, P.z, 10, 1, .8, .35); sparks(P.x, AIR, P.z, 14, 20, 1, .85, .45); camPunch(.2); if ((P.pup || 0) < 3) { P.pup = (P.pup || 0) + 1; hint('Power Level ' + (P.pup + 1)) } else hint('Weapon Overcharged'); sfx('boost', .5, 1.2) }  // each power-up adds a gun level for the mission and the jet grows
-  else if (k.type === 'bomb') { if (P.bombs < P.bombMax) { P.bombs++; S.bombs = P.bombs } else G.cr += 150; sfx('pickup', .6, 1); hint('Mega Bomb') }
+  // every crate changes the fight the moment you touch it, and you can see it working
+  else if (k.type === 'shield') { // Aegis: a bubble that eats every shot that touches it and turns it into Drive
+    P.sh = P.shMax; P.aegis = 8; sfx('shield', .7, 1.2); shockwave(P.x, AIR, P.z, 14, .4, .8, 1); camPunch(.2); pickMsg('Aegis', 'Shots burn up on your shield', '#62d6ff') }
+  else if (k.type === 'hull') { // Wingmen: two escorts form up and fire with you
+    P.hp = M.min(P.hpMax, P.hp + P.hpMax * .3); P.hurtT = 0; callWingmen(16); sfx('boost', .5, .9); camPunch(.2); pickMsg('Wingmen', 'Two escorts on your wing', '#74f29b') }
+  else if (k.type === 'power') { // Overcharge: another barrel for the rest of the mission, and for a while every round is a heavy one
+    P.pow = 12; P.pulse = .45; shockwave(P.x, AIR, P.z, 10, 1, .8, .35); sparks(P.x, AIR, P.z, 14, 20, 1, .85, .45); camPunch(.25); if ((P.pup || 0) < 3) P.pup = (P.pup || 0) + 1;
+    pickMsg('Overcharge', 'Guns Level ' + ((P.pup || 0) + 1) + ' · heavy rounds, faster fire', '#ffb347'); sfx('boost', .5, 1.2) }
+  else if (k.type === 'bomb') { // a full rack doesn't waste it: the spare goes off on the spot
+    if (P.bombs < P.bombMax) { P.bombs++; S.bombs = P.bombs; pickMsg('Mega Bomb', 'One more in the rack', '#ff6a5a') } else { P.bombs++; G.waveCd = 0; megaBomb(); pickMsg('Free Mega Wave', 'Rack was full', '#ff6a5a') } sfx('pickup', .6, 1) }
   FXA.add({ x: k.x, y: AIR + 1, z: k.z, life: .25, s0: 1, s1: 3, f0: 2, r: 1, g: .9, b: .5, a0: 1, a1: 0 });
 }

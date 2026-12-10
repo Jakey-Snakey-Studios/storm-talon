@@ -61,7 +61,7 @@ function scWave(kind) {
 const SC_SCRIPT = [
   [0.1, () => { scLoad('talon', 'vulcan', 'homing', 'drones'); scCap('Vulcan Cannon', 'Talon strike fighter · Homing missiles · Wing drones'); scWave('vline') }],
   [3.5, () => scWave('sine')],
-  [6, () => { dropPick('power', 0, -FIELD.hz * .15); dropPick('shield', -8, -FIELD.hz * .25); scCap('Power-Ups', 'Extra barrels, shields, hull and bombs') }],
+  [6, () => { dropPick('power', 0, -FIELD.hz * .15); dropPick('shield', -8, -FIELD.hz * .25); scCap('Power-Ups', 'Overcharge, Aegis, Wingmen and Mega Bombs') }],
   [9.5, () => { scWave('gunships'); scCap('Gunships', 'Heavy fire incoming') }],
   [12, () => { IN.roll = true; scCap('Barrel Roll', 'Untouchable while you spin through fire') }],
   [15, () => { scLoad('hornet', 'scatter', 'rockets', 'barrier'); scCap('Scatter Gun', 'Hornet carrier fighter · Cluster rockets · Phase barrier'); scWave('swoop') }],
@@ -113,7 +113,7 @@ function step(dt) {
   else { if (SHOWCASE) showcasePilot(dt); updatePlayer(dt) }
   for (const e of ENEMIES) if (e.alive) { e.air ? updateAir(e, dt) : updateGround(e, dt); unflash(e, dt) }
   let j = 0; for (let i = 0; i < ENEMIES.length; i++) if (ENEMIES[i].alive) ENEMIES[j++] = ENEMIES[i]; ENEMIES.length = j;
-  updateBoss(dt); updatePicks(dt); updateCombo(dt); updateWrecks(dt);
+  updateBoss(dt); updateWave(dt); updatePicks(dt); updateCombo(dt); updateWrecks(dt);
   updateFx(dt);
   shotsVsEnemies(); shotsVsPlayer();
   updateHud();
@@ -180,5 +180,5 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) P.z = FIELD.hz * .62 };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
+window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });

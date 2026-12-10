@@ -93,12 +93,18 @@ function updateFx(dt) {
   for (const p of ESH.list) { if (p.t < 0 || p.dead) continue; const s = p.s0;
     EGL.once({ x: p.x, y: p.y - .05, z: p.z, s: s * 1.6, sx: M.min(1, p.sx * 1.1), f: PX.soft, rot: p.rot, r: p.hc[0], g: p.hc[1], b: p.hc[2], a: .5 });
     if (sun.castShadow) SOFT.once({ x: gX(p.x + 1.1), y: .25, z: gZ(p.z + 1.3), s: s * 1.1, sx: p.sx, f: PX.soft, rot: p.rot, r: 0, g: 0, b: 0, a: .22 }) }
-  // cannon rounds: a hot gold head at the front of each tracer, so they read as rounds in flight, not lines
-  for (const p of PSH.list) { if (!p.hd || p.t < 0 || p.dead) continue; const v = M.hypot(p.vx, p.vz) || 1, L = p.s0 * .42;
-    FXA.once({ x: p.x + p.vx / v * L, y: p.y + .02, z: p.z + p.vz / v * L, s: p.fast ? 1.1 : .85, f: PX.glow, r: p.fast ? M.min(1, p.r + .2) : 1, g: p.fast ? M.min(1, p.g + .2) : .82, b: p.fast ? M.min(1, p.b + .2) : .45, a: .95 });
-    if (p.fast) FXA.once({ x: p.x - p.vx / v * L * 1.6, y: p.y, z: p.z - p.vz / v * L * 1.6, s: p.s0 * 1.3, sx: .06, rot: p.rot, f: PX.glow, r: p.r, g: p.g, b: p.b, a: .45 }) }
+  // the rounds move first, then their dressing is drawn on top of them, so nothing trails a frame behind
+  PSH.update(dt);
+  for (const p of PSH.list) { if (!p.hd || p.t < 0 || p.dead) continue; const v = M.hypot(p.vx, p.vz) || 1, ux = p.vx / v, uz = p.vz / v;
+    if (!p.fast) { const L = p.s0 * .42; FXA.once({ x: p.x + ux * L, y: p.y + .02, z: p.z + uz * L, s: .85, f: PX.soft, r: 1, g: .82, b: .45, a: .95 }); continue }
+    // alien pulse bolt: a spinning glint on the nose, a crackling arc along the body that changes every frame,
+    // and a soft sheath in the ship's colour. No orbs.
+    const len = p.s0 + (p.s1 - p.s0) * (p.t / p.life), L = len * .42, hv = p.hv ? 1.5 : 1, fl = .75 + .25 * M.sin(G.t * 70 + p.seed);
+    FXA.once({ x: p.x + ux * L, y: p.y + .03, z: p.z + uz * L, s: 1.5 * hv * fl, f: PX.flare, rot: G.t * 14 + p.seed, r: M.min(1, p.r + .35), g: M.min(1, p.g + .35), b: M.min(1, p.b + .35), a: .95 });
+    FXA.once({ x: p.x - ux * len * .1, y: p.y + .01, z: p.z - uz * len * .1, s: len * 1.15, sx: .2 * hv, rot: p.rot, f: PX.trace[1 + ((G.t * 40 + p.seed) | 0) % 3], r: p.r, g: p.g, b: p.b, a: .7 * fl });
+    FXA.once({ x: p.x - ux * len * .5, y: p.y, z: p.z - uz * len * .5, s: len * 1.7, sx: .09 * hv, rot: p.rot, f: PX.soft, r: p.r, g: p.g, b: p.b, a: .32 }) }
   if (G.chainT > 0) { G.chainT -= dt; if (G.chainT <= 0) G.chainN = 0 }
-  SOFT.update(dt); BOOMS.update(dt); FXA.update(dt); FXT.update(dt); PSH.update(dt); EGL.update(dt);
+  SOFT.update(dt); BOOMS.update(dt); FXA.update(dt); FXT.update(dt); EGL.update(dt);
 }
 function clearFx() { SOFT.clear(); BOOMS.clear(); FXA.clear(); FXT.clear(); PSH.clear(); ESH.clear(); EGL.clear() }
 

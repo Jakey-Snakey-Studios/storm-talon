@@ -277,7 +277,7 @@ function updateHud() {
   hudSet('rollcd', M.round(P.rollCd / P.rollMax * 40), (e, v) => $('aRoll').style.setProperty('--cd', v / 40));
   hudSet('odcd', P.odT > 0 ? M.round(P.odT / 6 * 40) : 0, (e, v) => $('aOd').style.setProperty('--cd', v / 40));
   hudSet('obj', G.mis.obj.t + ' · ' + objProgress() + (objDone() ? ' ✔' : ''), (e, v) => e.textContent = v);
-  const st = P.st, side = (P.pow > 0 ? 'Overcharge ' + M.ceil(P.pow) + 's' : '') + (st.u === 'barrier' ? (P.barrier > 0 ? '  Barrier Up' : '') : '');
+  const st = P.st, side = (P.pow > 0 ? 'Overcharge ' + M.ceil(P.pow) + 's  ' : '') + (P.aegis > 0 ? 'Aegis ' + M.ceil(P.aegis) + 's  ' : '') + (P.wingT > 0 ? 'Wingmen ' + M.ceil(P.wingT) + 's' : '') + (st.u === 'barrier' ? (P.barrier > 0 ? '  Barrier Up' : '') : '');
   hudSet('side', side, (e, v) => e.textContent = v);
   if (G.boss) { const B = G.boss, hp = B.parts.reduce((a, p) => a + M.max(0, p.hp), 0) + M.max(0, B.core.hp); hudSet('bossI', M.round(hp / B.hpMax * 300) / 300, (e, v) => e.style.transform = `scaleX(${v})`) }
 }

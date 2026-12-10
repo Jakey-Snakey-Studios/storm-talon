@@ -110,8 +110,11 @@ function onKill(e) {
   const cm = 1 + M.min(G.combo, 50) * .02, val = e.val * .35 * (1 + G.sec * .5) * P.st.cr * [0, .8, 1, 1.25][S.set.diff] * cm;
   const pts = M.round(e.val * (1 + G.combo * .1)); G.score += pts; G.xp += e.xp * .6; popAt(e.x, e.air ? AIR + .5 : e.y + 1, e.z, '+' + pts.toLocaleString(), e.r > 2.3 ? 'big' : '');
   G.cr += M.round(val); // kills pay straight into the account: no coins to chase
-  const q = M.random(), rare = e.r > 2.3 ? 3 : 1;
-  if (q < .025 * rare) dropPick('shield', e.sx, e.sz); else if (q < .045 * rare) dropPick('power', e.sx, e.sz); else if (q < .055 * rare) dropPick('bomb', e.sx, e.sz); else if (q < .065 * rare) dropPick('hull', e.sx, e.sz);
+  // crates: about one kill in eight drops one (big targets three times as often), and never more than ten kills without
+  const q = M.random(), rare = e.r > 2.3 ? 3 : 1; G.dry = (G.dry || 0) + 1; let drop = null;
+  if (q < .045 * rare) drop = 'power'; else if (q < .075 * rare) drop = 'shield'; else if (q < .1 * rare) drop = 'hull'; else if (q < .12 * rare) drop = 'bomb';
+  else if (G.dry >= 10) drop = ['power', 'hull', 'shield', 'power', 'bomb'][(G.dropN = (G.dropN || 0) + 1) % 5];
+  if (drop) { G.dry = 0; dropPick(drop, e.sx, e.sz) }
   P.od = M.min(100, P.od + (2 + e.val / 60) * P.st.odK);
   if (e.mini) { G.cr += 400; G.score += 5000 }
 }
