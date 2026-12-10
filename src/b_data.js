@@ -103,7 +103,7 @@ const FOES = {
 const GROUNDS = {
   aa: { hp: 30, val: 120, xp: 10, r: 1.6 },
   quad: { hp: 55, val: 200, xp: 16, r: 1.9 },
-  tank: { hp: 26, val: 90, xp: 8, r: 1.5 },
+  tank: { hp: 22, val: 90, xp: 8, r: 1.5 },
   truck: { hp: 12, val: 60, xp: 4, r: 1.3 },
   fuel: { hp: 22, val: 110, xp: 5, r: 2 },
   bunker: { hp: 90, val: 320, xp: 20, r: 2.7 },
@@ -116,8 +116,39 @@ const GROUNDS = {
   depot: { hp: 70, val: 240, xp: 14, r: 2.4 },
   silo: { hp: 90, val: 300, xp: 18, r: 2.6 },
   wind: { hp: 30, val: 100, xp: 6, r: 2 },
-  mech: { hp: 55, val: 220, xp: 16, r: 1.7 },
+  mech: { hp: 30, val: 150, xp: 10, r: 1.7 },
 };
+// ---- story: short comms lines, one at a time ----
+// HIVE: the mothership mind that sent you (cold, sure of itself). EARTH: their radio, picked up as you fly over
+// (frightened, then defiant). Each mission: s = start, m = halfway, b = before the boss or final wave, w = won.
+const STORY = [
+  [
+    { s: ['HIVE', 'Scout. Their coast is undefended. Begin.'], m: ['EARTH', 'Unknown craft over the beach. It\'s not ours!'], b: ['EARTH', 'Gunships up. Bring it down!'], w: ['HIVE', 'Good. They have seen you now.'] },
+    { s: ['HIVE', 'Their boats carry fuel inland. Sink them.'], m: ['EARTH', 'Harbour is burning. Where are the jets?'], b: ['HIVE', 'A heavy ship comes. Do not flinch.'], w: ['EARTH', 'Harbour lost. Pull back to the islands.'] },
+    { s: ['EARTH', 'All island guns, weapons free.'], m: ['HIVE', 'Their guns are slow. You are not.'], b: ['EARTH', 'It\'s through the guns. Send everything!'], w: ['HIVE', 'The islands are ours. Keep moving.'] },
+    { s: ['EARTH', 'Every interceptor on the coast. Now!'], m: ['HIVE', 'They come in numbers. Numbers are not enough.'], b: ['EARTH', 'Last squadron up. Hold it here!'], w: ['EARTH', 'Interceptor wing gone. It can\'t be one ship…'] },
+    { s: ['HIVE', 'Their flagship guards the coast. Break it.'], m: ['EARTH', 'Leviathan, it\'s coming straight for you.'], b: ['EARTH', 'Leviathan, open fire. All batteries!'], w: ['HIVE', 'The coast is open. Go inland.'] },
+  ],
+  [
+    { s: ['HIVE', 'The badlands feed their war. Burn the roads.'], m: ['EARTH', 'Armour, scatter! It hunts in the open!'], b: ['EARTH', 'Gunship inbound. Hold the canyon.'], w: ['HIVE', 'Their columns are broken.'] },
+    { s: ['HIVE', 'Fire their fuel. Their machines will starve.'], m: ['EARTH', 'Oil field is going up. Get the crews out!'], b: ['EARTH', 'Save the main tanks. Whatever it takes!'], w: ['EARTH', 'We lost the field. All of it.'] },
+    { s: ['EARTH', 'Flak batteries along the mesa. Fill the sky.'], m: ['HIVE', 'Fly low. Let their guns waste themselves.'], b: ['EARTH', 'It\'s in the canyon. Close the gate!'], w: ['HIVE', 'The canyon is ours.'] },
+    { s: ['EARTH', 'Bombers, push for the alien beachhead.'], m: ['HIVE', 'They try to reach the landing site. Stop them.'], b: ['EARTH', 'Escort the bombers through. Go!'], w: ['EARTH', 'Bomber group lost. Recall. Recall.'] },
+    { s: ['EARTH', 'Black Talon, you\'re cleared. Kill that thing.'], m: ['HIVE', 'Their best ship hunts you. Let it come.'], b: ['EARTH', 'Black Talon on station. This ends now.'], w: ['HIVE', 'Their pride falls. Only the north remains.'] },
+  ],
+  [
+    { s: ['HIVE', 'The cold north. Their last stronghold.'], m: ['EARTH', 'It\'s here. Wake everyone up!'], b: ['EARTH', 'Gunship, keep it off the coast!'], w: ['HIVE', 'The coast is ours. Press on.'] },
+    { s: ['HIVE', 'Icebreakers keep their fortress fed. Sink them.'], m: ['EARTH', 'Convoy under attack. Break formation!'], b: ['EARTH', 'Protect the last ship. Anything!'], w: ['EARTH', 'The convoy\'s gone. We\'re cut off.'] },
+    { s: ['EARTH', 'Outer guns, hold the gate. No one passes.'], m: ['HIVE', 'The gate cracks. Keep striking.'], b: ['EARTH', 'It\'s at the gate. Everything you have!'], w: ['HIVE', 'The gate is open.'] },
+    { s: ['EARTH', 'Aces, this is our last good chance.'], m: ['HIVE', 'Their finest. Still not enough.'], b: ['EARTH', 'Lead ace up. For everyone back home.'], w: ['EARTH', 'All aces down. God help us.'] },
+    { s: ['HIVE', 'The Iron Crown. Break it and the planet kneels.'], m: ['EARTH', 'Crown, it\'s coming. Raise the shields.'], b: ['EARTH', 'This is Iron Crown. We do not fall.'], w: ['HIVE', 'It is done. This world is ours.'] },
+  ],
+];
+// overheard when something big goes up, and when you're hurt
+const CHATTER = { boom: [['EARTH', 'We\'ve lost the base!'], ['EARTH', 'Depot\'s gone. Fall back!'], ['EARTH', 'Fuel\'s cooking off. Get clear!'], ['EARTH', 'Command post is down!'], ['EARTH', 'It hit the hangars!']],
+  hurt: [['HIVE', 'You are damaged. Break off. Recover.'], ['HIVE', 'Your shell is failing. Evade.']],
+  boss: [['EARTH', 'It\'s hurting it. Keep firing!'], ['HIVE', 'It weakens. Finish it.']],
+  gauntlet: [['HIVE', 'They will not stop coming. Neither will you.']] };
 const TIPS = [
   'Drag anywhere to fly. Guns fire while your finger is down.',
   'Double tap or press Roll to dodge. Nothing can hit you mid-roll.',

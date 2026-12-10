@@ -221,8 +221,8 @@ function hangarScene(on) { hgOn = on }
 function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
-  const s = S.set; if (s.lock === undefined) s.lock = 1; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  const s = S.set; if (s.lock === undefined) s.lock = 1; if (s.story === undefined) s.story = 1; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
@@ -251,6 +251,22 @@ for (const [id, k] of [['aBomb', 'bomb'], ['aRoll', 'roll'], ['aOd', 'od']]) $(i
 // ================= HUD =================
 const hudC = {};
 // Drive button pressed before it's charged: it shakes and tells you how far along it is
+// ---- story comms: types out one short line, holds, closes. Lines queue so nothing talks over anything ----
+const CQ = []; let cBusy = 0, cT = null, cLast = 0;
+function comms(who, line, pri) {
+  if (S.set.story === 0 || SHOWCASE || !G.on) return;
+  if (!pri && (cBusy || G.t - cLast < 9)) return; // chatter waits its turn; story beats queue
+  if (cBusy) { if (CQ.length < 2) CQ.push([who, line]); return }
+  cBusy = 1; cLast = G.t; const e = $('comms'), hive = who === 'HIVE';
+  e.className = hive ? 'hive' : 'earth'; e.style.setProperty('--cc', hive ? '#c46bff' : '#ffb347');
+  e.querySelector('b').textContent = hive ? 'HIVE' : 'EARTH · INTERCEPT'; const tx = e.querySelector('.tx'); tx.textContent = '';
+  void e.offsetWidth; e.classList.add('on'); sfx('beep', .22, hive ? .55 : 1.4); if (!hive) sfx('uiswoosh', .08, .6);
+  let i = 0; clearInterval(cT); cT = setInterval(() => { i += 2; tx.textContent = line.slice(0, i); if (i % 6 === 0) sfx('click', .05, hive ? .6 : 1.7, .02); if (i >= line.length) { clearInterval(cT);
+    setTimeout(() => { e.classList.remove('on'); setTimeout(() => { cBusy = 0; const n = CQ.shift(); if (n) comms(n[0], n[1], 1) }, 300) }, 1500 + line.length * 38) } }, 28);
+}
+function commsReset() { CQ.length = 0; clearInterval(cT); cBusy = 0; cLast = -99; $('comms').classList.remove('on') }
+function storyBeat(k) { if (G.mode === 'gauntlet') { if (k === 's') setTimeoutG(() => comms(...CHATTER.gauntlet[0], 1), 2.8); return } const st = STORY[G.sec] && STORY[G.sec][G.idx]; if (st && st[k]) comms(st[k][0], st[k][1], 1) }
+function chatter(kind) { const L = CHATTER[kind]; if (L && M.random() < .55) comms(...pick(L)) }
 function objShort() { const o = G.mis.obj; switch (o.k) { case 'ground': return 'Ground ' + G.ground + '/' + o.v; case 'boats': return 'Boats ' + G.boats + '/' + o.v; case 'fuel': return 'Fuel ' + G.fuel + '/' + o.v; case 'air': return 'Air ' + G.air + '/' + o.v; case 'combo': return 'Combo x' + G.best + '/' + o.v; case 'hits': return 'Hits ' + (G.hitsTaken || 0) + '/' + o.v; case 'time': return M.floor(G.t) + '/' + o.v + 's' } return o.t }
 function driveNope() { const b = $('aOd'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('beep', .3, .7); buzz(1) }
 function hudSet(id, v, f) { if (hudC[id] === v) return; hudC[id] = v; f($(id), v) }

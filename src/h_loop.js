@@ -14,6 +14,7 @@ function adaptQuality(dt) {
   // Never changes the resolution during play: a mid-fight change showed as a flicker and a blurrier picture.
   // If the game runs slow, the lower resolution is saved and used from the next mission (applied on the
   // loading screen). Phones and iPads never go below 1x, so the picture stays sharp.
+  if (G.on && !G.hold && !G.paused) { const ms = M.min(dt, .1) * 1000; fxMs = lerp(fxMs, ms, .08); FXK = clamp(FXK + (fxMs > 19 ? -1.2 : fxMs < 16.2 ? .5 : 0) * M.min(dt, .1), .45, 1) }
   if (S.set.q !== 'auto') return;
   if (G.on && !G.hold && !G.paused) {
     perfAvg = lerp(perfAvg, M.min(dt, .05) * 1000, .03); if (++perfN < 600) return; perfN = 0;
@@ -21,7 +22,7 @@ function adaptQuality(dt) {
     if (perfAvg > 26 && PR > floor) PR_NEXT = M.max(floor, PR - .25);
   } else if (PR_NEXT && G.hold) { PR = PR_NEXT; PR_NEXT = 0; resize(); perfAvg = 16; perfN = 0 }
 }
-let PR_NEXT = 0;
+let PR_NEXT = 0, fxMs = 16;
 
 // ================= title backdrop =================
 function titleScene() {
@@ -180,5 +181,5 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) P.z = FIELD.hz * .62 };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
+window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });

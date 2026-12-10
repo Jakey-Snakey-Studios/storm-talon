@@ -35,7 +35,7 @@ class Layer {
     });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; scene.add(this.mesh);
   }
-  add(o) { if (this.list.length >= this.max) return null; const p = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, t: 0, s0: 1, s1: 1, sx: 1, rot: 0, vr: 0, f0: 0, fn: 1, fps: 0, r: 1, g: 1, b: 1, a0: 1, a1: 0, drag: 0, gs: 0 }, o); this.list.push(p); return p }
+  add(o) { const n = this.list.length; if (n >= this.max) return null; if (this.cos && (FXK < 1 || n > this.max * .7) && M.random() > M.min(FXK, 1 - (n - this.max * .7) / (this.max * .3))) return null; const p = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, t: 0, s0: 1, s1: 1, sx: 1, rot: 0, vr: 0, f0: 0, fn: 1, fps: 0, r: 1, g: 1, b: 1, a0: 1, a1: 0, drag: 0, gs: 0 }, o); this.list.push(p); return p }
   update(dt) {
     const L = this.list, P = this.aP.array, Sz = this.aS.array, R = this.aR.array, F = this.aF.array, C = this.aC.array; let n = 0;
     const scroll = W.spd * dt;
@@ -70,6 +70,8 @@ function shotAtlas() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 let FXA, FXT, SOFT, BOOMS, PSH, ESH, EGL;
+// effect density, 0.45 to 1: drops when frames run long, so cosmetic particles thin out before the frame rate does
+let FXK = 1;
 // sprite sheets: Kenney Particle Pack (glows, muzzle flashes, sparks, smoke, scorch), Kenney Space Shooter and Topdown Tanks (lasers, bullets, shells, missiles, exhaust), Kenney Explosion Pack and Smoke Particles (explosion and flash flipbooks)
 const PX = { soft: 0, bolt: 1, ring: 2, streak: 3, flare: 4, glow: 5, bubble: 6, puff: 7, muzzle: [8, 9, 10, 11, 12], spark: [13, 14, 15, 16, 17, 18], star: [19, 20, 21, 22, 23], smoke: [24, 25, 26, 27, 28, 29, 30, 31, 63], scorch: [32, 33, 34], fire: [35, 36], flame: [37, 38, 39, 40, 41, 42], dirt: [43, 44, 45], light: [5, 46, 47], lens: 48, twirl: [49, 50], magic: [51, 52, 53], ring2: [54, 55], trace: [1, 56, 57, 58, 59, 60] };
 const SH = { vulcan: 8, laser: 1, drone: 2, plasma: 3, eOrb: 4, eBolt: 5, eGreen: 6, eX: 7, shell: 9, shellBig: 10, eShell: 11, sand: [12, 13, 14], bomb: 15, eRed: [16, 17, 18], green: 19, blue: 20, mis: [21, 22, 23, 24, 25], exh: [26, 27, 28, 29], gX: 30, bX: 31 };
@@ -78,8 +80,8 @@ function sheet(n) { const t = texL.load('fx/' + n + '.png'); t.colorSpace = THRE
 function initFx() {
   const pt = sheet('particles'), bt = sheet('boom'), bl = sheet('bullets'), it = sheet('items');
   SOFT = new Layer(600, pt, 8, 8, THREE.NormalBlending, 3, false);        // shadows, smoke, scorch
-  BOOMS = new Layer(300, bt, 9, 4, THREE.NormalBlending, 60, false, 1.6);      // explosion and flash flipbooks
-  FXA = new Layer(2600, pt, 8, 8, THREE.AdditiveBlending, 65, false, 2.2);     // muzzle flashes, sparks, glows, tracers
+  BOOMS = new Layer(300, bt, 9, 4, THREE.NormalBlending, 60, false, 1.6); SOFT.cos = BOOMS.cos = 1;      // explosion and flash flipbooks
+  FXA = new Layer(2600, pt, 8, 8, THREE.AdditiveBlending, 65, false, 2.2); FXA.cos = 1;     // muzzle flashes, sparks, glows, tracers
   FXT = new Layer(200, it, 4, 2, THREE.NormalBlending, 88, false);        // pickups
   // projectiles (modern VFX build: white particle textures tinted per weapon, stretched along their flight, a glow halo and a ground shadow)
   PSH = new Layer(700, bl, 4, 1, THREE.AdditiveBlending, 66, false, 1.3, 1);      // player tracers, beams, plasma, missile heads

@@ -17,7 +17,8 @@ function startMission(sec, idx, mode = 'mission') {
   G.on = true; G.paused = false;
   MUS.play(idx % 2 ? 'retribution' : 'assault');
   msg(m.n.toUpperCase(), (mode === 'gauntlet' ? 'Endless' : SECTORS[sec].name + ' · Mission ' + (idx + 1)), 2.4);
-  if (!S.tut && IS_TOUCH) setTimeoutG(() => hint('Drag to Fly · Double Tap to Roll'), 2.6);
+  commsReset(); G.midSaid = 0; setTimeoutG(() => storyBeat('s'), 2.8);
+  if (!S.tut && IS_TOUCH) setTimeoutG(() => hint('Drag to Fly · Double Tap to Roll'), 6.5);
   $('obj').textContent = m.obj.t;
 }
 // ground targets are placed with each new strip of terrain
@@ -59,6 +60,16 @@ function populate(t0) {
     }
   }
   if (r() < .25) { const x = (r() - .5) * (FIELD.vw + 10) / FIELD.k, tz = t0 + r() * CL; if (!isWater(x, tz) && M.abs(x - roadX(tz)) > 4) spawnGround(W.biome === 'desert' ? 'silo' : 'wind', x, tz) }
+  // patrols: squads of small vehicles and mechs crossing open ground, lots of little things to blow up
+  if (ENEMIES.length < 55) for (let s = 0, sq = 1 + (r() < .45 + dK * .15 ? 1 : 0); s < sq; s++) for (let k = 0; k < 12; k++) {
+    const cx = (r() - .5) * (FIELD.vw - 4) / FIELD.k, ct = t0 + 4 + r() * (CL - 8);
+    if (isWater(cx, ct) || isWater(cx + 5, ct) || isWater(cx - 5, ct)) continue;
+    const kind = r(), dir = r() * TAU, n = 3 + M.floor(r() * (2 + dK));
+    for (let i = 0; i < n; i++) { const a = dir + PI + (i - (n - 1) / 2) * .55, d = 2.6 + (i % 2) * 2.2, x = cx + M.sin(a) * d, tt = ct - M.cos(a) * d; if (isWater(x, tt)) continue;
+      const type = kind < .4 ? (i === 0 && dK > 1.2 ? 'tank' : 'truck') : kind < .75 ? (i % 3 === 2 ? 'tank' : 'mech') : 'mech';
+      spawnGround(type, x, tt, { mv: type === 'mech' ? 1.3 : type === 'tank' ? 1.8 : 2.6, dir, land: 1 }) }
+    break;
+  }
   // boat missions: make sure there are boats wherever there is open water
   if (G.mis.obj.k === 'boats') for (let k = 0, n = 0; k < 24 && n < 3; k++) {
     const x = (r() - .5) * FIELD.vw * .9 / FIELD.k, tz = t0 + r() * CL;
@@ -76,9 +87,10 @@ function populate(t0) {
 function waveDirector(dt) {
   if (G.ending || G.bossDue || G.boss) return;
   G.nextWave -= dt;
+  if (!G.midSaid && G.mode !== 'gauntlet' && G.t > G.len * .5) { G.midSaid = 1; storyBeat('m') }
   const late = G.mode !== 'gauntlet' && G.t > G.len - 8;
   if (G.mode !== 'gauntlet' && G.t >= G.len && !G.finale) {
-    G.finale = true; G.finT = 0;
+    G.finale = true; G.finT = 0; setTimeoutG(() => storyBeat('b'), G.mis.boss ? 3.4 : .3);
     if (G.mis.boss) { G.bossDue = true; warnBoss() }
     else if (G.idx > 0) { setTimeoutG(() => { const e = spawnAir('heavy', 0, -FIELD.hz - 8, 'hover', { x0: 0, stay: 999, stop: -FIELD.hz * .45, amp: 6, hpK: 1 + G.sec * .4, sc: 1.8 }); e.mini = true; msg('HEAVY GUNSHIP', 'Bring It Down', 2); MUS.play('destiny') }, 2) }
     else for (let i = 0; i < 3; i++) setTimeoutG(() => spawnAir('gunship', (i - 1) * 10, -FIELD.hz - 6, 'hover', { x0: (i - 1) * 10, stay: 9 }), i * .6 + 1.5);
@@ -130,7 +142,7 @@ function mkPart(o) { return Object.assign({ alive: true, hp: 100, hpMax: 100, r:
 function spawnBoss(kind) {
   const B = { kind, t: 0, x: 0, z: -FIELD.hz - 30, parts: [], core: null, ground: kind !== 'vex', name: SECTORS[G.sec].boss, ph: 0, dead: false };
   const root = new THREE.Group(); scene.add(root); G.bossObj = root; B.root = root;
-  const hpK = .8 + G.diff * .35;
+  const hpK = (.8 + G.diff * .35) * 2.4; // a boss is a long fight: about 2.4x what it was
   const turret = (lx, lz, model, hp, s = 3) => { const m = tankTurret() || new THREE.Group(); m.scale.multiplyScalar(s / 1.6); m.traverse(o => { if (o.isMesh) o.castShadow = true }); m.position.set(lx, 0, lz); root.add(m); const pt = mkPart({ lx, lz, m, hp: hp * hpK, hpMax: hp * hpK, r: 1.8 }); m.traverse(o => { if (o.isMesh) pt.mats.push([o, o.material]) }); B.parts.push(pt); return pt };
   if (kind === 'levi') {
     const hull = skinModel(propProto('ship_large', 34).g.clone(true), 'ship'); hull.rotation.y = PI; root.add(hull); const hy = propProto('ship_large', 34).s.y * .55;
@@ -176,7 +188,7 @@ function updateBoss(dt) {
   if (B.ground) SOFT.once({ x: bx, y: .15, z: bz + 2, s: 30 * B.k, sx: .6, f: 0, r: 0, g: 0, b: 0, a: .3 }); else shadowOf(B.x, B.z, 22 * B.k);
   const alive = B.parts.filter(p => p.alive).length;
   if (!B.core.on && alive <= (B.kind === 'crown' ? 2 : B.kind === 'levi' ? 2 : 0)) { B.core.on = true; B.ph = 1; msg('CORE EXPOSED', 'Hit the Centre', 1.6); sfx('alert', .6) }
-  if (B.core.on && B.core.hp < B.core.hpMax * .45 && B.ph < 2) { B.ph = 2; msg('ENRAGED', '', 1.2); if (B.kind !== 'levi') for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i - 1.5) * 7, -FIELD.hz - 4, 'line', { v: 9 }), i * .3) }
+  if (B.core.on && B.core.hp < B.core.hpMax * .45 && B.ph < 2) { B.ph = 2; msg('ENRAGED', '', 1.2); setTimeoutG(() => comms(...pick(CHATTER.boss), 1), 1.4); if (B.kind !== 'levi') for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i - 1.5) * 7, -FIELD.hz - 4, 'line', { v: 9 }), i * .3) }
   for (const pt of [...B.parts, B.core]) {
     const py = pt.y ?? B.y; if (B.ground) { proj(bx + pt.lx, py, bz + pt.lz); pt.sx = PJ.sx; pt.sz = PJ.sz } else { pt.sx = bx + pt.lx; pt.sz = bz + pt.lz }
     if (pt.flashT > 0) { pt.flashT -= dt; if (pt.flashT <= 0) for (const [o, m] of pt.mats) o.material = m }
@@ -237,6 +249,7 @@ function bossDown() {
 function missionWon() {
   if (G.ending) return; G.ending = true; G.won = true; G.endT = 0;
   if (!G.boss) msg('MISSION COMPLETE', '', 2.2);
+  setTimeoutG(() => storyBeat('w'), .8);
   clearShots(0, 0, 0, true); sfx('alert', .5, 1.2);
   setTimeoutG(() => showResult(true), 3);
 }
@@ -250,7 +263,7 @@ function objProgress() {
   switch (o.k) { case 'ground': return G.ground + '/' + o.v; case 'boats': return G.boats + '/' + o.v; case 'fuel': return G.fuel + '/' + o.v; case 'combo': return 'Best x' + G.best; case 'hits': return (G.hitsTaken || 0) + ' Taken'; case 'air': return G.air + '/' + o.v; case 'hull': return M.round(P.hp / P.hpMax * 100) + '%'; case 'time': return M.floor(G.t) + 's' }
 }
 function showResult(won) {
-  G.on = false; document.body.classList.remove('lowhp');
+  G.on = false; document.body.classList.remove('lowhp'); commsReset();
   const key = G.sec + '-' + G.idx, gauntlet = G.mode === 'gauntlet';
   let stars = 0;
   if (won) { stars = 1 + (objDone() ? 1 : 0) + (G.kills >= M.max(10, G.spawned * .7) || !G.tookDmg ? 1 : 0) }

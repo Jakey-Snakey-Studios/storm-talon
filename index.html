@@ -364,6 +364,18 @@ body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transit
 }
 #hud .tl{width:auto!important;min-width:0;max-width:46vw;padding:7px 12px 7px 10px}
 #obj{margin-top:0}
+/* ===== story comms: a small radio box, bottom left, one line at a time ===== */
+#comms{position:absolute;left:calc(10px + var(--sl));bottom:calc(14px + var(--sb));max-width:min(330px,62vw);padding:8px 12px 9px 10px;background:#0b0f13d9;box-shadow:inset 0 0 0 1px var(--cc,#c46bff)88,0 6px 20px #0009;--cut:10px;clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));opacity:0;transform:translateX(-14px);transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.1);pointer-events:none;z-index:5}
+#comms.on{opacity:1;transform:none}
+#comms .who{display:flex;align-items:center;gap:7px;font:400 12px 'Audiowide';letter-spacing:.12em;color:var(--cc,#c46bff);margin-bottom:3px}
+#comms .ic{width:9px;height:9px;background:var(--cc,#c46bff);box-shadow:0 0 8px var(--cc,#c46bff);animation:cBlink .6s steps(2) infinite}
+#comms.earth .ic{border-radius:50%}
+#comms.hive .ic{transform:rotate(45deg)}
+#comms .tx{font:600 15px 'Rajdhani';line-height:1.2;color:#eef2f6}
+#comms.earth .tx{font-style:italic;color:#ffe9cc}
+#comms.earth::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 3px);pointer-events:none}
+@keyframes cBlink{0%{opacity:1}100%{opacity:.3}}
+#hud.lefty #comms{left:auto;right:calc(10px + var(--sr))}
 /* ===== Drive button: the charge lives on the button. It fills as you fight, lights up and beats when it's ready,
    and drains as a countdown while Drive is running ===== */
 #aOd{width:88px;height:88px;color:#c9a2ff;--od:0}
@@ -490,6 +502,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
     <button class="act" id="aRoll" aria-label="Roll"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14.2-5"/><path d="M18.6 2.8v4.6h-4.6"/><path d="M20 12a8 8 0 0 1-14.2 5"/><path d="M5.4 21.2v-4.6h4.6"/></svg></span><span class="lb">Roll</span></button>
     <button class="act" id="aBomb" aria-label="Mega Bomb"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7" fill="currentColor"/><path d="M15.5 8.5 18 6M18 3v2M21 6h-2M20.2 3.8l-1.4 1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><span class="lb">Bomb</span><span class="n" id="bombN">3</span></button>
   </div>
+  <div id="comms"><div class="who"><span class="ic"></span><b></b></div><div class="tx"></div></div>
   <div id="msg"></div>
   <div id="hint"></div>
   <div id="warn"></div>
@@ -951,7 +964,7 @@ const FOES = {
 const GROUNDS = {
   aa: { hp: 30, val: 120, xp: 10, r: 1.6 },
   quad: { hp: 55, val: 200, xp: 16, r: 1.9 },
-  tank: { hp: 26, val: 90, xp: 8, r: 1.5 },
+  tank: { hp: 22, val: 90, xp: 8, r: 1.5 },
   truck: { hp: 12, val: 60, xp: 4, r: 1.3 },
   fuel: { hp: 22, val: 110, xp: 5, r: 2 },
   bunker: { hp: 90, val: 320, xp: 20, r: 2.7 },
@@ -964,8 +977,39 @@ const GROUNDS = {
   depot: { hp: 70, val: 240, xp: 14, r: 2.4 },
   silo: { hp: 90, val: 300, xp: 18, r: 2.6 },
   wind: { hp: 30, val: 100, xp: 6, r: 2 },
-  mech: { hp: 55, val: 220, xp: 16, r: 1.7 },
+  mech: { hp: 30, val: 150, xp: 10, r: 1.7 },
 };
+// ---- story: short comms lines, one at a time ----
+// HIVE: the mothership mind that sent you (cold, sure of itself). EARTH: their radio, picked up as you fly over
+// (frightened, then defiant). Each mission: s = start, m = halfway, b = before the boss or final wave, w = won.
+const STORY = [
+  [
+    { s: ['HIVE', 'Scout. Their coast is undefended. Begin.'], m: ['EARTH', 'Unknown craft over the beach. It\'s not ours!'], b: ['EARTH', 'Gunships up. Bring it down!'], w: ['HIVE', 'Good. They have seen you now.'] },
+    { s: ['HIVE', 'Their boats carry fuel inland. Sink them.'], m: ['EARTH', 'Harbour is burning. Where are the jets?'], b: ['HIVE', 'A heavy ship comes. Do not flinch.'], w: ['EARTH', 'Harbour lost. Pull back to the islands.'] },
+    { s: ['EARTH', 'All island guns, weapons free.'], m: ['HIVE', 'Their guns are slow. You are not.'], b: ['EARTH', 'It\'s through the guns. Send everything!'], w: ['HIVE', 'The islands are ours. Keep moving.'] },
+    { s: ['EARTH', 'Every interceptor on the coast. Now!'], m: ['HIVE', 'They come in numbers. Numbers are not enough.'], b: ['EARTH', 'Last squadron up. Hold it here!'], w: ['EARTH', 'Interceptor wing gone. It can\'t be one ship…'] },
+    { s: ['HIVE', 'Their flagship guards the coast. Break it.'], m: ['EARTH', 'Leviathan, it\'s coming straight for you.'], b: ['EARTH', 'Leviathan, open fire. All batteries!'], w: ['HIVE', 'The coast is open. Go inland.'] },
+  ],
+  [
+    { s: ['HIVE', 'The badlands feed their war. Burn the roads.'], m: ['EARTH', 'Armour, scatter! It hunts in the open!'], b: ['EARTH', 'Gunship inbound. Hold the canyon.'], w: ['HIVE', 'Their columns are broken.'] },
+    { s: ['HIVE', 'Fire their fuel. Their machines will starve.'], m: ['EARTH', 'Oil field is going up. Get the crews out!'], b: ['EARTH', 'Save the main tanks. Whatever it takes!'], w: ['EARTH', 'We lost the field. All of it.'] },
+    { s: ['EARTH', 'Flak batteries along the mesa. Fill the sky.'], m: ['HIVE', 'Fly low. Let their guns waste themselves.'], b: ['EARTH', 'It\'s in the canyon. Close the gate!'], w: ['HIVE', 'The canyon is ours.'] },
+    { s: ['EARTH', 'Bombers, push for the alien beachhead.'], m: ['HIVE', 'They try to reach the landing site. Stop them.'], b: ['EARTH', 'Escort the bombers through. Go!'], w: ['EARTH', 'Bomber group lost. Recall. Recall.'] },
+    { s: ['EARTH', 'Black Talon, you\'re cleared. Kill that thing.'], m: ['HIVE', 'Their best ship hunts you. Let it come.'], b: ['EARTH', 'Black Talon on station. This ends now.'], w: ['HIVE', 'Their pride falls. Only the north remains.'] },
+  ],
+  [
+    { s: ['HIVE', 'The cold north. Their last stronghold.'], m: ['EARTH', 'It\'s here. Wake everyone up!'], b: ['EARTH', 'Gunship, keep it off the coast!'], w: ['HIVE', 'The coast is ours. Press on.'] },
+    { s: ['HIVE', 'Icebreakers keep their fortress fed. Sink them.'], m: ['EARTH', 'Convoy under attack. Break formation!'], b: ['EARTH', 'Protect the last ship. Anything!'], w: ['EARTH', 'The convoy\'s gone. We\'re cut off.'] },
+    { s: ['EARTH', 'Outer guns, hold the gate. No one passes.'], m: ['HIVE', 'The gate cracks. Keep striking.'], b: ['EARTH', 'It\'s at the gate. Everything you have!'], w: ['HIVE', 'The gate is open.'] },
+    { s: ['EARTH', 'Aces, this is our last good chance.'], m: ['HIVE', 'Their finest. Still not enough.'], b: ['EARTH', 'Lead ace up. For everyone back home.'], w: ['EARTH', 'All aces down. God help us.'] },
+    { s: ['HIVE', 'The Iron Crown. Break it and the planet kneels.'], m: ['EARTH', 'Crown, it\'s coming. Raise the shields.'], b: ['EARTH', 'This is Iron Crown. We do not fall.'], w: ['HIVE', 'It is done. This world is ours.'] },
+  ],
+];
+// overheard when something big goes up, and when you're hurt
+const CHATTER = { boom: [['EARTH', 'We\'ve lost the base!'], ['EARTH', 'Depot\'s gone. Fall back!'], ['EARTH', 'Fuel\'s cooking off. Get clear!'], ['EARTH', 'Command post is down!'], ['EARTH', 'It hit the hangars!']],
+  hurt: [['HIVE', 'You are damaged. Break off. Recover.'], ['HIVE', 'Your shell is failing. Evade.']],
+  boss: [['EARTH', 'It\'s hurting it. Keep firing!'], ['HIVE', 'It weakens. Finish it.']],
+  gauntlet: [['HIVE', 'They will not stop coming. Neither will you.']] };
 const TIPS = [
   'Drag anywhere to fly. Guns fire while your finger is down.',
   'Double tap or press Roll to dodge. Nothing can hit you mid-roll.',
@@ -1331,7 +1375,7 @@ class Layer {
     });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; scene.add(this.mesh);
   }
-  add(o) { if (this.list.length >= this.max) return null; const p = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, t: 0, s0: 1, s1: 1, sx: 1, rot: 0, vr: 0, f0: 0, fn: 1, fps: 0, r: 1, g: 1, b: 1, a0: 1, a1: 0, drag: 0, gs: 0 }, o); this.list.push(p); return p }
+  add(o) { const n = this.list.length; if (n >= this.max) return null; if (this.cos && (FXK < 1 || n > this.max * .7) && M.random() > M.min(FXK, 1 - (n - this.max * .7) / (this.max * .3))) return null; const p = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, t: 0, s0: 1, s1: 1, sx: 1, rot: 0, vr: 0, f0: 0, fn: 1, fps: 0, r: 1, g: 1, b: 1, a0: 1, a1: 0, drag: 0, gs: 0 }, o); this.list.push(p); return p }
   update(dt) {
     const L = this.list, P = this.aP.array, Sz = this.aS.array, R = this.aR.array, F = this.aF.array, C = this.aC.array; let n = 0;
     const scroll = W.spd * dt;
@@ -1366,6 +1410,8 @@ function shotAtlas() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 let FXA, FXT, SOFT, BOOMS, PSH, ESH, EGL;
+// effect density, 0.45 to 1: drops when frames run long, so cosmetic particles thin out before the frame rate does
+let FXK = 1;
 // sprite sheets: Kenney Particle Pack (glows, muzzle flashes, sparks, smoke, scorch), Kenney Space Shooter and Topdown Tanks (lasers, bullets, shells, missiles, exhaust), Kenney Explosion Pack and Smoke Particles (explosion and flash flipbooks)
 const PX = { soft: 0, bolt: 1, ring: 2, streak: 3, flare: 4, glow: 5, bubble: 6, puff: 7, muzzle: [8, 9, 10, 11, 12], spark: [13, 14, 15, 16, 17, 18], star: [19, 20, 21, 22, 23], smoke: [24, 25, 26, 27, 28, 29, 30, 31, 63], scorch: [32, 33, 34], fire: [35, 36], flame: [37, 38, 39, 40, 41, 42], dirt: [43, 44, 45], light: [5, 46, 47], lens: 48, twirl: [49, 50], magic: [51, 52, 53], ring2: [54, 55], trace: [1, 56, 57, 58, 59, 60] };
 const SH = { vulcan: 8, laser: 1, drone: 2, plasma: 3, eOrb: 4, eBolt: 5, eGreen: 6, eX: 7, shell: 9, shellBig: 10, eShell: 11, sand: [12, 13, 14], bomb: 15, eRed: [16, 17, 18], green: 19, blue: 20, mis: [21, 22, 23, 24, 25], exh: [26, 27, 28, 29], gX: 30, bX: 31 };
@@ -1374,8 +1420,8 @@ function sheet(n) { const t = texL.load('fx/' + n + '.png'); t.colorSpace = THRE
 function initFx() {
   const pt = sheet('particles'), bt = sheet('boom'), bl = sheet('bullets'), it = sheet('items');
   SOFT = new Layer(600, pt, 8, 8, THREE.NormalBlending, 3, false);        // shadows, smoke, scorch
-  BOOMS = new Layer(300, bt, 9, 4, THREE.NormalBlending, 60, false, 1.6);      // explosion and flash flipbooks
-  FXA = new Layer(2600, pt, 8, 8, THREE.AdditiveBlending, 65, false, 2.2);     // muzzle flashes, sparks, glows, tracers
+  BOOMS = new Layer(300, bt, 9, 4, THREE.NormalBlending, 60, false, 1.6); SOFT.cos = BOOMS.cos = 1;      // explosion and flash flipbooks
+  FXA = new Layer(2600, pt, 8, 8, THREE.AdditiveBlending, 65, false, 2.2); FXA.cos = 1;     // muzzle flashes, sparks, glows, tracers
   FXT = new Layer(200, it, 4, 2, THREE.NormalBlending, 88, false);        // pickups
   // projectiles (modern VFX build: white particle textures tinted per weapon, stretched along their flight, a glow halo and a ground shadow)
   PSH = new Layer(700, bl, 4, 1, THREE.AdditiveBlending, 66, false, 1.3, 1);      // player tracers, beams, plasma, missile heads
@@ -2049,7 +2095,7 @@ function updatePlayer(dt) {
   { const hr = P.hp / P.hpMax, tx = P.x + rnd(-.4, .4), tz = P.z + 1.4;
     if (hr < .5 && M.random() < (hr < .25 ? .9 : .5)) SOFT.add({ x: tx, y: AIR - .1, z: tz, vz: 8 + rnd(3), vx: rnd(-1, 1), life: rnd(.6, 1.1), s0: .5, s1: 2.2, f0: pick(PX.smoke), rot: rnd(TAU), vr: rnd(-1, 1), r: .2, g: .19, b: .18, a0: hr < .25 ? .55 : .35, a1: 0, drag: 1 });
     if (hr < .25) { if (M.random() < .7) FXA.add({ x: tx, y: AIR, z: tz - .2, vz: 6, life: .22, s0: .9, s1: .3, f0: pick(PX.flame), rot: rnd(TAU), r: 1, g: .6, b: .25, a0: .9, a1: 0 }); if (M.random() < .06) sparks(tx, AIR, tz, 3, 10) }
-    const low = hr < .25 && P.alive; if (low !== P.lowHp) { P.lowHp = low; document.body.classList.toggle('lowhp', low) }
+    const low = hr < .25 && P.alive; if (low !== P.lowHp) { P.lowHp = low; if (low) chatter('hurt'); document.body.classList.toggle('lowhp', low) }
     if (low) { P.alarmT = (P.alarmT || 0) - dt; if (P.alarmT <= 0) { P.alarmT = 3; sfx('alert', .35) } } }
   // the jet grows with every power level picked up this mission, with a swell on each pickup
   P.pulse = M.max(0, (P.pulse || 0) - dt); P.sc = lerp(P.sc || 1, 1 + .1 * (P.pup || 0) + (P.pow > 0 ? .04 : 0), M.min(1, dt * 6)); P.m.scale.setScalar(P.sc + M.sin(M.min(1, P.pulse / .45) * PI) * .18);
@@ -2254,7 +2300,7 @@ function spawnGround(type, x, tz, o = {}) {
   const mats = []; m.traverse(c => { if (c.isMesh) mats.push([c, c.material]) });
   const hp = gd.hp * M.max(1.4, toughK(gd.hp) * .8) * (.8 + G.diff * .3);
   const e = { air: false, type, f: gd, m, top: b.top, mats, x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r, t: 0, fireT: rnd(.6, 1.5), alive: true, o, flashT: 0, val: gd.val, xp: gd.xp, mv: o.mv || 0, dir: o.dir || 0, water: type === 'boat' || type === 'gunboat' || type === 'cargo' };
-  if (e.water) e.y = 0; if (type === 'truck' || type === 'tank') e.m.rotation.y = e.dir;
+  if (e.water) e.y = 0; if (type === 'truck' || type === 'tank') e.m.rotation.y = e.dir; if (type === 'mech' && o.land) e.m.rotation.y = PI - e.dir;
   m.position.set(x, e.y, e.z); ENEMIES.push(e); G.spawned++; return e;
 }
 function removeEnemy(e) { e.alive = false; scene.remove(e.m) }
@@ -2262,24 +2308,43 @@ function clearEnemies() { for (const e of ENEMIES) scene.remove(e.m); ENEMIES.le
 // shot-down jets don't vanish: they roll over trailing fire and smoke and fall to the ground, where they blow up
 const WRECKS = [], HUSKS = [], CHAR = new THREE.MeshStandardMaterial({ color: 0x1d1b19, roughness: .95, metalness: .1 });
 function wreck(e) {
-  WRECKS.push({ m: e.m, x: e.sx, y: e.y, z: e.z, vx: e.vx * .4 + rnd(-3, 3), vz: (e.pz !== undefined ? 6 : 4), vy: rnd(1, 3), roll: e.bank, rs: rnd(4, 8) * (M.random() < .5 ? -1 : 1), t: 0 });
+  WRECKS.push({ s: e.r > 2.5 || e.mini ? M.max(1.3, e.r / 2) : 1, m: e.m, x: e.sx, y: e.y, z: e.z, vx: e.vx * .4 + rnd(-3, 3), vz: (e.pz !== undefined ? 6 : 4), vy: rnd(1, 3), roll: e.bank, rs: rnd(4, 8) * (M.random() < .5 ? -1 : 1), t: 0 });
   charMats(e);
 }
-function husk(e) { charMats(e); HUSKS.push({ m: e.m, tz: e.tz, x: e.x, y: e.y, t: 0 }) }
+// big structures and vehicles don't just vanish: they collapse, keep burning, cook off in secondary blasts and smoke
+// for a long time; debris is thrown out and a crater is left. Small ones burn briefly.
+const BIGHUSK = { factory: 1, hangar: 1, bunker: 1, depot: 1, silo: 1, radar: 1, quad: 1, cargo: 1, wind: 1, fuel: 1 };
+function husk(e) {
+  charMats(e); const big = BIGHUSK[e.type] ? 1 : 0, s = M.max(1, e.r / 1.8); if (big && e.r > 2.3) chatter('boom');
+  HUSKS.push({ m: e.m, tz: e.tz, x: e.x, y: e.y, t: 0, big, s, burn: big ? 11 : 4, smk: big ? 20 : 8, cook: big ? 4 : 0, nx: .4, rot0: e.m.rotation.z, tilt: rnd(-.25, .25), sink: big ? .9 * s : .15 });
+  SOFT.add({ x: e.x, y: e.y + .06, z: e.z, life: 40, s0: 7 * s, s1: 7 * s, f0: pick(PX.scorch), rot: rnd(TAU), r: .04, g: .035, b: .03, a0: .85, a1: .5, gs: 1 });
+  for (let i = 0; i < (big ? 14 : 5); i++) { const a = rnd(TAU), v = rnd(4, 14) * s; SOFT.add({ x: e.x, y: e.y + 1, z: e.z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.5, 1.1), s0: rnd(.4, .9), s1: .3, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-12, 12), r: .1, g: .09, b: .08, a0: 1, a1: 0, drag: 2.5, gs: 1 }) }
+}
 // burnt: keep each part's own texture, darkened and soot-rough (not a flat black blob)
 function charMats(e) { for (const [o, m0] of e.mats) { const m = (m0 || o.material).clone(); if (m.color) m.color.multiplyScalar(.32).lerp(new THREE.Color(.09, .08, .07), .35); if ('roughness' in m) m.roughness = .95; if (m.emissive) m.emissive.setRGB(0, 0, 0); o.material = m } }
 function updateWrecks(dt) {
   for (let i = WRECKS.length - 1; i >= 0; i--) {
     const w = WRECKS[i]; w.t += dt; w.vy -= 16 * dt; w.x += w.vx * dt; w.z += (w.vz + W.spd * w.t * .6) * dt; w.y += w.vy * dt;
     w.roll += w.rs * dt; w.m.position.set(w.x, w.y, w.z); w.m.rotation.z = w.roll; w.m.rotation.x = M.min(.9, w.t * .8);
-    if (M.random() < .8) FXA.add({ x: w.x + rnd(-.3, .3), y: w.y + .3, z: w.z, life: .25, s0: 1.6, s1: .4, f0: pick(PX.flame), rot: rnd(TAU), r: 1, g: .6, b: .25, a0: .9, a1: 0 });
-    SOFT.add({ x: w.x, y: w.y, z: w.z, vz: -1, life: 1.6, s0: .8, s1: 3.2, f0: pick(PX.smoke), rot: rnd(TAU), r: .22, g: .21, b: .2, a0: .6, a1: 0 });
-    if (w.y < .6 || w.t > 3) { boom(w.x, .8, w.z, 1.2, 1); smoke(w.x, .8, w.z, 3, 2.4, 1); sfx('boom', .35, rnd(.7, .9), .05); addTrauma(.05); scene.remove(w.m); WRECKS.splice(i, 1) }
+    const ws = w.s || 1;
+    if (M.random() < dt * 50 * FXK) FXA.add({ x: w.x + rnd(-.3, .3) * ws, y: w.y + .3, z: w.z, life: .25, s0: 1.6 * ws, s1: .4, f0: pick(PX.flame), rot: rnd(TAU), r: 1, g: .6, b: .25, a0: .9, a1: 0 });
+    if (M.random() < dt * 40 * FXK) SOFT.add({ x: w.x, y: w.y, z: w.z, vz: -1, life: 1.6, s0: .8 * ws, s1: 3.2 * ws, f0: pick(PX.smoke), rot: rnd(TAU), r: .22, g: .21, b: .2, a0: .6, a1: 0 });
+    if (ws > 1.2 && w.t > (w.nx || .2)) { w.nx = w.t + rnd(.22, .45); boom(w.x + rnd(-1.5, 1.5) * ws, w.y, w.z + rnd(-1.5, 1.5) * ws, rnd(.7, 1.1) * ws); sfx('boom', .3, rnd(.8, 1.1), .06);
+      for (let j = 0; j < 3; j++) { const a = rnd(TAU), v = rnd(6, 16); SOFT.add({ x: w.x, y: w.y, z: w.z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.6, 1.1), s0: rnd(.5, 1), s1: .3, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-12, 12), r: .12, g: .1, b: .09, a0: 1, a1: 0, drag: 2 }) } }
+    if (w.y < .6 || w.t > 3) { boom(w.x, .8, w.z, 1.2 * ws, 1); if (ws > 1.2) { SOFT.add({ x: w.x, y: .1, z: w.z, life: 30, s0: 8 * ws, s1: 8 * ws, f0: pick(PX.scorch), rot: rnd(TAU), r: .04, g: .035, b: .03, a0: .85, a1: .4, gs: 1 }); HUSKS.push({ m: new THREE.Group(), tz: W.s - w.z, x: w.x, y: 0, t: 0, big: 1, s: ws, burn: 8, smk: 14, cook: 1.5, nx: .3, rot0: 0, tilt: 0, sink: 0 }) } smoke(w.x, .8, w.z, 3, 2.4, 1); sfx('boom', .35, rnd(.7, .9), .05); addTrauma(.05); scene.remove(w.m); WRECKS.splice(i, 1) }
   }
   for (let i = HUSKS.length - 1; i >= 0; i--) {
-    const h = HUSKS[i]; h.t += dt; const z = W.s - h.tz; h.m.position.z = z;
-    if (h.t < 7 && M.random() < dt * 6) SOFT.add({ x: h.x + rnd(-.5, .5), y: h.y + 1, z, vx: .8, vz: -1.5, life: 2.4, s0: 1, s1: 4, f0: pick(PX.smoke), rot: rnd(TAU), r: .25, g: .24, b: .23, a0: .45 * (1 - h.t / 7), a1: 0, gs: 1 });
-    if (h.t < 2.5 && M.random() < dt * 10) FXA.add({ x: h.x + rnd(-.6, .6), y: h.y + .8, z, life: .3, s0: 1.4, s1: .3, f0: pick(PX.flame), rot: rnd(TAU), r: 1, g: .55, b: .2, a0: .8, a1: 0, gs: 1 });
+    const h = HUSKS[i]; h.t += dt; const z = W.s - h.tz, s = h.s; h.m.position.z = z;
+    // collapse: the shell sags and leans over its first second and a half
+    if (h.t < 1.6) { const k = ease(h.t / 1.6); h.m.position.y = h.y - h.sink * k; h.m.rotation.z = h.rot0 + h.tilt * k; h.m.scale.y = 1 - (h.big ? .35 : .1) * k }
+    // smoke column, thinning out
+    if (h.t < h.smk && M.random() < dt * (h.big ? 7 : 4) * FXK) SOFT.add({ x: h.x + rnd(-.6, .6) * s, y: h.y + 1, z, vx: .8, vz: -1.6, life: 2.8, s0: 1.2 * s, s1: 5 * s, f0: pick(PX.smoke), rot: rnd(TAU), vr: rnd(-.4, .4), r: .2, g: .19, b: .18, a0: .5 * (1 - h.t / h.smk), a1: 0, gs: 1 });
+    // fire, dying down
+    if (h.t < h.burn && M.random() < dt * (h.big ? 14 : 8) * (1 - h.t / h.burn) * FXK) FXA.add({ x: h.x + rnd(-.8, .8) * s, y: h.y + .8, z: z + rnd(-.5, .5) * s, life: .35, s0: rnd(1.2, 2.2) * s, s1: .3, f0: pick(PX.flame), rot: rnd(-.3, .3), r: 1, g: .55, b: .2, a0: .85, a1: 0, gs: 1 });
+    // embers drifting up
+    if (h.big && h.t < h.burn && M.random() < dt * 5 * FXK) FXA.add({ x: h.x + rnd(-1, 1) * s, y: h.y + 1.5, z, vx: rnd(-1, 1), vz: -rnd(2, 5), life: rnd(.8, 1.6), s0: rnd(.3, .6), s1: 0, f0: pick(PX.star), r: 1, g: .6, b: .25, a0: 1, a1: 0, gs: 1 });
+    // cook-off: secondary blasts for the first few seconds
+    if (h.t < h.cook && h.t > h.nx) { h.nx = h.t + rnd(.35, .9); boom(h.x + rnd(-1.4, 1.4) * s, h.y + .6, z + rnd(-1.4, 1.4) * s, rnd(.6, 1) * s, 1); sfx('boom', .25, rnd(.75, 1), .06); addTrauma(.04) }
     if (z > gZ(FIELD.hz) + 14) { scene.remove(h.m); HUSKS.splice(i, 1) }
   }
   updateEMis(dt);
@@ -2396,12 +2461,14 @@ function updateGround(e, dt) {
     const nz = e.tz - M.cos(e.dir) * e.mv * dt, nx = e.x + M.sin(e.dir) * e.mv * dt;
     // boats stay on the water: about to touch the shore (checked a hull length ahead), they turn round
     if (e.water && !(isWater(nx + M.sin(e.dir) * 3, nz - M.cos(e.dir) * 3) && isWater(nx, nz))) { e.dir += PI + rnd(-.5, .5); e.wT = (e.wT || 0) + 1; if (e.wT > 40 && !isWater(e.x, e.tz)) e.mv = 0 }
+    else if (!e.water && isWater(nx + M.sin(e.dir) * 2.5, nz - M.cos(e.dir) * 2.5)) { e.dir += PI * .6 + rnd(-.4, .4); e.m.rotation.y = e.type === 'mech' ? PI - e.dir : e.dir }
     else { e.tz = nz; e.x = nx }
     if (!e.water) e.y = groundY(e.x, e.tz)
   }
   e.z = W.s - e.tz;
   proj(e.x, e.y, e.z); e.sx = PJ.sx; e.sz = PJ.sz;
-  e.m.position.set(e.x, e.y, e.z);
+  e.m.position.set(e.x, e.y + (e.type === 'mech' && e.mv ? M.abs(M.sin(e.t * 5)) * .25 : 0), e.z);
+  if (e.type === 'mech' && e.mv) e.m.rotation.z = M.sin(e.t * 5) * .06;
   if (e.water) { e.m.rotation.y = PI - e.dir; e.m.position.y = M.sin(e.t * 2 + e.x) * .08; if (e.mv && M.random() < .4) SOFT.add({ x: e.x + rnd(-.5, .5), y: .1, z: e.z + 1.5, life: 1.2, s0: 1, s1: 2.6, f0: 7, r: .9, g: .95, b: 1, a0: .5, a1: 0, gs: 1 }) }
   if (e.type === 'factory' && M.random() < dt * 3) SOFT.add({ x: e.x + rnd(-1, 1), y: e.y + 5, z: e.z - 1, vx: 1.2, vz: -1.5, life: 3, s0: 1.6, s1: 5, f0: 7, r: .55, g: .55, b: .55, a0: .45, a1: 0, gs: 1, rot: rnd(TAU) });
   if (e.top && P.alive) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(gX(P.x) - e.x, gZ(P.z) - e.z); e.top.rotation.y = a - e.m.rotation.y } }
@@ -2649,7 +2716,8 @@ function startMission(sec, idx, mode = 'mission') {
   G.on = true; G.paused = false;
   MUS.play(idx % 2 ? 'retribution' : 'assault');
   msg(m.n.toUpperCase(), (mode === 'gauntlet' ? 'Endless' : SECTORS[sec].name + ' · Mission ' + (idx + 1)), 2.4);
-  if (!S.tut && IS_TOUCH) setTimeoutG(() => hint('Drag to Fly · Double Tap to Roll'), 2.6);
+  commsReset(); G.midSaid = 0; setTimeoutG(() => storyBeat('s'), 2.8);
+  if (!S.tut && IS_TOUCH) setTimeoutG(() => hint('Drag to Fly · Double Tap to Roll'), 6.5);
   $('obj').textContent = m.obj.t;
 }
 // ground targets are placed with each new strip of terrain
@@ -2691,6 +2759,16 @@ function populate(t0) {
     }
   }
   if (r() < .25) { const x = (r() - .5) * (FIELD.vw + 10) / FIELD.k, tz = t0 + r() * CL; if (!isWater(x, tz) && M.abs(x - roadX(tz)) > 4) spawnGround(W.biome === 'desert' ? 'silo' : 'wind', x, tz) }
+  // patrols: squads of small vehicles and mechs crossing open ground, lots of little things to blow up
+  if (ENEMIES.length < 55) for (let s = 0, sq = 1 + (r() < .45 + dK * .15 ? 1 : 0); s < sq; s++) for (let k = 0; k < 12; k++) {
+    const cx = (r() - .5) * (FIELD.vw - 4) / FIELD.k, ct = t0 + 4 + r() * (CL - 8);
+    if (isWater(cx, ct) || isWater(cx + 5, ct) || isWater(cx - 5, ct)) continue;
+    const kind = r(), dir = r() * TAU, n = 3 + M.floor(r() * (2 + dK));
+    for (let i = 0; i < n; i++) { const a = dir + PI + (i - (n - 1) / 2) * .55, d = 2.6 + (i % 2) * 2.2, x = cx + M.sin(a) * d, tt = ct - M.cos(a) * d; if (isWater(x, tt)) continue;
+      const type = kind < .4 ? (i === 0 && dK > 1.2 ? 'tank' : 'truck') : kind < .75 ? (i % 3 === 2 ? 'tank' : 'mech') : 'mech';
+      spawnGround(type, x, tt, { mv: type === 'mech' ? 1.3 : type === 'tank' ? 1.8 : 2.6, dir, land: 1 }) }
+    break;
+  }
   // boat missions: make sure there are boats wherever there is open water
   if (G.mis.obj.k === 'boats') for (let k = 0, n = 0; k < 24 && n < 3; k++) {
     const x = (r() - .5) * FIELD.vw * .9 / FIELD.k, tz = t0 + r() * CL;
@@ -2708,9 +2786,10 @@ function populate(t0) {
 function waveDirector(dt) {
   if (G.ending || G.bossDue || G.boss) return;
   G.nextWave -= dt;
+  if (!G.midSaid && G.mode !== 'gauntlet' && G.t > G.len * .5) { G.midSaid = 1; storyBeat('m') }
   const late = G.mode !== 'gauntlet' && G.t > G.len - 8;
   if (G.mode !== 'gauntlet' && G.t >= G.len && !G.finale) {
-    G.finale = true; G.finT = 0;
+    G.finale = true; G.finT = 0; setTimeoutG(() => storyBeat('b'), G.mis.boss ? 3.4 : .3);
     if (G.mis.boss) { G.bossDue = true; warnBoss() }
     else if (G.idx > 0) { setTimeoutG(() => { const e = spawnAir('heavy', 0, -FIELD.hz - 8, 'hover', { x0: 0, stay: 999, stop: -FIELD.hz * .45, amp: 6, hpK: 1 + G.sec * .4, sc: 1.8 }); e.mini = true; msg('HEAVY GUNSHIP', 'Bring It Down', 2); MUS.play('destiny') }, 2) }
     else for (let i = 0; i < 3; i++) setTimeoutG(() => spawnAir('gunship', (i - 1) * 10, -FIELD.hz - 6, 'hover', { x0: (i - 1) * 10, stay: 9 }), i * .6 + 1.5);
@@ -2762,7 +2841,7 @@ function mkPart(o) { return Object.assign({ alive: true, hp: 100, hpMax: 100, r:
 function spawnBoss(kind) {
   const B = { kind, t: 0, x: 0, z: -FIELD.hz - 30, parts: [], core: null, ground: kind !== 'vex', name: SECTORS[G.sec].boss, ph: 0, dead: false };
   const root = new THREE.Group(); scene.add(root); G.bossObj = root; B.root = root;
-  const hpK = .8 + G.diff * .35;
+  const hpK = (.8 + G.diff * .35) * 2.4; // a boss is a long fight: about 2.4x what it was
   const turret = (lx, lz, model, hp, s = 3) => { const m = tankTurret() || new THREE.Group(); m.scale.multiplyScalar(s / 1.6); m.traverse(o => { if (o.isMesh) o.castShadow = true }); m.position.set(lx, 0, lz); root.add(m); const pt = mkPart({ lx, lz, m, hp: hp * hpK, hpMax: hp * hpK, r: 1.8 }); m.traverse(o => { if (o.isMesh) pt.mats.push([o, o.material]) }); B.parts.push(pt); return pt };
   if (kind === 'levi') {
     const hull = skinModel(propProto('ship_large', 34).g.clone(true), 'ship'); hull.rotation.y = PI; root.add(hull); const hy = propProto('ship_large', 34).s.y * .55;
@@ -2808,7 +2887,7 @@ function updateBoss(dt) {
   if (B.ground) SOFT.once({ x: bx, y: .15, z: bz + 2, s: 30 * B.k, sx: .6, f: 0, r: 0, g: 0, b: 0, a: .3 }); else shadowOf(B.x, B.z, 22 * B.k);
   const alive = B.parts.filter(p => p.alive).length;
   if (!B.core.on && alive <= (B.kind === 'crown' ? 2 : B.kind === 'levi' ? 2 : 0)) { B.core.on = true; B.ph = 1; msg('CORE EXPOSED', 'Hit the Centre', 1.6); sfx('alert', .6) }
-  if (B.core.on && B.core.hp < B.core.hpMax * .45 && B.ph < 2) { B.ph = 2; msg('ENRAGED', '', 1.2); if (B.kind !== 'levi') for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i - 1.5) * 7, -FIELD.hz - 4, 'line', { v: 9 }), i * .3) }
+  if (B.core.on && B.core.hp < B.core.hpMax * .45 && B.ph < 2) { B.ph = 2; msg('ENRAGED', '', 1.2); setTimeoutG(() => comms(...pick(CHATTER.boss), 1), 1.4); if (B.kind !== 'levi') for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i - 1.5) * 7, -FIELD.hz - 4, 'line', { v: 9 }), i * .3) }
   for (const pt of [...B.parts, B.core]) {
     const py = pt.y ?? B.y; if (B.ground) { proj(bx + pt.lx, py, bz + pt.lz); pt.sx = PJ.sx; pt.sz = PJ.sz } else { pt.sx = bx + pt.lx; pt.sz = bz + pt.lz }
     if (pt.flashT > 0) { pt.flashT -= dt; if (pt.flashT <= 0) for (const [o, m] of pt.mats) o.material = m }
@@ -2869,6 +2948,7 @@ function bossDown() {
 function missionWon() {
   if (G.ending) return; G.ending = true; G.won = true; G.endT = 0;
   if (!G.boss) msg('MISSION COMPLETE', '', 2.2);
+  setTimeoutG(() => storyBeat('w'), .8);
   clearShots(0, 0, 0, true); sfx('alert', .5, 1.2);
   setTimeoutG(() => showResult(true), 3);
 }
@@ -2882,7 +2962,7 @@ function objProgress() {
   switch (o.k) { case 'ground': return G.ground + '/' + o.v; case 'boats': return G.boats + '/' + o.v; case 'fuel': return G.fuel + '/' + o.v; case 'combo': return 'Best x' + G.best; case 'hits': return (G.hitsTaken || 0) + ' Taken'; case 'air': return G.air + '/' + o.v; case 'hull': return M.round(P.hp / P.hpMax * 100) + '%'; case 'time': return M.floor(G.t) + 's' }
 }
 function showResult(won) {
-  G.on = false; document.body.classList.remove('lowhp');
+  G.on = false; document.body.classList.remove('lowhp'); commsReset();
   const key = G.sec + '-' + G.idx, gauntlet = G.mode === 'gauntlet';
   let stars = 0;
   if (won) { stars = 1 + (objDone() ? 1 : 0) + (G.kills >= M.max(10, G.spawned * .7) || !G.tookDmg ? 1 : 0) }
@@ -3144,8 +3224,8 @@ function hangarScene(on) { hgOn = on }
 function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
-  const s = S.set; if (s.lock === undefined) s.lock = 1; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  const s = S.set; if (s.lock === undefined) s.lock = 1; if (s.story === undefined) s.story = 1; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
@@ -3174,6 +3254,22 @@ for (const [id, k] of [['aBomb', 'bomb'], ['aRoll', 'roll'], ['aOd', 'od']]) $(i
 // ================= HUD =================
 const hudC = {};
 // Drive button pressed before it's charged: it shakes and tells you how far along it is
+// ---- story comms: types out one short line, holds, closes. Lines queue so nothing talks over anything ----
+const CQ = []; let cBusy = 0, cT = null, cLast = 0;
+function comms(who, line, pri) {
+  if (S.set.story === 0 || SHOWCASE || !G.on) return;
+  if (!pri && (cBusy || G.t - cLast < 9)) return; // chatter waits its turn; story beats queue
+  if (cBusy) { if (CQ.length < 2) CQ.push([who, line]); return }
+  cBusy = 1; cLast = G.t; const e = $('comms'), hive = who === 'HIVE';
+  e.className = hive ? 'hive' : 'earth'; e.style.setProperty('--cc', hive ? '#c46bff' : '#ffb347');
+  e.querySelector('b').textContent = hive ? 'HIVE' : 'EARTH · INTERCEPT'; const tx = e.querySelector('.tx'); tx.textContent = '';
+  void e.offsetWidth; e.classList.add('on'); sfx('beep', .22, hive ? .55 : 1.4); if (!hive) sfx('uiswoosh', .08, .6);
+  let i = 0; clearInterval(cT); cT = setInterval(() => { i += 2; tx.textContent = line.slice(0, i); if (i % 6 === 0) sfx('click', .05, hive ? .6 : 1.7, .02); if (i >= line.length) { clearInterval(cT);
+    setTimeout(() => { e.classList.remove('on'); setTimeout(() => { cBusy = 0; const n = CQ.shift(); if (n) comms(n[0], n[1], 1) }, 300) }, 1500 + line.length * 38) } }, 28);
+}
+function commsReset() { CQ.length = 0; clearInterval(cT); cBusy = 0; cLast = -99; $('comms').classList.remove('on') }
+function storyBeat(k) { if (G.mode === 'gauntlet') { if (k === 's') setTimeoutG(() => comms(...CHATTER.gauntlet[0], 1), 2.8); return } const st = STORY[G.sec] && STORY[G.sec][G.idx]; if (st && st[k]) comms(st[k][0], st[k][1], 1) }
+function chatter(kind) { const L = CHATTER[kind]; if (L && M.random() < .55) comms(...pick(L)) }
 function objShort() { const o = G.mis.obj; switch (o.k) { case 'ground': return 'Ground ' + G.ground + '/' + o.v; case 'boats': return 'Boats ' + G.boats + '/' + o.v; case 'fuel': return 'Fuel ' + G.fuel + '/' + o.v; case 'air': return 'Air ' + G.air + '/' + o.v; case 'combo': return 'Combo x' + G.best + '/' + o.v; case 'hits': return 'Hits ' + (G.hitsTaken || 0) + '/' + o.v; case 'time': return M.floor(G.t) + '/' + o.v + 's' } return o.t }
 function driveNope() { const b = $('aOd'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('beep', .3, .7); buzz(1) }
 function hudSet(id, v, f) { if (hudC[id] === v) return; hudC[id] = v; f($(id), v) }
@@ -3439,6 +3535,7 @@ function adaptQuality(dt) {
   // Never changes the resolution during play: a mid-fight change showed as a flicker and a blurrier picture.
   // If the game runs slow, the lower resolution is saved and used from the next mission (applied on the
   // loading screen). Phones and iPads never go below 1x, so the picture stays sharp.
+  if (G.on && !G.hold && !G.paused) { const ms = M.min(dt, .1) * 1000; fxMs = lerp(fxMs, ms, .08); FXK = clamp(FXK + (fxMs > 19 ? -1.2 : fxMs < 16.2 ? .5 : 0) * M.min(dt, .1), .45, 1) }
   if (S.set.q !== 'auto') return;
   if (G.on && !G.hold && !G.paused) {
     perfAvg = lerp(perfAvg, M.min(dt, .05) * 1000, .03); if (++perfN < 600) return; perfN = 0;
@@ -3446,7 +3543,7 @@ function adaptQuality(dt) {
     if (perfAvg > 26 && PR > floor) PR_NEXT = M.max(floor, PR - .25);
   } else if (PR_NEXT && G.hold) { PR = PR_NEXT; PR_NEXT = 0; resize(); perfAvg = 16; perfN = 0 }
 }
-let PR_NEXT = 0;
+let PR_NEXT = 0, fxMs = 16;
 
 // ================= title backdrop =================
 function titleScene() {
@@ -3605,7 +3702,7 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) P.z = FIELD.hz * .62 };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
+window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });
 
 </script>

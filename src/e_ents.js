@@ -311,7 +311,7 @@ function updatePlayer(dt) {
   { const hr = P.hp / P.hpMax, tx = P.x + rnd(-.4, .4), tz = P.z + 1.4;
     if (hr < .5 && M.random() < (hr < .25 ? .9 : .5)) SOFT.add({ x: tx, y: AIR - .1, z: tz, vz: 8 + rnd(3), vx: rnd(-1, 1), life: rnd(.6, 1.1), s0: .5, s1: 2.2, f0: pick(PX.smoke), rot: rnd(TAU), vr: rnd(-1, 1), r: .2, g: .19, b: .18, a0: hr < .25 ? .55 : .35, a1: 0, drag: 1 });
     if (hr < .25) { if (M.random() < .7) FXA.add({ x: tx, y: AIR, z: tz - .2, vz: 6, life: .22, s0: .9, s1: .3, f0: pick(PX.flame), rot: rnd(TAU), r: 1, g: .6, b: .25, a0: .9, a1: 0 }); if (M.random() < .06) sparks(tx, AIR, tz, 3, 10) }
-    const low = hr < .25 && P.alive; if (low !== P.lowHp) { P.lowHp = low; document.body.classList.toggle('lowhp', low) }
+    const low = hr < .25 && P.alive; if (low !== P.lowHp) { P.lowHp = low; if (low) chatter('hurt'); document.body.classList.toggle('lowhp', low) }
     if (low) { P.alarmT = (P.alarmT || 0) - dt; if (P.alarmT <= 0) { P.alarmT = 3; sfx('alert', .35) } } }
   // the jet grows with every power level picked up this mission, with a swell on each pickup
   P.pulse = M.max(0, (P.pulse || 0) - dt); P.sc = lerp(P.sc || 1, 1 + .1 * (P.pup || 0) + (P.pow > 0 ? .04 : 0), M.min(1, dt * 6)); P.m.scale.setScalar(P.sc + M.sin(M.min(1, P.pulse / .45) * PI) * .18);
@@ -516,7 +516,7 @@ function spawnGround(type, x, tz, o = {}) {
   const mats = []; m.traverse(c => { if (c.isMesh) mats.push([c, c.material]) });
   const hp = gd.hp * M.max(1.4, toughK(gd.hp) * .8) * (.8 + G.diff * .3);
   const e = { air: false, type, f: gd, m, top: b.top, mats, x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r, t: 0, fireT: rnd(.6, 1.5), alive: true, o, flashT: 0, val: gd.val, xp: gd.xp, mv: o.mv || 0, dir: o.dir || 0, water: type === 'boat' || type === 'gunboat' || type === 'cargo' };
-  if (e.water) e.y = 0; if (type === 'truck' || type === 'tank') e.m.rotation.y = e.dir;
+  if (e.water) e.y = 0; if (type === 'truck' || type === 'tank') e.m.rotation.y = e.dir; if (type === 'mech' && o.land) e.m.rotation.y = PI - e.dir;
   m.position.set(x, e.y, e.z); ENEMIES.push(e); G.spawned++; return e;
 }
 function removeEnemy(e) { e.alive = false; scene.remove(e.m) }
@@ -524,24 +524,43 @@ function clearEnemies() { for (const e of ENEMIES) scene.remove(e.m); ENEMIES.le
 // shot-down jets don't vanish: they roll over trailing fire and smoke and fall to the ground, where they blow up
 const WRECKS = [], HUSKS = [], CHAR = new THREE.MeshStandardMaterial({ color: 0x1d1b19, roughness: .95, metalness: .1 });
 function wreck(e) {
-  WRECKS.push({ m: e.m, x: e.sx, y: e.y, z: e.z, vx: e.vx * .4 + rnd(-3, 3), vz: (e.pz !== undefined ? 6 : 4), vy: rnd(1, 3), roll: e.bank, rs: rnd(4, 8) * (M.random() < .5 ? -1 : 1), t: 0 });
+  WRECKS.push({ s: e.r > 2.5 || e.mini ? M.max(1.3, e.r / 2) : 1, m: e.m, x: e.sx, y: e.y, z: e.z, vx: e.vx * .4 + rnd(-3, 3), vz: (e.pz !== undefined ? 6 : 4), vy: rnd(1, 3), roll: e.bank, rs: rnd(4, 8) * (M.random() < .5 ? -1 : 1), t: 0 });
   charMats(e);
 }
-function husk(e) { charMats(e); HUSKS.push({ m: e.m, tz: e.tz, x: e.x, y: e.y, t: 0 }) }
+// big structures and vehicles don't just vanish: they collapse, keep burning, cook off in secondary blasts and smoke
+// for a long time; debris is thrown out and a crater is left. Small ones burn briefly.
+const BIGHUSK = { factory: 1, hangar: 1, bunker: 1, depot: 1, silo: 1, radar: 1, quad: 1, cargo: 1, wind: 1, fuel: 1 };
+function husk(e) {
+  charMats(e); const big = BIGHUSK[e.type] ? 1 : 0, s = M.max(1, e.r / 1.8); if (big && e.r > 2.3) chatter('boom');
+  HUSKS.push({ m: e.m, tz: e.tz, x: e.x, y: e.y, t: 0, big, s, burn: big ? 11 : 4, smk: big ? 20 : 8, cook: big ? 4 : 0, nx: .4, rot0: e.m.rotation.z, tilt: rnd(-.25, .25), sink: big ? .9 * s : .15 });
+  SOFT.add({ x: e.x, y: e.y + .06, z: e.z, life: 40, s0: 7 * s, s1: 7 * s, f0: pick(PX.scorch), rot: rnd(TAU), r: .04, g: .035, b: .03, a0: .85, a1: .5, gs: 1 });
+  for (let i = 0; i < (big ? 14 : 5); i++) { const a = rnd(TAU), v = rnd(4, 14) * s; SOFT.add({ x: e.x, y: e.y + 1, z: e.z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.5, 1.1), s0: rnd(.4, .9), s1: .3, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-12, 12), r: .1, g: .09, b: .08, a0: 1, a1: 0, drag: 2.5, gs: 1 }) }
+}
 // burnt: keep each part's own texture, darkened and soot-rough (not a flat black blob)
 function charMats(e) { for (const [o, m0] of e.mats) { const m = (m0 || o.material).clone(); if (m.color) m.color.multiplyScalar(.32).lerp(new THREE.Color(.09, .08, .07), .35); if ('roughness' in m) m.roughness = .95; if (m.emissive) m.emissive.setRGB(0, 0, 0); o.material = m } }
 function updateWrecks(dt) {
   for (let i = WRECKS.length - 1; i >= 0; i--) {
     const w = WRECKS[i]; w.t += dt; w.vy -= 16 * dt; w.x += w.vx * dt; w.z += (w.vz + W.spd * w.t * .6) * dt; w.y += w.vy * dt;
     w.roll += w.rs * dt; w.m.position.set(w.x, w.y, w.z); w.m.rotation.z = w.roll; w.m.rotation.x = M.min(.9, w.t * .8);
-    if (M.random() < .8) FXA.add({ x: w.x + rnd(-.3, .3), y: w.y + .3, z: w.z, life: .25, s0: 1.6, s1: .4, f0: pick(PX.flame), rot: rnd(TAU), r: 1, g: .6, b: .25, a0: .9, a1: 0 });
-    SOFT.add({ x: w.x, y: w.y, z: w.z, vz: -1, life: 1.6, s0: .8, s1: 3.2, f0: pick(PX.smoke), rot: rnd(TAU), r: .22, g: .21, b: .2, a0: .6, a1: 0 });
-    if (w.y < .6 || w.t > 3) { boom(w.x, .8, w.z, 1.2, 1); smoke(w.x, .8, w.z, 3, 2.4, 1); sfx('boom', .35, rnd(.7, .9), .05); addTrauma(.05); scene.remove(w.m); WRECKS.splice(i, 1) }
+    const ws = w.s || 1;
+    if (M.random() < dt * 50 * FXK) FXA.add({ x: w.x + rnd(-.3, .3) * ws, y: w.y + .3, z: w.z, life: .25, s0: 1.6 * ws, s1: .4, f0: pick(PX.flame), rot: rnd(TAU), r: 1, g: .6, b: .25, a0: .9, a1: 0 });
+    if (M.random() < dt * 40 * FXK) SOFT.add({ x: w.x, y: w.y, z: w.z, vz: -1, life: 1.6, s0: .8 * ws, s1: 3.2 * ws, f0: pick(PX.smoke), rot: rnd(TAU), r: .22, g: .21, b: .2, a0: .6, a1: 0 });
+    if (ws > 1.2 && w.t > (w.nx || .2)) { w.nx = w.t + rnd(.22, .45); boom(w.x + rnd(-1.5, 1.5) * ws, w.y, w.z + rnd(-1.5, 1.5) * ws, rnd(.7, 1.1) * ws); sfx('boom', .3, rnd(.8, 1.1), .06);
+      for (let j = 0; j < 3; j++) { const a = rnd(TAU), v = rnd(6, 16); SOFT.add({ x: w.x, y: w.y, z: w.z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.6, 1.1), s0: rnd(.5, 1), s1: .3, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-12, 12), r: .12, g: .1, b: .09, a0: 1, a1: 0, drag: 2 }) } }
+    if (w.y < .6 || w.t > 3) { boom(w.x, .8, w.z, 1.2 * ws, 1); if (ws > 1.2) { SOFT.add({ x: w.x, y: .1, z: w.z, life: 30, s0: 8 * ws, s1: 8 * ws, f0: pick(PX.scorch), rot: rnd(TAU), r: .04, g: .035, b: .03, a0: .85, a1: .4, gs: 1 }); HUSKS.push({ m: new THREE.Group(), tz: W.s - w.z, x: w.x, y: 0, t: 0, big: 1, s: ws, burn: 8, smk: 14, cook: 1.5, nx: .3, rot0: 0, tilt: 0, sink: 0 }) } smoke(w.x, .8, w.z, 3, 2.4, 1); sfx('boom', .35, rnd(.7, .9), .05); addTrauma(.05); scene.remove(w.m); WRECKS.splice(i, 1) }
   }
   for (let i = HUSKS.length - 1; i >= 0; i--) {
-    const h = HUSKS[i]; h.t += dt; const z = W.s - h.tz; h.m.position.z = z;
-    if (h.t < 7 && M.random() < dt * 6) SOFT.add({ x: h.x + rnd(-.5, .5), y: h.y + 1, z, vx: .8, vz: -1.5, life: 2.4, s0: 1, s1: 4, f0: pick(PX.smoke), rot: rnd(TAU), r: .25, g: .24, b: .23, a0: .45 * (1 - h.t / 7), a1: 0, gs: 1 });
-    if (h.t < 2.5 && M.random() < dt * 10) FXA.add({ x: h.x + rnd(-.6, .6), y: h.y + .8, z, life: .3, s0: 1.4, s1: .3, f0: pick(PX.flame), rot: rnd(TAU), r: 1, g: .55, b: .2, a0: .8, a1: 0, gs: 1 });
+    const h = HUSKS[i]; h.t += dt; const z = W.s - h.tz, s = h.s; h.m.position.z = z;
+    // collapse: the shell sags and leans over its first second and a half
+    if (h.t < 1.6) { const k = ease(h.t / 1.6); h.m.position.y = h.y - h.sink * k; h.m.rotation.z = h.rot0 + h.tilt * k; h.m.scale.y = 1 - (h.big ? .35 : .1) * k }
+    // smoke column, thinning out
+    if (h.t < h.smk && M.random() < dt * (h.big ? 7 : 4) * FXK) SOFT.add({ x: h.x + rnd(-.6, .6) * s, y: h.y + 1, z, vx: .8, vz: -1.6, life: 2.8, s0: 1.2 * s, s1: 5 * s, f0: pick(PX.smoke), rot: rnd(TAU), vr: rnd(-.4, .4), r: .2, g: .19, b: .18, a0: .5 * (1 - h.t / h.smk), a1: 0, gs: 1 });
+    // fire, dying down
+    if (h.t < h.burn && M.random() < dt * (h.big ? 14 : 8) * (1 - h.t / h.burn) * FXK) FXA.add({ x: h.x + rnd(-.8, .8) * s, y: h.y + .8, z: z + rnd(-.5, .5) * s, life: .35, s0: rnd(1.2, 2.2) * s, s1: .3, f0: pick(PX.flame), rot: rnd(-.3, .3), r: 1, g: .55, b: .2, a0: .85, a1: 0, gs: 1 });
+    // embers drifting up
+    if (h.big && h.t < h.burn && M.random() < dt * 5 * FXK) FXA.add({ x: h.x + rnd(-1, 1) * s, y: h.y + 1.5, z, vx: rnd(-1, 1), vz: -rnd(2, 5), life: rnd(.8, 1.6), s0: rnd(.3, .6), s1: 0, f0: pick(PX.star), r: 1, g: .6, b: .25, a0: 1, a1: 0, gs: 1 });
+    // cook-off: secondary blasts for the first few seconds
+    if (h.t < h.cook && h.t > h.nx) { h.nx = h.t + rnd(.35, .9); boom(h.x + rnd(-1.4, 1.4) * s, h.y + .6, z + rnd(-1.4, 1.4) * s, rnd(.6, 1) * s, 1); sfx('boom', .25, rnd(.75, 1), .06); addTrauma(.04) }
     if (z > gZ(FIELD.hz) + 14) { scene.remove(h.m); HUSKS.splice(i, 1) }
   }
   updateEMis(dt);
@@ -658,12 +677,14 @@ function updateGround(e, dt) {
     const nz = e.tz - M.cos(e.dir) * e.mv * dt, nx = e.x + M.sin(e.dir) * e.mv * dt;
     // boats stay on the water: about to touch the shore (checked a hull length ahead), they turn round
     if (e.water && !(isWater(nx + M.sin(e.dir) * 3, nz - M.cos(e.dir) * 3) && isWater(nx, nz))) { e.dir += PI + rnd(-.5, .5); e.wT = (e.wT || 0) + 1; if (e.wT > 40 && !isWater(e.x, e.tz)) e.mv = 0 }
+    else if (!e.water && isWater(nx + M.sin(e.dir) * 2.5, nz - M.cos(e.dir) * 2.5)) { e.dir += PI * .6 + rnd(-.4, .4); e.m.rotation.y = e.type === 'mech' ? PI - e.dir : e.dir }
     else { e.tz = nz; e.x = nx }
     if (!e.water) e.y = groundY(e.x, e.tz)
   }
   e.z = W.s - e.tz;
   proj(e.x, e.y, e.z); e.sx = PJ.sx; e.sz = PJ.sz;
-  e.m.position.set(e.x, e.y, e.z);
+  e.m.position.set(e.x, e.y + (e.type === 'mech' && e.mv ? M.abs(M.sin(e.t * 5)) * .25 : 0), e.z);
+  if (e.type === 'mech' && e.mv) e.m.rotation.z = M.sin(e.t * 5) * .06;
   if (e.water) { e.m.rotation.y = PI - e.dir; e.m.position.y = M.sin(e.t * 2 + e.x) * .08; if (e.mv && M.random() < .4) SOFT.add({ x: e.x + rnd(-.5, .5), y: .1, z: e.z + 1.5, life: 1.2, s0: 1, s1: 2.6, f0: 7, r: .9, g: .95, b: 1, a0: .5, a1: 0, gs: 1 }) }
   if (e.type === 'factory' && M.random() < dt * 3) SOFT.add({ x: e.x + rnd(-1, 1), y: e.y + 5, z: e.z - 1, vx: 1.2, vz: -1.5, life: 3, s0: 1.6, s1: 5, f0: 7, r: .55, g: .55, b: .55, a0: .45, a1: 0, gs: 1, rot: rnd(TAU) });
   if (e.top && P.alive) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(gX(P.x) - e.x, gZ(P.z) - e.z); e.top.rotation.y = a - e.m.rotation.y } }
