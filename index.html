@@ -2415,6 +2415,8 @@ function updatePlayer(dt) {
   jetVapour(P.body, P.x, AIR, P.z, M.max(0, M.abs(P.bank) - .35) * 2.2 + (od ? .5 : 0));
   if (od && M.random() < .5) FXA.add({ x: P.x + rnd(-1, 1), y: AIR, z: P.z + 1, vz: 16, life: .35, s0: 1.4, s1: .2, f0: 0, r: 1, g: .55, b: .25, a0: .5, a1: 0 });
   shadowOf(P.x, P.z, 3.2);
+  // contrast halo: a soft dark pool right under your jet so it reads on snow, sand and bright cloud
+  SOFT.once({ x: gX(P.x), y: .25, z: gZ(P.z + .2), s: 5.4 / FIELD.k, sx: .9, f: 0, r: 0, g: .02, b: .07, a: .36 });
   // drones follow in formation
   for (const d of P.drones) { d.x = lerp(d.x, P.x + d.s * 3.2, M.min(1, dt * 7)); d.z = lerp(d.z, P.z + 1.4, M.min(1, dt * 7)); d.m.position.set(d.x, AIR, d.z); d.m.rotation.z = -P.bank * .8; FXA.once({ x: d.x, y: AIR, z: d.z + .9, s: .9, f: 0, r: .6, g: 1, b: .6, a: .8 }) }
   // guns fire only while you're on the stick: finger or mouse held down, Z / J / Enter held, or a gamepad trigger (Sky Force-style)
