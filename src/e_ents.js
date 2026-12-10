@@ -214,7 +214,7 @@ const LOCK = { win: .15, keep: .22, max: .2 };
 function lockList() { const a = []; for (const e of ENEMIES) if (e.alive && !e.dis) a.push(e); const B = G.boss; if (B) { for (const pt of B.parts || []) if (pt.alive && pt.on !== false && pt.sx !== undefined) a.push(pt); if (B.core && B.core.alive && B.core.on !== false && B.core.sx !== undefined) a.push(B.core) } return a }
 function lockScan(dt) {
   if (S.set.lock === 0) { P.lock = null; return }
-  const x = P.x, z = P.z - 1.8, top = -FIELD.hz - 1; let best = null, bs = 1e9;
+  const x = P.x, z = P.z - 1.8, top = -FIELD.hz + 3; let best = null, bs = 1e9;
   for (const e of lockList()) {
     const dx = e.sx - x, dz = z - e.sz; if (dz < 3 || e.sz < top) continue;
     const an = M.abs(M.atan2(dx, dz)), lim = e === P.lock ? LOCK.keep : LOCK.win; if (an > lim + (e.r || 1) / dz * .5) continue;
@@ -732,6 +732,8 @@ function flashEnemy(e) { if (e.flashT > 0) return; e.flashT = .05; const J = e.m
 function unflash(e, dt) { if (e.flashT > 0) { e.flashT -= dt; if (e.flashT <= 0) { const J = e.m.userData.jet; if (J) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(0, 0, 0) } else for (const [o, m] of e.mats) o.material = m } } }
 function hitEnemy(e, d, x, z, noFx) {
   if (!e.alive || e.dis) return;
+  if (e.sz < -FIELD.hz + 2.5) return;
+  if (e.onT === undefined) e.onT = G.t; d *= M.min(1, .25 + (G.t - e.onT) * .75);
   if (P.st.crit && M.random() < P.st.crit) d *= P.cloak ? 3 : 2;
   e.hp -= d; flashEnemy(e);
   if (!noFx) { if (e.air) { hitFx(x, AIR + .6, z, d > 8 ? 1.4 : 1); e.z -= .08 * M.min(4, d / 3) } else hitFx(gX(x), e.y + 1, gZ(z), d > 8 ? 1.4 : 1, 1); sfx('hit', .16, rnd(.9, 1.2), .07) }
@@ -778,7 +780,7 @@ function shotsVsEnemies() {
     if (p.acc) { const sp = M.hypot(p.vx, p.vz), ns = M.min(sp + p.acc * (1 / 60), 60); p.vx *= ns / sp; p.vz *= ns / sp; if (p.kind !== 'gun') { const bx = -p.vx / ns, bz = -p.vz / ns; FXA.once({ x: p.x + bx * 1.1, y: AIR + .2, z: p.z + bz * 1.1, s: 1.05, sx: .5, f: pick(PX.flame), rot: p.rot + PI, r: 1, g: .82, b: .4, a: .9 }); SOFT.add({ x: p.x + bx * 1.4, y: AIR, z: p.z + bz * 1.4, life: .7, s0: .6, s1: 1.8, f0: pick(PX.smoke), rot: rnd(TAU), r: .8, g: .8, b: .8, a0: .5, a1: 0 }) } }
     if (p.z < -FIELD.hz - 4 || p.z > FIELD.hz + 4 || M.abs(p.x) > FIELD.vw / 2) { p.dead = true; dropMiss(p); continue }
     for (const e of ENEMIES) {
-      if (!e.alive || e.dis || (p.hit && p.hit.includes(e))) continue;
+      if (!e.alive || e.dis || (p.hit && p.hit.includes(e)) || e.sz < -FIELD.hz + 2.5) continue; // not on screen yet: shots fly past
       const r = e.r + p.hr; if ((p.fast ? segD2(e.sx, e.sz, p) : (e.sx - p.x) ** 2 + (e.sz - p.z) ** 2) > r * r) continue;
       hitEnemy(e, p.dmg, p.x, p.z); G.hits++; metaHit(e, p);
       if (p.fast) pulseHit(e.sx + rnd(-.5, .5) * e.r, e.sz + rnd(.2, .9) * e.r, p, p.hv);
