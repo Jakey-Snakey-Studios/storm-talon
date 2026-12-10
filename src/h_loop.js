@@ -158,7 +158,7 @@ async function boot() {
     () => loadGlb('models/water/boat-tug-a.glb').then(g => MODELS.boat_tug = g),
     () => loadGlb('models/water/ship-cargo-a.glb').then(g => MODELS.ship_cargo = g),
     () => loadGlb('models/water/ship-large.glb').then(g => MODELS.ship_large = g),
-    ...['tank1', 'tank2', 'tank3', 'tank4', 'truck_q', 'truck_k', 'truckflat_k', 'kk_containers_A', 'kk_containers_B', 'kk_containers_C', 'kk_containers_D', 'ki_detail-tank', 'kk_basemodule_A', 'kk_basemodule_C', 'kk_basemodule_E', 'kk_basemodule_garage', 'ks_satelliteDish_detailed', 'ks_satelliteDish_large', 'ki_building-a', 'ki_building-c', 'ki_building-e', 'ki_building-g', 'ki_building-p', 'ks_hangar_largeA', 'ks_hangar_roundA', 'kk_cargodepot_A', 'kk_cargodepot_C', 'kk_roofmodule_cargo_A', 'mech_George', 'mech_Stan', 'kk_drill_structure', 'kk_structure_low', 'kk_windturbine_low', 'kk_landingpad_small', 'kk_landingpad_large'].map(n => () => loadJsonGlb('models/ground/' + n + '.json').then(g => MODELS['g_' + n] = g)),
+    ...['tank1', 'tank2', 'tank3', 'tank4', 'truck_q', 'truck_k', 'truckflat_k', 'kk_containers_A', 'kk_containers_B', 'kk_containers_C', 'kk_containers_D', 'ki_detail-tank', 'kk_basemodule_A', 'kk_basemodule_C', 'kk_basemodule_E', 'kk_basemodule_garage', 'ks_satelliteDish_detailed', 'ks_satelliteDish_large', 'ki_building-a', 'ki_building-c', 'ki_building-e', 'ki_building-g', 'ki_building-p', 'ks_hangar_largeA', 'ks_hangar_roundA', 'kk_cargodepot_A', 'kk_cargodepot_C', 'kk_roofmodule_cargo_A', 'mech_George', 'mech_Stan', 'kk_drill_structure', 'kk_structure_low', 'kk_windturbine_low', 'kk_landingpad_small', 'kk_landingpad_large', 'ki_chimney-large', 'kk_lander_B', 'kk_roofmodule_solarpanels', 'ks_machine_generatorLarge', 'ks_platform_large', 'mechA_George', 'mechA_Leela'].map(n => () => loadJsonGlb('models/ground/' + n + '.json').then(g => MODELS['g_' + n] = g)),
     ...['tree_oak', 'tree_fat', 'tree_palm', 'tree_palmTall', 'tree_pineRoundA', 'tree_pineDefaultA', 'rock_largeA', 'rock_largeC'].map(n => () => loadJsonGlb('models/nature/' + n + '.json').then(g => MODELS['n_' + n] = g)),
     ...['Grass004', 'Grass005', 'Ground031', 'Ground037', 'Ground111', 'Gravel043', 'Road007', 'RoofingTiles014A', 'CorrugatedSteel005', 'Concrete034', 'MetalPlates006', 'Rust009'].map(n => () => loadPbr(n)),
     ...['sunset', 'sky'].map(n => () => loadEnv(n)),
@@ -166,6 +166,7 @@ async function boot() {
   ];
   jobs.push(() => loadJets3D().catch(e => console.warn('jets', e)));
   jobs.push(() => loadAliens3D().catch(e => console.warn('aliens', e)));
+  for (const n of ['mammoth', 'stealthtank']) jobs.push(() => loadGlb('models/st/' + n + '.glb').then(g => { g.traverse(o => { if (o.isMesh) { o.castShadow = true; for (const m of [].concat(o.material)) { if ('roughness' in m) m.roughness = M.max(m.roughness ?? 1, .45); if ('envMapIntensity' in m) m.envMapIntensity = .5 } } }); MODELS['g_st_' + n] = g }).catch(e => console.warn(n, e)));
   jobs.push(() => loadNature().catch(e => console.warn('nature', e)));
   let n = 0; await Promise.all(jobs.map(j => j().then(() => setP(.05 + ++n / jobs.length * .85))));
   for (const k of ['turret_Laser_Doble', 'turret_Laser_Quad']) MODELS[k].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.metalness = .6; o.material.roughness = .45 } });
@@ -181,5 +182,5 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) P.z = FIELD.hz * .62 };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
+window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });

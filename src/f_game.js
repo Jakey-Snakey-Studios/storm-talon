@@ -39,7 +39,7 @@ function populate(t0) {
     } else {
       if (M.abs(x) > FIELD.vw / 2 / FIELD.k + 4) continue;
       if (G.mis.obj.k === 'fuel' && r() < .3) { spawnGround('fuel', x, tz); placed++; continue }
-      const q = r(); let type = q < .32 ? 'aa' : q < .5 ? 'tank' : q < .6 ? 'bunker' : q < .7 ? 'radar' : q < .82 ? 'fuel' : q < .9 ? 'depot' : 'quad';
+      const q = r(); let type = q < .24 ? 'aa' : q < .36 ? 'tank' : q < .44 ? 'bunker' : q < .5 ? 'radar' : q < .6 ? 'fuel' : q < .66 ? 'depot' : q < .73 ? 'containers' : q < .79 ? 'stealth' : q < .84 ? 'walker' : q < .88 ? 'chimney' : q < .92 ? 'solar' : q < .95 ? 'generator' : 'quad';
       if (type === 'quad' && dK < 1.3) type = 'aa';
       spawnGround(type, x, tz); placed++;
     }
@@ -50,11 +50,16 @@ function populate(t0) {
       const cx = (r() - .5) * (FIELD.vw - 6) / FIELD.k, ct = t0 + 6 + r() * (CL - 12);
       let ok = true; for (const [ox, ot] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, 0]]) if (isWater(cx + ox, ct + ot) || M.abs(cx + ox - roadX(ct + ot)) < 4) { ok = false; break }
       if (!ok) continue;
-      const kind = pick(W.biome === 'desert' ? ['refinery', 'refinery', 'outpost', 'armor'] : W.biome === 'arctic' ? ['outpost', 'airbase', 'armor'] : ['airbase', 'outpost', 'refinery', 'armor']);
+      const kind = pick(W.biome === 'desert' ? ['refinery', 'refinery', 'outpost', 'armor', 'power', 'lz', 'heavy'] : W.biome === 'arctic' ? ['outpost', 'airbase', 'armor', 'lz', 'citadel', 'heavy'] : ['airbase', 'outpost', 'refinery', 'armor', 'port', 'power', 'lz', 'citadel']);
       const at = (t, dx, dt) => spawnGround(t, cx + dx, ct + dt);
       if (kind === 'airbase') { at('hangar', 0, 0); at('aa', -6, 4); at('aa', 6, -4); at('fuel', 6, 4); at('truck', -5, -5).m.rotation.y = PI / 2 }
       else if (kind === 'refinery') { at('factory', -2, 0); at('fuel', 5.5, 3); at('fuel', 5.5, -3); at('silo', -7, -5); if (dK > 1.3) at('quad', 3, 7); else at('aa', 3, 7) }
       else if (kind === 'outpost') { at('bunker', 0, 0); at('depot', -6, 2); at('radar', 6, 3); at('aa', 0, -6) }
+      else if (kind === 'port') { for (let i = 0; i < 4; i++) at('containers', -6 + (i % 2) * 5, -4 + (i >> 1) * 5); at('depot', 6, 0); at('aa', 6, -6); at('truck', 1, 6).m.rotation.y = PI / 2 }
+      else if (kind === 'power') { at('generator', 0, 0); at('chimney', -6, -3); at('chimney', -6, 3); at('solar', 6, -4); at('solar', 6, 4); at(dK > 1.3 ? 'quad' : 'aa', 0, -7) }
+      else if (kind === 'lz') { at('lander', 0, 0); at('radar', 7, -3); at('aa', -7, -4); at('aa', -7, 4); at('walker', 6, 5) }
+      else if (kind === 'citadel') { at('platform', 0, 0); at('walker', -6, 5); at('walker', 6, 5); at('aa', 0, -7) }
+      else if (kind === 'heavy') { at('mammoth', 0, 0); at('stealth', -5, 4); at('stealth', 5, 4); at('truck', 0, -6) }
       else { for (let i = 0; i < 3; i++) at('tank', (i - 1) * 4.5, (i % 2) * 3); at('truck', 0, -5) }
       break;
     }
@@ -66,8 +71,8 @@ function populate(t0) {
     if (isWater(cx, ct) || isWater(cx + 5, ct) || isWater(cx - 5, ct)) continue;
     const kind = r(), dir = r() * TAU, n = 3 + M.floor(r() * (2 + dK));
     for (let i = 0; i < n; i++) { const a = dir + PI + (i - (n - 1) / 2) * .55, d = 2.6 + (i % 2) * 2.2, x = cx + M.sin(a) * d, tt = ct - M.cos(a) * d; if (isWater(x, tt)) continue;
-      const type = kind < .4 ? (i === 0 && dK > 1.2 ? 'tank' : 'truck') : kind < .75 ? (i % 3 === 2 ? 'tank' : 'mech') : 'mech';
-      spawnGround(type, x, tt, { mv: type === 'mech' ? 1.3 : type === 'tank' ? 1.8 : 2.6, dir, land: 1 }) }
+      const type = kind < .3 ? (i === 0 && dK > 1.2 ? 'tank' : 'truck') : kind < .55 ? (i % 3 === 2 ? 'tank' : 'mech') : kind < .8 ? (i === 0 ? 'walker' : 'mech') : (i === 0 && dK > 1.5 ? 'mammoth' : 'stealth');
+      spawnGround(type, x, tt, { mv: type === 'mech' || type === 'walker' ? 1.3 : type === 'mammoth' ? 1.1 : type === 'tank' || type === 'stealth' ? 1.8 : 2.6, dir, land: 1 }) }
     break;
   }
   // boat missions: make sure there are boats wherever there is open water

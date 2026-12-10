@@ -5,8 +5,12 @@ const JETS = {
   hornet: { name: 'Hornet', cls: 'Interceptor', spr: 'vtolglider', model: 'Bob', tex: 'bob_orange', len: 4.2, hp: 80, sh: 70, spd: 1.22, bombs: 3, price: 9000, lv: 4, perk: 'Fast. Roll recharges 30% sooner.', tier: 2, rollK: .7 },
   rhino: { name: 'Rhino', cls: 'Destroyer', spr: 'deathrow', model: 'Spitfire', tex: 'spitfire_red', len: 5, hp: 165, sh: 90, spd: .88, bombs: 5, price: 16000, lv: 7, perk: 'Tough. +25% missile and rocket damage.', tier: 2, secK: 1.25 },
   wraith: { name: 'Wraith', cls: 'Phantom', spr: 'sonicwing', model: 'Zenith', tex: 'zenith_red', len: 4.8, hp: 130, sh: 120, spd: 1.14, bombs: 4, price: 32000, lv: 11, perk: '+15% gun damage. Drive charges 25% faster.', tier: 3, priK: 1.15, odK: 1.25 },
+  mantis: { name: 'Mantis', cls: 'Tiltrotor', spr: 'helo', model: 'Bob', tex: 'bob_orange', len: 5, hp: 140, sh: 90, spd: .95, bombs: 4, price: 12000, lv: 5, perk: 'Steady. +20% secondary damage.', tier: 2, secK: 1.2 },
+  viper: { name: 'Viper', cls: 'Racer', spr: 'maxdelta', model: 'Zenith', tex: 'zenith_red', len: 4.6, hp: 85, sh: 75, spd: 1.32, bombs: 3, price: 20000, lv: 8, perk: 'Fastest. Roll recharges 40% sooner.', tier: 3, rollK: .6 },
+  corsair: { name: 'Corsair', cls: 'Gunboat', spr: 'northstar', model: 'Insurgent', tex: 'insurgent_red', len: 5.2, hp: 150, sh: 110, spd: 1.04, bombs: 4, price: 26000, lv: 10, perk: '+10% gun damage.', tier: 3, priK: 1.1 },
+  juggernaut: { name: 'Juggernaut', cls: 'Dreadnought', spr: 'gunship', model: 'Omen', tex: 'omen_orange', len: 6, hp: 240, sh: 160, spd: .82, bombs: 6, price: 45000, lv: 14, perk: 'Heaviest. +40% secondary damage.', tier: 3, secK: 1.4, priK: 1.05 },
 };
-const JET_ORDER = ['talon', 'hornet', 'rhino', 'wraith'];
+const JET_ORDER = ['talon', 'hornet', 'mantis', 'rhino', 'viper', 'wraith', 'corsair', 'juggernaut'];
 const TRACKS = [
   { k: 'a', name: 'Armour', ic: '🛡', d: '+15% hull per level' },
   { k: 's', name: 'Shield', ic: '🔷', d: '+18% shield, faster recharge' },
@@ -117,6 +121,15 @@ const GROUNDS = {
   silo: { hp: 90, val: 300, xp: 18, r: 2.6 },
   wind: { hp: 30, val: 100, xp: 6, r: 2 },
   mech: { hp: 30, val: 150, xp: 10, r: 1.7 },
+  walker: { hp: 60, val: 240, xp: 16, r: 1.9 },
+  mammoth: { hp: 160, val: 520, xp: 30, r: 2.8 },
+  stealth: { hp: 40, val: 200, xp: 14, r: 1.8 },
+  containers: { hp: 40, val: 160, xp: 8, r: 2.4 },
+  generator: { hp: 110, val: 380, xp: 22, r: 2.8 },
+  chimney: { hp: 90, val: 300, xp: 16, r: 2.2 },
+  lander: { hp: 120, val: 420, xp: 24, r: 3 },
+  solar: { hp: 26, val: 120, xp: 6, r: 2.2 },
+  platform: { hp: 140, val: 460, xp: 26, r: 3.8 },
 };
 // ---- the look: customisation, per ship. c = colour, price in credits, lv = pilot level to unlock ----
 const LOOKS = {

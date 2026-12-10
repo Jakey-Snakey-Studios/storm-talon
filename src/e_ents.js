@@ -102,7 +102,9 @@ const GMOD = {
   bunker: [['kk_basemodule_A', 5.2], ['kk_basemodule_C', 5.2], ['kk_basemodule_garage', 5.2]], radar: [['ks_satelliteDish_detailed', 4.4], ['ks_satelliteDish_large', 4]],
   factory: [['ki_building-a', 8], ['ki_building-c', 7.5], ['ki_building-e', 7.5], ['ki_building-g', 7.5], ['ki_building-p', 7.5]],
   hangar: [['ks_hangar_largeA', 8], ['ks_hangar_roundA', 7]], depot: [['kk_cargodepot_A', 5.2], ['kk_cargodepot_C', 5.2], ['kk_roofmodule_cargo_A', 4.6]],
-  mech: [['mech_George', 3.4], ['mech_Stan', 3.4]], silo: [['kk_drill_structure', 5.5], ['kk_structure_low', 5]], wind: [['kk_windturbine_low', 4.5]],
+  mech: [['mech_George', 3.4], ['mech_Stan', 3.4]], walker: [['mechA_George', 4], ['mechA_Leela', 4]],
+  mammoth: [['st_mammoth', 5.2]], stealth: [['st_stealthtank', 3.8]], containers: [['kk_containers_A', 4.8], ['kk_containers_B', 4.8], ['kk_containers_C', 4.8], ['kk_containers_D', 4.8]],
+  generator: [['ks_machine_generatorLarge', 5.6]], chimney: [['ki_chimney-large', 4.4]], lander: [['kk_lander_B', 6.2]], solar: [['kk_roofmodule_solarpanels', 4.2]], platform: [['ks_platform_large', 8]], silo: [['kk_drill_structure', 5.5], ['kk_structure_low', 5]], wind: [['kk_windturbine_low', 4.5]],
 };
 const CAMO = { coast: [0x5a6640, 0x3c4630, 0x7e8a5c], desert: [0xb08f5c, 0x7c623e, 0xcdb07c], arctic: [0xcfd6dc, 0x7e8a96, 0xeef2f5] };
 const CAMOMAT = {};
@@ -123,7 +125,7 @@ function gmodel(type) {
 function milPaint(g) { const MIL = [new THREE.Color(0x6b6a55), new THREE.Color(0x7d7869), new THREE.Color(0x55574a)]; g.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; const nm = ms.map((m, i) => { const c = m.clone(); if (c.color) { const hsl = {}; c.color.getHSL(hsl); c.color.lerp(MIL[i % 3], hsl.s > .25 ? .85 : .7) } if (c.emissive) c.emissive.multiplyScalar(.3); return c }); o.material = Array.isArray(o.material) ? nm : nm[0] }); return g }
 // a tank's turret at the tank's own scale, ready to sit on a gun pit or a bunker roof
 function tankTurret() { const tk = gmodel('tank'); tk.updateMatrixWorld(true); const tt = tk.getObjectByName('turret'); if (!tt) return null; const c = tt.clone(true), sc = V3(); tt.matrixWorld.decompose(V3(), new THREE.Quaternion(), sc); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.copy(sc); const w = new THREE.Group(); w.add(c); return w }
-const SKINKIND = { tank: 'veh', truck: 'veh', mech: 'veh', fuel: 'veh', bunker: 'bld', radar: 'bld', factory: 'bld', hangar: 'roof', depot: 'bld', silo: 'bld', wind: 'pad' };
+const SKINKIND = { tank: 'veh', truck: 'veh', mech: 'veh', walker: 'veh', containers: 'bld', generator: 'bld', chimney: 'bld', lander: 'bld', solar: 'pad', platform: 'bld', fuel: 'veh', bunker: 'bld', radar: 'bld', factory: 'bld', hangar: 'roof', depot: 'bld', silo: 'bld', wind: 'pad' };
 const PAD = {};
 function buildGround(type) {
   const g = new THREE.Group(); let top = null;
@@ -143,7 +145,9 @@ function buildGround(type) {
     if (type === 'tank') top = m.getObjectByName('turret');
     if (type === 'radar') top = m;
     if (type === 'bunker') { const tt = tankTurret(); top = new THREE.Group(); if (tt) { const c = tt, bb = new THREE.Box3().setFromObject(c), cc = bb.getCenter(V3()); c.position.sub(V3(cc.x, bb.min.y, cc.z)); top.add(c) } top.traverse(o => { if (o.isMesh) o.castShadow = true }); const b = new THREE.Box3().setFromObject(m); top.position.y = b.max.y - .1; g.add(top) }
-    if (type !== 'tank' && type !== 'truck' && type !== 'mech') g.rotation.y = rint(0, 3) * PI / 2;
+    if (type === 'mammoth' || type === 'stealth') m.rotation.y = PI; // Sketchfab tanks face the other way
+    if (type === 'walker') top = m;
+    if (!['tank', 'truck', 'mech', 'walker', 'mammoth', 'stealth'].includes(type)) g.rotation.y = rint(0, 3) * PI / 2;
   }
   return { g, top };
 }
@@ -357,7 +361,7 @@ function updatePlayer(dt) {
   // guns fire only while you're on the stick: finger or mouse held down, Z / J / Enter held, or a gamepad trigger (Sky Force-style)
   const firing = IN.drag || IN.fire || KEY.KeyZ || KEY.KeyJ || KEY.Enter || IN.gpFire;
   P.firing = firing; updateBuffs(dt);
-  if (firing) fireWeapons(dt); else { P.fireT = M.max(P.fireT - dt, 0); P.secT = M.max(P.secT - dt, 0) }
+  if (firing) fireWeapons(P.dsp === 'chrono' ? M.min(.05, G.rdt || dt) : dt); else { P.fireT = M.max(P.fireT - dt, 0); P.secT = M.max(P.secT - dt, 0) }
 }
 // air units' shadows on the ground, offset by the sun
 function shadowOf(x, z, s) { if (sun.castShadow) return; const k = 1 / FIELD.k; SOFT.once({ x: gX(x + SUN_OFF.x * 3), y: .2, z: gZ(z + SUN_OFF.z * 3), s: s * 1.15, sx: .8, f: 0, r: 0, g: 0, b: 0, a: .38 }) }
@@ -531,7 +535,7 @@ function spawnGround(type, x, tz, o = {}) {
   const mats = []; m.traverse(c => { if (c.isMesh) mats.push([c, c.material]) });
   const hp = gd.hp * M.max(1.4, toughK(gd.hp) * .8) * (.8 + G.diff * .3);
   const e = { air: false, type, f: gd, m, top: b.top, mats, x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r, t: 0, fireT: rnd(.6, 1.5), alive: true, o, flashT: 0, val: gd.val, xp: gd.xp, mv: o.mv || 0, dir: o.dir || 0, water: type === 'boat' || type === 'gunboat' || type === 'cargo' };
-  if (e.water) e.y = 0; if (type === 'truck' || type === 'tank') e.m.rotation.y = e.dir; if (type === 'mech' && o.land) e.m.rotation.y = PI - e.dir;
+  if (e.water) e.y = 0; if (type === 'truck' || type === 'tank' || type === 'stealth' || type === 'mammoth') e.m.rotation.y = e.dir; if ((type === 'mech' || type === 'walker') && o.land) e.m.rotation.y = PI - e.dir;
   m.position.set(x, e.y, e.z); ENEMIES.push(e); G.spawned++; return e;
 }
 function removeEnemy(e) { e.alive = false; scene.remove(e.m) }
@@ -544,7 +548,7 @@ function wreck(e) {
 }
 // big structures and vehicles don't just vanish: they collapse, keep burning, cook off in secondary blasts and smoke
 // for a long time; debris is thrown out and a crater is left. Small ones burn briefly.
-const BIGHUSK = { factory: 1, hangar: 1, bunker: 1, depot: 1, silo: 1, radar: 1, quad: 1, cargo: 1, wind: 1, fuel: 1 };
+const BIGHUSK = { factory: 1, hangar: 1, bunker: 1, depot: 1, silo: 1, radar: 1, quad: 1, cargo: 1, wind: 1, fuel: 1, mammoth: 1, containers: 1, generator: 1, chimney: 1, lander: 1, platform: 1 };
 function husk(e) {
   charMats(e); const big = BIGHUSK[e.type] ? 1 : 0, s = M.max(1, e.r / 1.8); if (big && e.r > 2.3) chatter('boom');
   HUSKS.push({ m: e.m, tz: e.tz, x: e.x, y: e.y, t: 0, big, s, burn: big ? 11 : 4, smk: big ? 20 : 8, cook: big ? 4 : 0, nx: .4, rot0: e.m.rotation.z, tilt: rnd(-.25, .25), sink: big ? .9 * s : .15 });
@@ -692,14 +696,14 @@ function updateGround(e, dt) {
     const nz = e.tz - M.cos(e.dir) * e.mv * dt, nx = e.x + M.sin(e.dir) * e.mv * dt;
     // boats stay on the water: about to touch the shore (checked a hull length ahead), they turn round
     if (e.water && !(isWater(nx + M.sin(e.dir) * 3, nz - M.cos(e.dir) * 3) && isWater(nx, nz))) { e.dir += PI + rnd(-.5, .5); e.wT = (e.wT || 0) + 1; if (e.wT > 40 && !isWater(e.x, e.tz)) e.mv = 0 }
-    else if (!e.water && isWater(nx + M.sin(e.dir) * 2.5, nz - M.cos(e.dir) * 2.5)) { e.dir += PI * .6 + rnd(-.4, .4); e.m.rotation.y = e.type === 'mech' ? PI - e.dir : e.dir }
+    else if (!e.water && isWater(nx + M.sin(e.dir) * 2.5, nz - M.cos(e.dir) * 2.5)) { e.dir += PI * .6 + rnd(-.4, .4); e.m.rotation.y = e.type === 'mech' || e.type === 'walker' ? PI - e.dir : e.dir }
     else { e.tz = nz; e.x = nx }
     if (!e.water) e.y = groundY(e.x, e.tz)
   }
   e.z = W.s - e.tz;
   proj(e.x, e.y, e.z); e.sx = PJ.sx; e.sz = PJ.sz;
-  e.m.position.set(e.x, e.y + (e.type === 'mech' && e.mv ? M.abs(M.sin(e.t * 5)) * .25 : 0), e.z);
-  if (e.type === 'mech' && e.mv) e.m.rotation.z = M.sin(e.t * 5) * .06;
+  e.m.position.set(e.x, e.y + ((e.type === 'mech' || e.type === 'walker') && e.mv ? M.abs(M.sin(e.t * 5)) * .25 : 0), e.z);
+  if ((e.type === 'mech' || e.type === 'walker') && e.mv) e.m.rotation.z = M.sin(e.t * 5) * .06;
   if (e.water) { e.m.rotation.y = PI - e.dir; e.m.position.y = M.sin(e.t * 2 + e.x) * .08; if (e.mv && M.random() < .4) SOFT.add({ x: e.x + rnd(-.5, .5), y: .1, z: e.z + 1.5, life: 1.2, s0: 1, s1: 2.6, f0: 7, r: .9, g: .95, b: 1, a0: .5, a1: 0, gs: 1 }) }
   if (e.type === 'factory' && M.random() < dt * 3) SOFT.add({ x: e.x + rnd(-1, 1), y: e.y + 5, z: e.z - 1, vx: 1.2, vz: -1.5, life: 3, s0: 1.6, s1: 5, f0: 7, r: .55, g: .55, b: .55, a0: .45, a1: 0, gs: 1, rot: rnd(TAU) });
   if (e.top && P.alive) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(gX(P.x) - e.x, gZ(P.z) - e.z); e.top.rotation.y = a - e.m.rotation.y } }
@@ -717,6 +721,11 @@ function updateGround(e, dt) {
         case 'boat': if (M.random() < .5) fan(x, z, 1, 0, 12, 2, 1.1); e.fireT = rnd(2.2, 3.2); break;
         case 'gunboat': fan(x, z, 3, .4, 12, 2, 1.15); e.fireT = 2.2; break;
         case 'mech': fan(x, z, 2, .25, 13, 1, 1.15); e.fireT = rnd(1.6, 2.4); break;
+        case 'walker': fan(x, z, 3, .3, 13, 1, 1.15); e.fireT = rnd(1.4, 2); break;
+        case 'stealth': fan(x, z, 1, 0, 15, 8, 1.2); e.fireT = rnd(1.8, 2.6); break;
+        case 'mammoth': for (const s of [-1, 1]) fan(x + s * .8, z, 2, .12, 14, 8, 1.3); e.fireT = rnd(2, 2.6); break;
+        case 'lander': ring(x, z, 8, 10, 3, 1.15, e.t); e.fireT = 2.8; break;
+        case 'platform': ring(x, z, 10, 9, 6, 1.2, e.t * .5); fan(x, z, 3, .4, 13, 1, 1.15); e.fireT = 2.4; break;
         default: e.fireT = 99;
       }
     }

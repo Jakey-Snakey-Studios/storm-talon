@@ -101,10 +101,11 @@ async function loadJets3D() {
 // The player is an alien scout fighting Earth's air forces, so the player flies Sketchfab sci-fi craft (credits in
 // CREDITS.md) while the enemies stay real Earth jets. Each model is centred, turned nose to -z and scaled to length 1
 // so it fits the same pipeline as the jets (flames, wingtip vapour, kit), keeping its own textures.
-const ALIEN = { silverwing: { flip: 1, glow: 0x46c8ff }, vtolglider: { flip: 0, glow: 0x9cff6a }, deathrow: { flip: 1, glow: 0xff9a3c }, sonicwing: { flip: 1, glow: 0xb07bff } };
+const ALIEN = { silverwing: { flip: 1, glow: 0x46c8ff }, vtolglider: { flip: 0, glow: 0x9cff6a }, deathrow: { flip: 1, glow: 0xff9a3c }, sonicwing: { flip: 1, glow: 0xb07bff },
+  helo: { flip: 1, glow: 0x2fffd0 }, maxdelta: { flip: 1, glow: 0xff5a3c }, northstar: { flip: 1, ry: -PI / 2, glow: 0x9ad6ff }, gunship: { flip: 1, glow: 0xffb000 } };
 async function loadAliens3D() {
   await Promise.all(Object.keys(ALIEN).map(async k => {
-    const raw = await loadGlb('models/st/' + k + '.glb'); raw.updateMatrixWorld(true);
+    const raw0 = await loadGlb('models/st/' + k + '.glb'), raw = new THREE.Group(); raw.add(raw0); raw0.rotation.y = ALIEN[k].ry || 0; raw.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(raw), c = box.getCenter(V3()), sz = box.getSize(V3());
     const s = 1 / sz.z, root = new THREE.Group(), inner = new THREE.Group();
     raw.position.sub(c); inner.add(raw); inner.scale.setScalar(s); if (ALIEN[k].flip) inner.rotation.y = PI; root.add(inner);

@@ -915,8 +915,12 @@ const JETS = {
   hornet: { name: 'Hornet', cls: 'Interceptor', spr: 'vtolglider', model: 'Bob', tex: 'bob_orange', len: 4.2, hp: 80, sh: 70, spd: 1.22, bombs: 3, price: 9000, lv: 4, perk: 'Fast. Roll recharges 30% sooner.', tier: 2, rollK: .7 },
   rhino: { name: 'Rhino', cls: 'Destroyer', spr: 'deathrow', model: 'Spitfire', tex: 'spitfire_red', len: 5, hp: 165, sh: 90, spd: .88, bombs: 5, price: 16000, lv: 7, perk: 'Tough. +25% missile and rocket damage.', tier: 2, secK: 1.25 },
   wraith: { name: 'Wraith', cls: 'Phantom', spr: 'sonicwing', model: 'Zenith', tex: 'zenith_red', len: 4.8, hp: 130, sh: 120, spd: 1.14, bombs: 4, price: 32000, lv: 11, perk: '+15% gun damage. Drive charges 25% faster.', tier: 3, priK: 1.15, odK: 1.25 },
+  mantis: { name: 'Mantis', cls: 'Tiltrotor', spr: 'helo', model: 'Bob', tex: 'bob_orange', len: 5, hp: 140, sh: 90, spd: .95, bombs: 4, price: 12000, lv: 5, perk: 'Steady. +20% secondary damage.', tier: 2, secK: 1.2 },
+  viper: { name: 'Viper', cls: 'Racer', spr: 'maxdelta', model: 'Zenith', tex: 'zenith_red', len: 4.6, hp: 85, sh: 75, spd: 1.32, bombs: 3, price: 20000, lv: 8, perk: 'Fastest. Roll recharges 40% sooner.', tier: 3, rollK: .6 },
+  corsair: { name: 'Corsair', cls: 'Gunboat', spr: 'northstar', model: 'Insurgent', tex: 'insurgent_red', len: 5.2, hp: 150, sh: 110, spd: 1.04, bombs: 4, price: 26000, lv: 10, perk: '+10% gun damage.', tier: 3, priK: 1.1 },
+  juggernaut: { name: 'Juggernaut', cls: 'Dreadnought', spr: 'gunship', model: 'Omen', tex: 'omen_orange', len: 6, hp: 240, sh: 160, spd: .82, bombs: 6, price: 45000, lv: 14, perk: 'Heaviest. +40% secondary damage.', tier: 3, secK: 1.4, priK: 1.05 },
 };
-const JET_ORDER = ['talon', 'hornet', 'rhino', 'wraith'];
+const JET_ORDER = ['talon', 'hornet', 'mantis', 'rhino', 'viper', 'wraith', 'corsair', 'juggernaut'];
 const TRACKS = [
   { k: 'a', name: 'Armour', ic: '🛡', d: '+15% hull per level' },
   { k: 's', name: 'Shield', ic: '🔷', d: '+18% shield, faster recharge' },
@@ -1027,6 +1031,15 @@ const GROUNDS = {
   silo: { hp: 90, val: 300, xp: 18, r: 2.6 },
   wind: { hp: 30, val: 100, xp: 6, r: 2 },
   mech: { hp: 30, val: 150, xp: 10, r: 1.7 },
+  walker: { hp: 60, val: 240, xp: 16, r: 1.9 },
+  mammoth: { hp: 160, val: 520, xp: 30, r: 2.8 },
+  stealth: { hp: 40, val: 200, xp: 14, r: 1.8 },
+  containers: { hp: 40, val: 160, xp: 8, r: 2.4 },
+  generator: { hp: 110, val: 380, xp: 22, r: 2.8 },
+  chimney: { hp: 90, val: 300, xp: 16, r: 2.2 },
+  lander: { hp: 120, val: 420, xp: 24, r: 3 },
+  solar: { hp: 26, val: 120, xp: 6, r: 2.2 },
+  platform: { hp: 140, val: 460, xp: 26, r: 3.8 },
 };
 // ---- the look: customisation, per ship. c = colour, price in credits, lv = pilot level to unlock ----
 const LOOKS = {
@@ -1723,10 +1736,11 @@ async function loadJets3D() {
 // The player is an alien scout fighting Earth's air forces, so the player flies Sketchfab sci-fi craft (credits in
 // CREDITS.md) while the enemies stay real Earth jets. Each model is centred, turned nose to -z and scaled to length 1
 // so it fits the same pipeline as the jets (flames, wingtip vapour, kit), keeping its own textures.
-const ALIEN = { silverwing: { flip: 1, glow: 0x46c8ff }, vtolglider: { flip: 0, glow: 0x9cff6a }, deathrow: { flip: 1, glow: 0xff9a3c }, sonicwing: { flip: 1, glow: 0xb07bff } };
+const ALIEN = { silverwing: { flip: 1, glow: 0x46c8ff }, vtolglider: { flip: 0, glow: 0x9cff6a }, deathrow: { flip: 1, glow: 0xff9a3c }, sonicwing: { flip: 1, glow: 0xb07bff },
+  helo: { flip: 1, glow: 0x2fffd0 }, maxdelta: { flip: 1, glow: 0xff5a3c }, northstar: { flip: 1, ry: -PI / 2, glow: 0x9ad6ff }, gunship: { flip: 1, glow: 0xffb000 } };
 async function loadAliens3D() {
   await Promise.all(Object.keys(ALIEN).map(async k => {
-    const raw = await loadGlb('models/st/' + k + '.glb'); raw.updateMatrixWorld(true);
+    const raw0 = await loadGlb('models/st/' + k + '.glb'), raw = new THREE.Group(); raw.add(raw0); raw0.rotation.y = ALIEN[k].ry || 0; raw.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(raw), c = box.getCenter(V3()), sz = box.getSize(V3());
     const s = 1 / sz.z, root = new THREE.Group(), inner = new THREE.Group();
     raw.position.sub(c); inner.add(raw); inner.scale.setScalar(s); if (ALIEN[k].flip) inner.rotation.y = PI; root.add(inner);
@@ -2143,7 +2157,9 @@ const GMOD = {
   bunker: [['kk_basemodule_A', 5.2], ['kk_basemodule_C', 5.2], ['kk_basemodule_garage', 5.2]], radar: [['ks_satelliteDish_detailed', 4.4], ['ks_satelliteDish_large', 4]],
   factory: [['ki_building-a', 8], ['ki_building-c', 7.5], ['ki_building-e', 7.5], ['ki_building-g', 7.5], ['ki_building-p', 7.5]],
   hangar: [['ks_hangar_largeA', 8], ['ks_hangar_roundA', 7]], depot: [['kk_cargodepot_A', 5.2], ['kk_cargodepot_C', 5.2], ['kk_roofmodule_cargo_A', 4.6]],
-  mech: [['mech_George', 3.4], ['mech_Stan', 3.4]], silo: [['kk_drill_structure', 5.5], ['kk_structure_low', 5]], wind: [['kk_windturbine_low', 4.5]],
+  mech: [['mech_George', 3.4], ['mech_Stan', 3.4]], walker: [['mechA_George', 4], ['mechA_Leela', 4]],
+  mammoth: [['st_mammoth', 5.2]], stealth: [['st_stealthtank', 3.8]], containers: [['kk_containers_A', 4.8], ['kk_containers_B', 4.8], ['kk_containers_C', 4.8], ['kk_containers_D', 4.8]],
+  generator: [['ks_machine_generatorLarge', 5.6]], chimney: [['ki_chimney-large', 4.4]], lander: [['kk_lander_B', 6.2]], solar: [['kk_roofmodule_solarpanels', 4.2]], platform: [['ks_platform_large', 8]], silo: [['kk_drill_structure', 5.5], ['kk_structure_low', 5]], wind: [['kk_windturbine_low', 4.5]],
 };
 const CAMO = { coast: [0x5a6640, 0x3c4630, 0x7e8a5c], desert: [0xb08f5c, 0x7c623e, 0xcdb07c], arctic: [0xcfd6dc, 0x7e8a96, 0xeef2f5] };
 const CAMOMAT = {};
@@ -2164,7 +2180,7 @@ function gmodel(type) {
 function milPaint(g) { const MIL = [new THREE.Color(0x6b6a55), new THREE.Color(0x7d7869), new THREE.Color(0x55574a)]; g.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; const nm = ms.map((m, i) => { const c = m.clone(); if (c.color) { const hsl = {}; c.color.getHSL(hsl); c.color.lerp(MIL[i % 3], hsl.s > .25 ? .85 : .7) } if (c.emissive) c.emissive.multiplyScalar(.3); return c }); o.material = Array.isArray(o.material) ? nm : nm[0] }); return g }
 // a tank's turret at the tank's own scale, ready to sit on a gun pit or a bunker roof
 function tankTurret() { const tk = gmodel('tank'); tk.updateMatrixWorld(true); const tt = tk.getObjectByName('turret'); if (!tt) return null; const c = tt.clone(true), sc = V3(); tt.matrixWorld.decompose(V3(), new THREE.Quaternion(), sc); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.copy(sc); const w = new THREE.Group(); w.add(c); return w }
-const SKINKIND = { tank: 'veh', truck: 'veh', mech: 'veh', fuel: 'veh', bunker: 'bld', radar: 'bld', factory: 'bld', hangar: 'roof', depot: 'bld', silo: 'bld', wind: 'pad' };
+const SKINKIND = { tank: 'veh', truck: 'veh', mech: 'veh', walker: 'veh', containers: 'bld', generator: 'bld', chimney: 'bld', lander: 'bld', solar: 'pad', platform: 'bld', fuel: 'veh', bunker: 'bld', radar: 'bld', factory: 'bld', hangar: 'roof', depot: 'bld', silo: 'bld', wind: 'pad' };
 const PAD = {};
 function buildGround(type) {
   const g = new THREE.Group(); let top = null;
@@ -2184,7 +2200,9 @@ function buildGround(type) {
     if (type === 'tank') top = m.getObjectByName('turret');
     if (type === 'radar') top = m;
     if (type === 'bunker') { const tt = tankTurret(); top = new THREE.Group(); if (tt) { const c = tt, bb = new THREE.Box3().setFromObject(c), cc = bb.getCenter(V3()); c.position.sub(V3(cc.x, bb.min.y, cc.z)); top.add(c) } top.traverse(o => { if (o.isMesh) o.castShadow = true }); const b = new THREE.Box3().setFromObject(m); top.position.y = b.max.y - .1; g.add(top) }
-    if (type !== 'tank' && type !== 'truck' && type !== 'mech') g.rotation.y = rint(0, 3) * PI / 2;
+    if (type === 'mammoth' || type === 'stealth') m.rotation.y = PI; // Sketchfab tanks face the other way
+    if (type === 'walker') top = m;
+    if (!['tank', 'truck', 'mech', 'walker', 'mammoth', 'stealth'].includes(type)) g.rotation.y = rint(0, 3) * PI / 2;
   }
   return { g, top };
 }
@@ -2398,7 +2416,7 @@ function updatePlayer(dt) {
   // guns fire only while you're on the stick: finger or mouse held down, Z / J / Enter held, or a gamepad trigger (Sky Force-style)
   const firing = IN.drag || IN.fire || KEY.KeyZ || KEY.KeyJ || KEY.Enter || IN.gpFire;
   P.firing = firing; updateBuffs(dt);
-  if (firing) fireWeapons(dt); else { P.fireT = M.max(P.fireT - dt, 0); P.secT = M.max(P.secT - dt, 0) }
+  if (firing) fireWeapons(P.dsp === 'chrono' ? M.min(.05, G.rdt || dt) : dt); else { P.fireT = M.max(P.fireT - dt, 0); P.secT = M.max(P.secT - dt, 0) }
 }
 // air units' shadows on the ground, offset by the sun
 function shadowOf(x, z, s) { if (sun.castShadow) return; const k = 1 / FIELD.k; SOFT.once({ x: gX(x + SUN_OFF.x * 3), y: .2, z: gZ(z + SUN_OFF.z * 3), s: s * 1.15, sx: .8, f: 0, r: 0, g: 0, b: 0, a: .38 }) }
@@ -2572,7 +2590,7 @@ function spawnGround(type, x, tz, o = {}) {
   const mats = []; m.traverse(c => { if (c.isMesh) mats.push([c, c.material]) });
   const hp = gd.hp * M.max(1.4, toughK(gd.hp) * .8) * (.8 + G.diff * .3);
   const e = { air: false, type, f: gd, m, top: b.top, mats, x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r, t: 0, fireT: rnd(.6, 1.5), alive: true, o, flashT: 0, val: gd.val, xp: gd.xp, mv: o.mv || 0, dir: o.dir || 0, water: type === 'boat' || type === 'gunboat' || type === 'cargo' };
-  if (e.water) e.y = 0; if (type === 'truck' || type === 'tank') e.m.rotation.y = e.dir; if (type === 'mech' && o.land) e.m.rotation.y = PI - e.dir;
+  if (e.water) e.y = 0; if (type === 'truck' || type === 'tank' || type === 'stealth' || type === 'mammoth') e.m.rotation.y = e.dir; if ((type === 'mech' || type === 'walker') && o.land) e.m.rotation.y = PI - e.dir;
   m.position.set(x, e.y, e.z); ENEMIES.push(e); G.spawned++; return e;
 }
 function removeEnemy(e) { e.alive = false; scene.remove(e.m) }
@@ -2585,7 +2603,7 @@ function wreck(e) {
 }
 // big structures and vehicles don't just vanish: they collapse, keep burning, cook off in secondary blasts and smoke
 // for a long time; debris is thrown out and a crater is left. Small ones burn briefly.
-const BIGHUSK = { factory: 1, hangar: 1, bunker: 1, depot: 1, silo: 1, radar: 1, quad: 1, cargo: 1, wind: 1, fuel: 1 };
+const BIGHUSK = { factory: 1, hangar: 1, bunker: 1, depot: 1, silo: 1, radar: 1, quad: 1, cargo: 1, wind: 1, fuel: 1, mammoth: 1, containers: 1, generator: 1, chimney: 1, lander: 1, platform: 1 };
 function husk(e) {
   charMats(e); const big = BIGHUSK[e.type] ? 1 : 0, s = M.max(1, e.r / 1.8); if (big && e.r > 2.3) chatter('boom');
   HUSKS.push({ m: e.m, tz: e.tz, x: e.x, y: e.y, t: 0, big, s, burn: big ? 11 : 4, smk: big ? 20 : 8, cook: big ? 4 : 0, nx: .4, rot0: e.m.rotation.z, tilt: rnd(-.25, .25), sink: big ? .9 * s : .15 });
@@ -2733,14 +2751,14 @@ function updateGround(e, dt) {
     const nz = e.tz - M.cos(e.dir) * e.mv * dt, nx = e.x + M.sin(e.dir) * e.mv * dt;
     // boats stay on the water: about to touch the shore (checked a hull length ahead), they turn round
     if (e.water && !(isWater(nx + M.sin(e.dir) * 3, nz - M.cos(e.dir) * 3) && isWater(nx, nz))) { e.dir += PI + rnd(-.5, .5); e.wT = (e.wT || 0) + 1; if (e.wT > 40 && !isWater(e.x, e.tz)) e.mv = 0 }
-    else if (!e.water && isWater(nx + M.sin(e.dir) * 2.5, nz - M.cos(e.dir) * 2.5)) { e.dir += PI * .6 + rnd(-.4, .4); e.m.rotation.y = e.type === 'mech' ? PI - e.dir : e.dir }
+    else if (!e.water && isWater(nx + M.sin(e.dir) * 2.5, nz - M.cos(e.dir) * 2.5)) { e.dir += PI * .6 + rnd(-.4, .4); e.m.rotation.y = e.type === 'mech' || e.type === 'walker' ? PI - e.dir : e.dir }
     else { e.tz = nz; e.x = nx }
     if (!e.water) e.y = groundY(e.x, e.tz)
   }
   e.z = W.s - e.tz;
   proj(e.x, e.y, e.z); e.sx = PJ.sx; e.sz = PJ.sz;
-  e.m.position.set(e.x, e.y + (e.type === 'mech' && e.mv ? M.abs(M.sin(e.t * 5)) * .25 : 0), e.z);
-  if (e.type === 'mech' && e.mv) e.m.rotation.z = M.sin(e.t * 5) * .06;
+  e.m.position.set(e.x, e.y + ((e.type === 'mech' || e.type === 'walker') && e.mv ? M.abs(M.sin(e.t * 5)) * .25 : 0), e.z);
+  if ((e.type === 'mech' || e.type === 'walker') && e.mv) e.m.rotation.z = M.sin(e.t * 5) * .06;
   if (e.water) { e.m.rotation.y = PI - e.dir; e.m.position.y = M.sin(e.t * 2 + e.x) * .08; if (e.mv && M.random() < .4) SOFT.add({ x: e.x + rnd(-.5, .5), y: .1, z: e.z + 1.5, life: 1.2, s0: 1, s1: 2.6, f0: 7, r: .9, g: .95, b: 1, a0: .5, a1: 0, gs: 1 }) }
   if (e.type === 'factory' && M.random() < dt * 3) SOFT.add({ x: e.x + rnd(-1, 1), y: e.y + 5, z: e.z - 1, vx: 1.2, vz: -1.5, life: 3, s0: 1.6, s1: 5, f0: 7, r: .55, g: .55, b: .55, a0: .45, a1: 0, gs: 1, rot: rnd(TAU) });
   if (e.top && P.alive) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(gX(P.x) - e.x, gZ(P.z) - e.z); e.top.rotation.y = a - e.m.rotation.y } }
@@ -2758,6 +2776,11 @@ function updateGround(e, dt) {
         case 'boat': if (M.random() < .5) fan(x, z, 1, 0, 12, 2, 1.1); e.fireT = rnd(2.2, 3.2); break;
         case 'gunboat': fan(x, z, 3, .4, 12, 2, 1.15); e.fireT = 2.2; break;
         case 'mech': fan(x, z, 2, .25, 13, 1, 1.15); e.fireT = rnd(1.6, 2.4); break;
+        case 'walker': fan(x, z, 3, .3, 13, 1, 1.15); e.fireT = rnd(1.4, 2); break;
+        case 'stealth': fan(x, z, 1, 0, 15, 8, 1.2); e.fireT = rnd(1.8, 2.6); break;
+        case 'mammoth': for (const s of [-1, 1]) fan(x + s * .8, z, 2, .12, 14, 8, 1.3); e.fireT = rnd(2, 2.6); break;
+        case 'lander': ring(x, z, 8, 10, 3, 1.15, e.t); e.fireT = 2.8; break;
+        case 'platform': ring(x, z, 10, 9, 6, 1.2, e.t * .5); fan(x, z, 3, .4, 13, 1, 1.15); e.fireT = 2.4; break;
         default: e.fireT = 99;
       }
     }
@@ -3016,7 +3039,7 @@ function populate(t0) {
     } else {
       if (M.abs(x) > FIELD.vw / 2 / FIELD.k + 4) continue;
       if (G.mis.obj.k === 'fuel' && r() < .3) { spawnGround('fuel', x, tz); placed++; continue }
-      const q = r(); let type = q < .32 ? 'aa' : q < .5 ? 'tank' : q < .6 ? 'bunker' : q < .7 ? 'radar' : q < .82 ? 'fuel' : q < .9 ? 'depot' : 'quad';
+      const q = r(); let type = q < .24 ? 'aa' : q < .36 ? 'tank' : q < .44 ? 'bunker' : q < .5 ? 'radar' : q < .6 ? 'fuel' : q < .66 ? 'depot' : q < .73 ? 'containers' : q < .79 ? 'stealth' : q < .84 ? 'walker' : q < .88 ? 'chimney' : q < .92 ? 'solar' : q < .95 ? 'generator' : 'quad';
       if (type === 'quad' && dK < 1.3) type = 'aa';
       spawnGround(type, x, tz); placed++;
     }
@@ -3027,11 +3050,16 @@ function populate(t0) {
       const cx = (r() - .5) * (FIELD.vw - 6) / FIELD.k, ct = t0 + 6 + r() * (CL - 12);
       let ok = true; for (const [ox, ot] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, 0]]) if (isWater(cx + ox, ct + ot) || M.abs(cx + ox - roadX(ct + ot)) < 4) { ok = false; break }
       if (!ok) continue;
-      const kind = pick(W.biome === 'desert' ? ['refinery', 'refinery', 'outpost', 'armor'] : W.biome === 'arctic' ? ['outpost', 'airbase', 'armor'] : ['airbase', 'outpost', 'refinery', 'armor']);
+      const kind = pick(W.biome === 'desert' ? ['refinery', 'refinery', 'outpost', 'armor', 'power', 'lz', 'heavy'] : W.biome === 'arctic' ? ['outpost', 'airbase', 'armor', 'lz', 'citadel', 'heavy'] : ['airbase', 'outpost', 'refinery', 'armor', 'port', 'power', 'lz', 'citadel']);
       const at = (t, dx, dt) => spawnGround(t, cx + dx, ct + dt);
       if (kind === 'airbase') { at('hangar', 0, 0); at('aa', -6, 4); at('aa', 6, -4); at('fuel', 6, 4); at('truck', -5, -5).m.rotation.y = PI / 2 }
       else if (kind === 'refinery') { at('factory', -2, 0); at('fuel', 5.5, 3); at('fuel', 5.5, -3); at('silo', -7, -5); if (dK > 1.3) at('quad', 3, 7); else at('aa', 3, 7) }
       else if (kind === 'outpost') { at('bunker', 0, 0); at('depot', -6, 2); at('radar', 6, 3); at('aa', 0, -6) }
+      else if (kind === 'port') { for (let i = 0; i < 4; i++) at('containers', -6 + (i % 2) * 5, -4 + (i >> 1) * 5); at('depot', 6, 0); at('aa', 6, -6); at('truck', 1, 6).m.rotation.y = PI / 2 }
+      else if (kind === 'power') { at('generator', 0, 0); at('chimney', -6, -3); at('chimney', -6, 3); at('solar', 6, -4); at('solar', 6, 4); at(dK > 1.3 ? 'quad' : 'aa', 0, -7) }
+      else if (kind === 'lz') { at('lander', 0, 0); at('radar', 7, -3); at('aa', -7, -4); at('aa', -7, 4); at('walker', 6, 5) }
+      else if (kind === 'citadel') { at('platform', 0, 0); at('walker', -6, 5); at('walker', 6, 5); at('aa', 0, -7) }
+      else if (kind === 'heavy') { at('mammoth', 0, 0); at('stealth', -5, 4); at('stealth', 5, 4); at('truck', 0, -6) }
       else { for (let i = 0; i < 3; i++) at('tank', (i - 1) * 4.5, (i % 2) * 3); at('truck', 0, -5) }
       break;
     }
@@ -3043,8 +3071,8 @@ function populate(t0) {
     if (isWater(cx, ct) || isWater(cx + 5, ct) || isWater(cx - 5, ct)) continue;
     const kind = r(), dir = r() * TAU, n = 3 + M.floor(r() * (2 + dK));
     for (let i = 0; i < n; i++) { const a = dir + PI + (i - (n - 1) / 2) * .55, d = 2.6 + (i % 2) * 2.2, x = cx + M.sin(a) * d, tt = ct - M.cos(a) * d; if (isWater(x, tt)) continue;
-      const type = kind < .4 ? (i === 0 && dK > 1.2 ? 'tank' : 'truck') : kind < .75 ? (i % 3 === 2 ? 'tank' : 'mech') : 'mech';
-      spawnGround(type, x, tt, { mv: type === 'mech' ? 1.3 : type === 'tank' ? 1.8 : 2.6, dir, land: 1 }) }
+      const type = kind < .3 ? (i === 0 && dK > 1.2 ? 'tank' : 'truck') : kind < .55 ? (i % 3 === 2 ? 'tank' : 'mech') : kind < .8 ? (i === 0 ? 'walker' : 'mech') : (i === 0 && dK > 1.5 ? 'mammoth' : 'stealth');
+      spawnGround(type, x, tt, { mv: type === 'mech' || type === 'walker' ? 1.3 : type === 'mammoth' ? 1.1 : type === 'tank' || type === 'stealth' ? 1.8 : 2.6, dir, land: 1 }) }
     break;
   }
   // boat missions: make sure there are boats wherever there is open water
@@ -3929,6 +3957,10 @@ const SPECIALS = {
   hornet: { k: 'swarm', n: 'Swarm', d: 'Streams of seeking micro-missiles' },
   rhino: { k: 'lance', n: 'Siege Lance', d: 'A continuous beam that melts anything ahead' },
   wraith: { k: 'phantom', n: 'Phantom', d: 'Untouchable, triple crits' },
+  mantis: { k: 'storm', n: 'Rotor Storm', d: 'Rings of bolts in every direction' },
+  viper: { k: 'chrono', n: 'Chrono', d: 'Time slows for everything but you' },
+  corsair: { k: 'broadside', n: 'Broadside', d: 'Side cannons rake the flanks' },
+  juggernaut: { k: 'orbital', n: 'Orbital Strike', d: 'Beams from orbit hit enemies on screen' },
 };
 // achievements: feats that unlock shaders nobody can buy
 const ACH = [
@@ -4090,7 +4122,7 @@ function metaPreKill(e) { return false } // captures removed (Jacob, Dec 9)
 function metaHit(e, p) { const tr = P.st.traits || {}; if (tr.chain && M.random() < .2) { let best = null, bd = 64; for (const o of ENEMIES) if (o.alive && o !== e) { const d = (o.sx - e.sx) ** 2 + (o.sz - e.sz) ** 2; if (d < bd) { bd = d; best = o } } if (best) { zap(e.sx, e.sz, best.sx, best.sz, P.pcol || [.5, .9, 1]); hitEnemy(best, p.dmg * .5, best.sx, best.sz, true) } } }
 
 // ---------- per-ship Drive specials ----------
-function driveSpecial() { const sp = (SPECIALS[S.jet] || SPECIALS.talon).k; P.dsp = sp; if (sp === 'phantom') P.cloak = 1; hint((SPECIALS[S.jet] || SPECIALS.talon).n) }
+function driveSpecial() { const sp = (SPECIALS[S.jet] || SPECIALS.talon).k; P.dsp = sp; if (sp === 'phantom') P.cloak = 1; if (sp === 'chrono') slowMo(.4, 6); hint((SPECIALS[S.jet] || SPECIALS.talon).n) }
 function updateSpecial(dt) {
   if (P.odT <= 0) { P.dsp = null; P.cloak = 0; return }
   const c = P.pcol || (P.pcol = alienCol());
@@ -4100,6 +4132,12 @@ function updateSpecial(dt) {
     P.lzT = (P.lzT || 0) - dt; if (P.lzT <= 0) { P.lzT = .08; for (const e of ENEMIES) if (e.alive && M.abs(e.sx - P.x) < e.r + 1.2 && e.sz < P.z) { hitEnemy(e, 9 * P.st.pdmg, e.sx, e.sz); if (M.random() < .5) sparks(e.sx, AIR, e.sz, 3, 14, c[0], c[1], c[2]) }
       const B = G.boss; if (B && !B.dead) for (const pt of [...B.parts, B.core]) if (pt.alive && M.abs(pt.sx - P.x) < pt.r + 1.2 && pt.sz < P.z) hitPart(B, pt, 7 * P.st.pdmg) }
     clearShots(P.x, (P.z + top) / 2, 0); for (const p of ESH.list) if (!p.dead && M.abs(p.x - P.x) < 1.4 && p.z < P.z) p.dead = true }
+  if (P.dsp === 'storm') { P.swT = (P.swT || 0) - dt; if (P.swT <= 0) { P.swT = .22; const o = G.t * 2; for (let i = 0; i < 14; i++) { const a = o + i * TAU / 14; pShot(P.x, P.z, a, 120, 2.6 * P.st.pdmg, { w: 'pulse', len: 1.4, len1: 4, f: SH.vulcan, life: .5, fast: 1, col: c }) } sfx('elaser', .12, 1.6, .05) } }
+  if (P.dsp === 'broadside') { P.swT = (P.swT || 0) - dt; if (P.swT <= 0) { P.swT = .14; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const a = s * (.35 + i * .22); pShot(P.x + s * 2, P.z, a, 280, 3 * P.st.pdmg, { w: 'pulse', len: 1.8, len1: 7, f: SH.vulcan, life: .35, fast: 1, col: c }); } muzzle(P.x - 2.2, AIR + .5, P.z, -.6, 1.2); muzzle(P.x + 2.2, AIR + .5, P.z, .6, 1.2); sfx('cannon', .2, 1.3, .05) } }
+  if (P.dsp === 'orbital') { P.swT = (P.swT || 0) - dt; if (P.swT <= 0) { P.swT = .45; const T = ENEMIES.filter(e => e.alive && !e.dis && onScreen(e) && e.sz > -FIELD.hz + 2.5); const B = G.boss; const tgt = T.length ? pick(T) : B && !B.dead ? (B.parts.find(p => p.alive) || B.core) : null;
+      if (tgt) { const x = tgt.sx, z = tgt.sz; FXA.add({ x, y: AIR + .4, z, life: .3, s0: 1, s1: 7, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
+        setTimeoutG(() => { FXA.add({ x, y: AIR + .6, z: z - 30, life: .25, s0: 64, s1: 64, sx: .05, f0: PX.soft, r: 1, g: 1, b: 1, a0: 1, a1: 0 }); FXA.add({ x, y: AIR + .5, z: z - 30, life: .35, s0: 64, s1: 64, sx: .14, f0: PX.soft, r: c[0], g: c[1], b: c[2], a0: .8, a1: 0 }); boom(x, AIR + .5, z, 1.3); shockwave(x, AIR, z, 10, c[0], c[1], c[2]); addTrauma(.12); sfx('bigboom', .35, 1.2, .05);
+          for (const e of ENEMIES) if (e.alive && !e.dis && (e.sx - x) ** 2 + (e.sz - z) ** 2 < 25) hitEnemy(e, 40 * P.st.pdmg, e.sx, e.sz, true); if (B && !B.dead && tgt.hpMax && B.parts.concat(B.core).includes(tgt)) hitPart(B, tgt, 60 * P.st.pdmg) }, .35) } } }
   if (P.dsp === 'phantom') { FXA.once({ x: P.x, y: AIR + .2, z: P.z, s: 8, f: PX.soft, r: .6, g: .5, b: 1, a: .25 + .1 * M.sin(G.t * 20) }); if (P.m) P.m.traverse(o => { if (o.isMesh && o.material && !o.userData.noFlash) { o.material.transparent = true; o.material.opacity = .45 } }) }
 }
 function endPhantom() { if (P.m) P.m.traverse(o => { if (o.isMesh && o.material && !o.userData.noFlash && o.material.opacity < 1) { o.material.opacity = 1; o.material.transparent = false } }) }
@@ -4347,7 +4385,7 @@ async function boot() {
     () => loadGlb('models/water/boat-tug-a.glb').then(g => MODELS.boat_tug = g),
     () => loadGlb('models/water/ship-cargo-a.glb').then(g => MODELS.ship_cargo = g),
     () => loadGlb('models/water/ship-large.glb').then(g => MODELS.ship_large = g),
-    ...['tank1', 'tank2', 'tank3', 'tank4', 'truck_q', 'truck_k', 'truckflat_k', 'kk_containers_A', 'kk_containers_B', 'kk_containers_C', 'kk_containers_D', 'ki_detail-tank', 'kk_basemodule_A', 'kk_basemodule_C', 'kk_basemodule_E', 'kk_basemodule_garage', 'ks_satelliteDish_detailed', 'ks_satelliteDish_large', 'ki_building-a', 'ki_building-c', 'ki_building-e', 'ki_building-g', 'ki_building-p', 'ks_hangar_largeA', 'ks_hangar_roundA', 'kk_cargodepot_A', 'kk_cargodepot_C', 'kk_roofmodule_cargo_A', 'mech_George', 'mech_Stan', 'kk_drill_structure', 'kk_structure_low', 'kk_windturbine_low', 'kk_landingpad_small', 'kk_landingpad_large'].map(n => () => loadJsonGlb('models/ground/' + n + '.json').then(g => MODELS['g_' + n] = g)),
+    ...['tank1', 'tank2', 'tank3', 'tank4', 'truck_q', 'truck_k', 'truckflat_k', 'kk_containers_A', 'kk_containers_B', 'kk_containers_C', 'kk_containers_D', 'ki_detail-tank', 'kk_basemodule_A', 'kk_basemodule_C', 'kk_basemodule_E', 'kk_basemodule_garage', 'ks_satelliteDish_detailed', 'ks_satelliteDish_large', 'ki_building-a', 'ki_building-c', 'ki_building-e', 'ki_building-g', 'ki_building-p', 'ks_hangar_largeA', 'ks_hangar_roundA', 'kk_cargodepot_A', 'kk_cargodepot_C', 'kk_roofmodule_cargo_A', 'mech_George', 'mech_Stan', 'kk_drill_structure', 'kk_structure_low', 'kk_windturbine_low', 'kk_landingpad_small', 'kk_landingpad_large', 'ki_chimney-large', 'kk_lander_B', 'kk_roofmodule_solarpanels', 'ks_machine_generatorLarge', 'ks_platform_large', 'mechA_George', 'mechA_Leela'].map(n => () => loadJsonGlb('models/ground/' + n + '.json').then(g => MODELS['g_' + n] = g)),
     ...['tree_oak', 'tree_fat', 'tree_palm', 'tree_palmTall', 'tree_pineRoundA', 'tree_pineDefaultA', 'rock_largeA', 'rock_largeC'].map(n => () => loadJsonGlb('models/nature/' + n + '.json').then(g => MODELS['n_' + n] = g)),
     ...['Grass004', 'Grass005', 'Ground031', 'Ground037', 'Ground111', 'Gravel043', 'Road007', 'RoofingTiles014A', 'CorrugatedSteel005', 'Concrete034', 'MetalPlates006', 'Rust009'].map(n => () => loadPbr(n)),
     ...['sunset', 'sky'].map(n => () => loadEnv(n)),
@@ -4355,6 +4393,7 @@ async function boot() {
   ];
   jobs.push(() => loadJets3D().catch(e => console.warn('jets', e)));
   jobs.push(() => loadAliens3D().catch(e => console.warn('aliens', e)));
+  for (const n of ['mammoth', 'stealthtank']) jobs.push(() => loadGlb('models/st/' + n + '.glb').then(g => { g.traverse(o => { if (o.isMesh) { o.castShadow = true; for (const m of [].concat(o.material)) { if ('roughness' in m) m.roughness = M.max(m.roughness ?? 1, .45); if ('envMapIntensity' in m) m.envMapIntensity = .5 } } }); MODELS['g_st_' + n] = g }).catch(e => console.warn(n, e)));
   jobs.push(() => loadNature().catch(e => console.warn('nature', e)));
   let n = 0; await Promise.all(jobs.map(j => j().then(() => setP(.05 + ++n / jobs.length * .85))));
   for (const k of ['turret_Laser_Doble', 'turret_Laser_Quad']) MODELS[k].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.metalness = .6; o.material.roughness = .45 } });
@@ -4370,7 +4409,7 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) P.z = FIELD.hz * .62 };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
+window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });
 
 </script>

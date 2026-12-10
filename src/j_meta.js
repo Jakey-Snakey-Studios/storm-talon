@@ -44,6 +44,10 @@ const SPECIALS = {
   hornet: { k: 'swarm', n: 'Swarm', d: 'Streams of seeking micro-missiles' },
   rhino: { k: 'lance', n: 'Siege Lance', d: 'A continuous beam that melts anything ahead' },
   wraith: { k: 'phantom', n: 'Phantom', d: 'Untouchable, triple crits' },
+  mantis: { k: 'storm', n: 'Rotor Storm', d: 'Rings of bolts in every direction' },
+  viper: { k: 'chrono', n: 'Chrono', d: 'Time slows for everything but you' },
+  corsair: { k: 'broadside', n: 'Broadside', d: 'Side cannons rake the flanks' },
+  juggernaut: { k: 'orbital', n: 'Orbital Strike', d: 'Beams from orbit hit enemies on screen' },
 };
 // achievements: feats that unlock shaders nobody can buy
 const ACH = [
@@ -205,7 +209,7 @@ function metaPreKill(e) { return false } // captures removed (Jacob, Dec 9)
 function metaHit(e, p) { const tr = P.st.traits || {}; if (tr.chain && M.random() < .2) { let best = null, bd = 64; for (const o of ENEMIES) if (o.alive && o !== e) { const d = (o.sx - e.sx) ** 2 + (o.sz - e.sz) ** 2; if (d < bd) { bd = d; best = o } } if (best) { zap(e.sx, e.sz, best.sx, best.sz, P.pcol || [.5, .9, 1]); hitEnemy(best, p.dmg * .5, best.sx, best.sz, true) } } }
 
 // ---------- per-ship Drive specials ----------
-function driveSpecial() { const sp = (SPECIALS[S.jet] || SPECIALS.talon).k; P.dsp = sp; if (sp === 'phantom') P.cloak = 1; hint((SPECIALS[S.jet] || SPECIALS.talon).n) }
+function driveSpecial() { const sp = (SPECIALS[S.jet] || SPECIALS.talon).k; P.dsp = sp; if (sp === 'phantom') P.cloak = 1; if (sp === 'chrono') slowMo(.4, 6); hint((SPECIALS[S.jet] || SPECIALS.talon).n) }
 function updateSpecial(dt) {
   if (P.odT <= 0) { P.dsp = null; P.cloak = 0; return }
   const c = P.pcol || (P.pcol = alienCol());
@@ -215,6 +219,12 @@ function updateSpecial(dt) {
     P.lzT = (P.lzT || 0) - dt; if (P.lzT <= 0) { P.lzT = .08; for (const e of ENEMIES) if (e.alive && M.abs(e.sx - P.x) < e.r + 1.2 && e.sz < P.z) { hitEnemy(e, 9 * P.st.pdmg, e.sx, e.sz); if (M.random() < .5) sparks(e.sx, AIR, e.sz, 3, 14, c[0], c[1], c[2]) }
       const B = G.boss; if (B && !B.dead) for (const pt of [...B.parts, B.core]) if (pt.alive && M.abs(pt.sx - P.x) < pt.r + 1.2 && pt.sz < P.z) hitPart(B, pt, 7 * P.st.pdmg) }
     clearShots(P.x, (P.z + top) / 2, 0); for (const p of ESH.list) if (!p.dead && M.abs(p.x - P.x) < 1.4 && p.z < P.z) p.dead = true }
+  if (P.dsp === 'storm') { P.swT = (P.swT || 0) - dt; if (P.swT <= 0) { P.swT = .22; const o = G.t * 2; for (let i = 0; i < 14; i++) { const a = o + i * TAU / 14; pShot(P.x, P.z, a, 120, 2.6 * P.st.pdmg, { w: 'pulse', len: 1.4, len1: 4, f: SH.vulcan, life: .5, fast: 1, col: c }) } sfx('elaser', .12, 1.6, .05) } }
+  if (P.dsp === 'broadside') { P.swT = (P.swT || 0) - dt; if (P.swT <= 0) { P.swT = .14; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const a = s * (.35 + i * .22); pShot(P.x + s * 2, P.z, a, 280, 3 * P.st.pdmg, { w: 'pulse', len: 1.8, len1: 7, f: SH.vulcan, life: .35, fast: 1, col: c }); } muzzle(P.x - 2.2, AIR + .5, P.z, -.6, 1.2); muzzle(P.x + 2.2, AIR + .5, P.z, .6, 1.2); sfx('cannon', .2, 1.3, .05) } }
+  if (P.dsp === 'orbital') { P.swT = (P.swT || 0) - dt; if (P.swT <= 0) { P.swT = .45; const T = ENEMIES.filter(e => e.alive && !e.dis && onScreen(e) && e.sz > -FIELD.hz + 2.5); const B = G.boss; const tgt = T.length ? pick(T) : B && !B.dead ? (B.parts.find(p => p.alive) || B.core) : null;
+      if (tgt) { const x = tgt.sx, z = tgt.sz; FXA.add({ x, y: AIR + .4, z, life: .3, s0: 1, s1: 7, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
+        setTimeoutG(() => { FXA.add({ x, y: AIR + .6, z: z - 30, life: .25, s0: 64, s1: 64, sx: .05, f0: PX.soft, r: 1, g: 1, b: 1, a0: 1, a1: 0 }); FXA.add({ x, y: AIR + .5, z: z - 30, life: .35, s0: 64, s1: 64, sx: .14, f0: PX.soft, r: c[0], g: c[1], b: c[2], a0: .8, a1: 0 }); boom(x, AIR + .5, z, 1.3); shockwave(x, AIR, z, 10, c[0], c[1], c[2]); addTrauma(.12); sfx('bigboom', .35, 1.2, .05);
+          for (const e of ENEMIES) if (e.alive && !e.dis && (e.sx - x) ** 2 + (e.sz - z) ** 2 < 25) hitEnemy(e, 40 * P.st.pdmg, e.sx, e.sz, true); if (B && !B.dead && tgt.hpMax && B.parts.concat(B.core).includes(tgt)) hitPart(B, tgt, 60 * P.st.pdmg) }, .35) } } }
   if (P.dsp === 'phantom') { FXA.once({ x: P.x, y: AIR + .2, z: P.z, s: 8, f: PX.soft, r: .6, g: .5, b: 1, a: .25 + .1 * M.sin(G.t * 20) }); if (P.m) P.m.traverse(o => { if (o.isMesh && o.material && !o.userData.noFlash) { o.material.transparent = true; o.material.opacity = .45 } }) }
 }
 function endPhantom() { if (P.m) P.m.traverse(o => { if (o.isMesh && o.material && !o.userData.noFlash && o.material.opacity < 1) { o.material.opacity = 1; o.material.transparent = false } }) }
