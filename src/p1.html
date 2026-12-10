@@ -517,6 +517,18 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
 #secTabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}#secTabs::-webkit-scrollbar{display:none}
 #secTabs .tab{flex:0 0 auto!important;padding:9px 12px!important;overflow:visible!important;text-overflow:clip!important;font-size:12px!important}
 .seg button{flex:1 1 0}
+
+/* Control Kit: the kit draws each action button as an amber jet-HUD shield, so the old cut-corner tiles step aside (size and position stay as tuned) */
+html.jssc #acts .act{background:none!important;box-shadow:none!important;clip-path:none!important;overflow:visible!important;border:0!important;width:66px;height:70px}
+html.jssc #acts .act .ic,html.jssc #acts .act>.cd{display:none!important}
+html.jssc #acts .act .jssc-cd{background:conic-gradient(#000b calc(var(--cd,0) * 1turn),transparent 0)}
+html.jssc #acts .act .fill{clip-path:polygon(50% 0,100% 20%,100% 72%,50% 100%,0 72%,0 20%);z-index:0}
+html.jssc #acts .act .jssc-lb{position:absolute!important;bottom:20%!important;font:400 9px/1 Audiowide,system-ui!important;letter-spacing:.08em!important;color:var(--lbc)!important}
+html.jssc #acts .act .pc{z-index:2;position:absolute;top:30%;font:700 11px 'Rajdhani';color:#fff}
+html.jssc #acts .act .n.jssc-n{top:14%!important;right:6%!important;border-radius:1px}
+html.jssc #acts .act.rdy .jssc-fr{filter:drop-shadow(0 0 10px #fff06a)}
+html.jssc #acts .act.dim{opacity:.45}
+html.jssc #acts #aBomb{width:76px;height:80px}
 </style>
 <script src="jss-dev.js"></script>
 </head>

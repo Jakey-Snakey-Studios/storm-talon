@@ -398,3 +398,8 @@ if (window.JSSDEV) JSSDEV.setup({
 for (const n of ['hive', 'gen', 'sgt']) { const im = new Image(); im.src = 'fx/p_' + n + '.webp' }
 
 $('boonBox').addEventListener('click', e => { const b = e.target.closest('[data-boon]'); if (b) takeBoon(b.dataset.boon) });
+
+// ----- Jakey Snakey Control Kit (Dec 10): Storm Talon's action buttons as amber jet-HUD shields; Bomb is the hero -----
+// The kit only restyles: every button keeps its id, position, size, handlers, label, counter, cooldown and Rampage charge
+if (window.JSSCTL) JSSCTL.skin({ theme: 'storm', buttons: {
+  '#aBomb': { icon: 'nuke', pri: 1, labelEl: '.lb', countEl: '.n' }, '#aRoll': { icon: 'evade', labelEl: '.lb', countEl: '.n' }, '#aOd': { icon: 'special', labelEl: '.lb', countEl: '.n' } } });
