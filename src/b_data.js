@@ -126,6 +126,13 @@ const LOOKS = {
     { k: 'blood', n: 'Blood Moon', c: 0x8e1420, price: 900, lv: 4 }, { k: 'ice', n: 'Glacier', c: 0x9fd8ee, price: 900, lv: 4 },
     { k: 'gold', n: 'Royal Gold', c: 0xd9a63a, price: 2500, lv: 8 }, { k: 'onyx', n: 'Onyx', c: 0x0f1012, price: 2500, lv: 10, mix: .85 },
   ],
+  // shaders: Destiny-style patterns over the hull, in the hull paint and the trim colour; some glow in the ship's glow colour
+  pat: [
+    { k: 'none', n: 'Clean', price: 0 }, { k: 'splinter', n: 'Splinter Camo', price: 600 }, { k: 'digital', n: 'Digital Camo', price: 600 },
+    { k: 'tiger', n: 'Tiger', price: 900, lv: 2 }, { k: 'fade', n: 'Two-Tone Fade', price: 700, lv: 2 }, { k: 'chevron', n: 'Chevron', price: 900, lv: 3 },
+    { k: 'carbon', n: 'Carbon Weave', price: 1200, lv: 4, met: .55 }, { k: 'hex', n: 'Hex Plate', price: 1200, lv: 4 }, { k: 'worn', n: 'Battle Worn', price: 1000, lv: 3, met: .6 },
+    { k: 'marble', n: 'Marble', price: 2000, lv: 6 }, { k: 'circuit', n: 'Live Circuit', price: 2500, lv: 7, glow: 1 }, { k: 'runes', n: 'Alien Runes', price: 3500, lv: 9, glow: 1 },
+  ],
   fin: [
     { k: 'stock', n: 'Factory', price: 0 }, { k: 'matte', n: 'Matte', r: .85, m: .12, price: 400 }, { k: 'gloss', n: 'Gloss', r: .34, m: .2, env: .5, price: 600 },
     { k: 'chrome', n: 'Chrome', r: .32, m: 1, env: .85, price: 1800, lv: 6 }, { k: 'stealth', n: 'Stealth', r: .9, m: .2, dk: .45, price: 1500, lv: 5 },
@@ -144,7 +151,7 @@ const LOOKS = {
     { k: 'embers', n: 'Embers', price: 1200, lv: 5 }, { k: 'prism', n: 'Prism', price: 3000, lv: 10 },
   ],
 };
-const LOOK_CATS = [['paint', 'Hull'], ['fin', 'Finish'], ['glow', 'Glow'], ['trim', 'Trim'], ['trail', 'Trail']];
+const LOOK_CATS = [['paint', 'Hull'], ['pat', 'Shader'], ['fin', 'Finish'], ['glow', 'Glow'], ['trim', 'Trim'], ['trail', 'Trail']];
 // ---- story: short comms lines, one at a time ----
 // HIVE: the mothership mind that sent you (cold, sure of itself). EARTH: their radio, picked up as you fly over
 // (frightened, then defiant). Each mission: s = start, m = halfway, b = before the boss or final wave, w = won.

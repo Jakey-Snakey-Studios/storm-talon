@@ -316,7 +316,7 @@ function kitAnim(J, dt, firing) {
 // Paint is mixed into the model's own textures in the shader (texture detail and panel lines survive), finish sets
 // roughness and metalness, glow recolours every light on the ship (engines, its own emissive parts, the modules, the
 // pulse bolts), trim colours the module plates, and the trail is drawn behind the engines in flight.
-function lookOf(k) { const d = { paint: 'stock', fin: 'stock', glow: 'ship', trim: 'gun', trail: 'none' }; return Object.assign(d, (S.look && S.look[k]) || {}, { ship: k }) }
+function lookOf(k) { const d = { paint: 'stock', fin: 'stock', pat: 'none', glow: 'ship', trim: 'gun', trail: 'none' }; return Object.assign(d, (S.look && S.look[k]) || {}, { ship: k }) }
 function lookItem(cat, key) { return (LOOKS[cat] || []).find(i => i.k === key) || LOOKS[cat][0] }
 function lookCol(cat, key, L) {
   const it = lookItem(cat, key);
@@ -324,20 +324,21 @@ function lookCol(cat, key, L) {
   if (cat === 'trim' && it.k === 'hull') { const p = lookItem('paint', L.paint); return p.c ?? 0x3b434b }
   return it.c;
 }
-function lookSig(L) { return [L.paint, L.fin, L.glow, L.trim, L.trail].join(',') }
+function lookSig(L) { return [L.paint, L.fin, L.pat, L.glow, L.trim, L.trail].join(',') }
 function applyLook(inner, L) {
   const J = inner.userData.jet; if (!J || !J.alien) return; J.look = L;
-  const paint = lookItem('paint', L.paint), fin = lookItem('fin', L.fin), gc = new THREE.Color(lookCol('glow', L.glow, L));
+  const paint = lookItem('paint', L.paint), fin = lookItem('fin', L.fin), pat = lookItem('pat', L.pat), gc = new THREE.Color(lookCol('glow', L.glow, L));
+  const sec = new THREE.Color(lookCol('trim', L.trim, L) ?? 0x3b434b), recolour = paint.c != null || pat.k !== 'none';
   inner.children[0].traverse(o => {
     if (!o.isMesh || o.userData.noFlash || (J.kit && isKid(J.kit, o))) return;
     if (!o.userData.m0) o.userData.m0 = o.material;
     const src = [].concat(o.userData.m0), out = src.map(m0 => {
       const m = m0.clone();
-      if (m.color && m.opacity > .95 && paint.c != null) {
-        const pc = new THREE.Color(paint.c), mx = paint.mix ?? .72;
-        if (m.map) m.map = paintedMap(m.map, pc, mx, paint.k);
-        if ('metalness' in m && fin.r == null) { m.metalness = M.min(m.metalness, .4); if (m.metalnessMap) m.metalnessMap = null }
-        else { const l = m.color.r * .3 + m.color.g * .59 + m.color.b * .11; m.color.lerp(pc.clone().multiplyScalar(M.min(1.2, .55 + l * .6)), mx); if (m.metalness > .6 && fin.r == null) m.metalness = .45 }
+      if (m.color && m.opacity > .95 && recolour) {
+        const pc = paint.c != null ? new THREE.Color(paint.c) : null, mx = paint.mix ?? .72;
+        if (m.map) { const r = shaderMap(m.map, pc, mx, pat, sec, L); m.map = r.map; if (r.glow) { m.emissiveMap = r.glow; m.emissive = gc.clone(); m.emissiveIntensity = 2.2 } }
+        else if (pc) { const l = m.color.r * .3 + m.color.g * .59 + m.color.b * .11; m.color.lerp(pc.clone().multiplyScalar(M.min(1.2, .55 + l * .6)), mx) }
+        if ('metalness' in m && fin.r == null) { m.metalness = M.min(m.metalness, pat.met ?? .4); if (m.metalnessMap) m.metalnessMap = null }
       }
       if (fin.r != null && 'roughness' in m) { m.roughness = fin.r; m.metalness = fin.m; m.envMapIntensity = fin.env ?? .45; if (fin.dk && m.color) m.color.multiplyScalar(fin.dk) }
       if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b > .15 || m.emissiveMap)) { m.emissive.copy(gc) }
@@ -347,21 +348,62 @@ function applyLook(inner, L) {
   const FM = flameMatFor(gc.getHex()); for (const f of J.flames) f.material = FM;
   J.glowCol = gc;
 }
-// paint baked into a copy of the texture: grey-scale detail times the paint colour, mixed over the original, so panel
-// lines and wear survive. Cached per texture and paint.
+// ---- shaders (Destiny-style patterns), baked into a copy of the hull texture in its own UV space ----
+// Each pattern returns a mix toward the second colour (the trim colour), an optional dark tone, and an optional glow
+// mask that becomes an emissive map in the ship's glow colour. Patterns are deterministic, so a ship always looks
+// the same.
+const hsh = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
+function pnoise(x, y) { const xi = M.floor(x), yi = M.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hsh(xi, yi), b = hsh(xi + 1, yi), c = hsh(xi, yi + 1), d = hsh(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v }
+const pfbm = (x, y) => pnoise(x, y) * .55 + pnoise(x * 2.1, y * 2.1) * .3 + pnoise(x * 4.3, y * 4.3) * .15;
+// returns [mixToSecond 0..1, dark 0..1, glow 0..1]
+const PAT = {
+  splinter: (u, v) => { const a = pfbm(u * 7, v * 7), q = a > .56 ? 1 : 0, w = pfbm(u * 7 + 9, v * 7 - 4) > .6 ? 1 : 0; return [q, w * (1 - q) * .7, 0] },
+  digital: (u, v) => { const g = 140, bx = M.floor(u * g), by = M.floor(v * g), n = pfbm(bx / 18, by / 18); return [n > .55 ? 1 : 0, n < .38 ? .7 : 0, 0] },
+  tiger: (u, v) => { const s = M.sin(u * 60 + pfbm(u * 6, v * 6) * 9 + v * 8); return [s > .45 ? 1 : 0, 0, 0] },
+  carbon: (u, v) => { const g = 220, x = u * g, y = v * g, cx = M.floor(x), cy = M.floor(y), w = (cx + cy) % 2, f = w ? x - cx : y - cy; return [0, .35 + .4 * M.abs(M.sin(f * PI)) * (w ? 1 : .7), 0] },
+  hex: (u, v) => { const s = 70, x = u * s * 1.1547, y = v * s + (M.floor(x) % 2) * .5, fx = M.abs(x - M.round(x)), fy = M.abs(y - M.round(y)), e = M.min(fx * 1.6, fy); return [e < .07 ? 1 : 0, e < .16 ? .25 : 0, 0] },
+  marble: (u, v) => { const t = M.abs(M.sin((u + v) * 22 + pfbm(u * 9, v * 9) * 10)); return [t < .08 ? 1 : t < .2 ? .35 : 0, pfbm(u * 30, v * 30) * .25, 0] },
+  chevron: (u, v) => { const t = (v * 26 + M.abs((u * 26 % 2) - 1) * 1.6) % 2; return [t < .55 ? 1 : 0, 0, 0] },
+  worn: (u, v) => { const n = pfbm(u * 18, v * 18), s = pnoise(u * 400, v * 6) > .93 ? 1 : 0; return [0, 0, 0, n > .62 || s ? 1 : 0] }, // [3] = bare metal
+  fade: (u, v) => [M.min(1, M.max(0, (v - .25) * 2 + (pfbm(u * 5, v * 5) - .5) * .4)), 0, 0],
+  circuit: (u, v) => { const g = 90, x = u * g, y = v * g, cx = M.floor(x), cy = M.floor(y), h = hsh(cx, cy), fx = x - cx, fy = y - cy;
+    const lineH = h < .35 && M.abs(fy - .5) < .1, lineV = h > .65 && M.abs(fx - .5) < .1, node = h > .93 && (fx - .5) ** 2 + (fy - .5) ** 2 < .06; return [0, lineH || lineV || node ? .4 : 0, lineH || lineV || node ? 1 : 0] },
+  runes: (u, v) => { const g = 36, x = u * g, y = v * g, cx = M.floor(x), cy = M.floor(y), fx = x - cx - .5, fy = y - cy - .5, h = hsh(cx, cy); if (h < .6) return [0, 0, 0];
+    const k = (h * 97 | 0) % 4, r = M.hypot(fx, fy), on = k === 0 ? M.abs(r - .3) < .04 : k === 1 ? M.abs(fx) < .04 && M.abs(fy) < .32 || M.abs(fy - .2) < .04 && M.abs(fx) < .25 : k === 2 ? M.abs(fy - fx * .8) < .05 && r < .35 : M.abs(r - .22) < .035 || M.abs(fy) < .03 && M.abs(fx) < .32; return [0, on ? .3 : 0, on ? 1 : 0] },
+};
 const PMAP = {};
-function paintedMap(tex, col, mx, key) {
-  const id = tex.uuid + '|' + key; if (PMAP[id]) return PMAP[id];
-  const img = tex.image; if (!img || !img.width) return tex;
+function shaderMap(tex, pc, mx, pat, sec, L) {
+  const id = tex.uuid + '|' + (pc ? pc.getHex() : 'o') + '|' + pat.k + '|' + sec.getHex(); if (PMAP[id]) return PMAP[id];
+  const img = tex.image; if (!img || !img.width) return { map: tex };
   const W = M.min(img.width, 1024), H = M.min(img.height, 1024), c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H); const d = x.getImageData(0, 0, W, H), a = d.data;
-  const lin = v => (v / 255) ** 2.2, srgb = v => M.round(255 * M.min(1, M.max(0, v)) ** (1 / 2.2)), cr = col.r, cg = col.g, cb = col.b; // col is linear
+  const lin = v => (v / 255) ** 2.2, srgb = v => M.round(255 * M.min(1, M.max(0, v)) ** (1 / 2.2));
   let avg = 0, n = 0; for (let i = 0; i < a.length; i += 64) { avg += lin(a[i]) * .3 + lin(a[i + 1]) * .59 + lin(a[i + 2]) * .11; n++ } avg = M.max(.02, avg / n);
-  // detail is kept relative to the texture's own average brightness, so a light paint also works on a dark hull
-  for (let i = 0; i < a.length; i += 4) { const r = lin(a[i]), g = lin(a[i + 1]), b = lin(a[i + 2]), l = .42 + .38 * M.min(1.8, M.sqrt((r * .3 + g * .59 + b * .11) / avg));
-    a[i] = srgb(r + (cr * l - r) * mx); a[i + 1] = srgb(g + (cg * l - g) * mx); a[i + 2] = srgb(b + (cb * l - b) * mx) }
-  x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = tex.colorSpace; t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.channel = tex.channel; t.anisotropy = tex.anisotropy;
-  return PMAP[id] = t;
+  const f = PAT[pat.k], gc = f && pat.glow ? document.createElement('canvas') : null; let gd = null;
+  if (gc) { gc.width = W; gc.height = H; gd = gc.getContext('2d').createImageData(W, H) }
+  for (let py = 0, i = 0; py < H; py++) for (let px = 0; px < W; px++, i += 4) {
+    let r = lin(a[i]), g = lin(a[i + 1]), b = lin(a[i + 2]); const l = .42 + .38 * M.min(1.8, M.sqrt((r * .3 + g * .59 + b * .11) / avg));
+    // detail is kept relative to the texture's own average brightness, so a light paint also works on a dark hull
+    if (pc) { r += (pc.r * l - r) * mx; g += (pc.g * l - g) * mx; b += (pc.b * l - b) * mx }
+    if (f) { const p = f(px / W, py / H); if (p[0]) { const k = p[0] * .9; r += (sec.r * l - r) * k; g += (sec.g * l - g) * k; b += (sec.b * l - b) * k }
+      if (p[1]) { const k = 1 - p[1] * .75; r *= k; g *= k; b *= k }
+      if (p[3]) { const m = .55 * l; r = r * .3 + m; g = g * .3 + m; b = b * .3 + m * 1.05 }
+      if (gd && p[2]) { const o = i; gd.data[o] = gd.data[o + 1] = gd.data[o + 2] = 255 * p[2]; gd.data[o + 3] = 255 } else if (gd) gd.data[i + 3] = 255 }
+    a[i] = srgb(r); a[i + 1] = srgb(g); a[i + 2] = srgb(b) }
+  x.putImageData(d, 0, 0);
+  const mk = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = tex.colorSpace; t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.channel = tex.channel; t.anisotropy = 4; return t };
+  let glow = null; if (gc) { gc.getContext('2d').putImageData(gd, 0, 0); glow = mk(gc); glow.colorSpace = THREE.SRGBColorSpace }
+  return PMAP[id] = { map: mk(c), glow };
+}
+// a small swatch of a shader for the shop, drawn with the same pattern function
+function shaderSwatch(k, c1, c2, glow) {
+  const f = PAT[k], S0 = 48, c = document.createElement('canvas'); c.width = c.height = S0; const x = c.getContext('2d'), d = x.createImageData(S0, S0);
+  const A = new THREE.Color(c1), B = new THREE.Color(c2), G = new THREE.Color(glow);
+  for (let py = 0, i = 0; py < S0; py++) for (let px = 0; px < S0; px++, i += 4) { let r = A.r, g = A.g, b = A.b;
+    if (f) { const p = f(px / S0 * .25, py / S0 * .25); if (p[0]) { r += (B.r - r) * p[0]; g += (B.g - g) * p[0]; b += (B.b - b) * p[0] } if (p[1]) { const q = 1 - p[1] * .75; r *= q; g *= q; b *= q } if (p[3]) { r = r * .3 + .5; g = g * .3 + .5; b = b * .3 + .52 } if (p[2]) { r = G.r; g = G.g; b = G.b } }
+    d.data[i] = r * 255; d.data[i + 1] = g * 255; d.data[i + 2] = b * 255; d.data[i + 3] = 255 }
+  x.putImageData(d, 0, 0); return c.toDataURL();
 }
 function isKid(par, o) { for (let p = o; p; p = p.parent) if (p === par) return true; return false }
 // the player's ship, wingmen and the hangar all build through here so they always match

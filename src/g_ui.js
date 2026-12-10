@@ -174,7 +174,8 @@ function renderHangar() {
   } else if (hgTab === 'look') {
     // the paint shop: pick a category, tap a swatch to try it on the ship, buy once, then wear it on any ship
     const LK = lookOf(S.jet), items = LOOKS[hgLookCat], cur = LK[hgLookCat], sel = hgLookTry || cur;
-    const sw = it => { if (hgLookCat === 'fin') return `<span class="ic sw" style="background:radial-gradient(circle at 35% 30%,#fff ${it.k === 'chrome' ? 30 : it.k === 'gloss' ? 18 : 4}%,${it.k === 'stealth' ? '#1a1c20' : '#7d8790'} 60%,#2a2f35)"></span>`;
+    const sw = it => { if (hgLookCat === 'pat') { const p0 = lookItem('paint', LK.paint).c ?? 0x9aa3ab; return `<span class="ic sw" style="background:url(${shaderSwatch(it.k, p0, lookCol('trim', LK.trim, LK) ?? 0x3b434b, lookCol('glow', LK.glow, LK))}) center/cover"></span>` }
+      if (hgLookCat === 'fin') return `<span class="ic sw" style="background:radial-gradient(circle at 35% 30%,#fff ${it.k === 'chrome' ? 30 : it.k === 'gloss' ? 18 : 4}%,${it.k === 'stealth' ? '#1a1c20' : '#7d8790'} 60%,#2a2f35)"></span>`;
       if (hgLookCat === 'trail') return `<span class="ic sw" style="background:${it.k === 'prism' ? 'conic-gradient(#ff4b4b,#ffd24a,#5cff8a,#46c8ff,#b07bff,#ff4b4b)' : it.k === 'embers' ? 'radial-gradient(#ffd27a,#d0461c)' : it.k === 'none' ? '#20252b' : 'linear-gradient(0deg,#46c8ff00,#46c8ff)'}"></span>`;
       const c = hgLookCat === 'glow' ? lookCol('glow', it.k, LK) : hgLookCat === 'trim' && it.k === 'hull' ? lookCol('trim', 'hull', LK) : it.c, hex = c == null ? null : '#' + new THREE.Color(c).getHexString();
       return `<span class="ic sw${hgLookCat === 'glow' ? ' gl' : ''}" style="background:${hex || 'linear-gradient(135deg,#9aa3ab 50%,#4a5158 50%)'};--g:${hex || '#fff'}"></span>` };
