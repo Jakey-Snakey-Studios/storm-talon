@@ -3,7 +3,7 @@ let perfAvg = 16, perfN = 0;
 function applyQuality() {
   const dpr = window.devicePixelRatio || 1, q = S.set.q;
   // phones and iPads have 2-3x screens: rendering at 1.25x looks the same in motion and roughly halves the pixel work
-  PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : M.min(dpr, IS_TOUCH ? 1.25 : 1.6);
+  PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : window.JSS_DEV && JSS_DEV.lock ? M.min(JSS_DEV.dpr, 1.4) : M.min(dpr, IS_TOUCH ? 1.25 : 1.6);   // family devices: fixed for the session
   PR = PR_CAP;
   // low quality: no post stack, smaller shadow map (iPad mini safety valve)
   POST = q !== 'low'; const ms = q === 'low' ? 1024 : 2048;
@@ -15,7 +15,7 @@ function adaptQuality(dt) {
   // If the game runs slow, the lower resolution is saved and used from the next mission (applied on the
   // loading screen). Phones and iPads never go below 1x, so the picture stays sharp.
   if (G.on && !G.hold && !G.paused) { const ms = M.min(dt, .1) * 1000; fxMs = lerp(fxMs, ms, .08); FXK = clamp(FXK + (fxMs > 19 ? -1.2 : fxMs < 16.2 ? .5 : 0) * M.min(dt, .1), .45, 1) }
-  if (S.set.q !== 'auto') return;
+  if (S.set.q !== 'auto' || (window.JSS_DEV && JSS_DEV.lock)) return;
   if (G.on && !G.hold && !G.paused) {
     perfAvg = lerp(perfAvg, M.min(dt, .05) * 1000, .03); if (++perfN < 600) return; perfN = 0;
     const floor = IS_TOUCH ? 1 : .8;

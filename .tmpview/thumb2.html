@@ -1,0 +1,18 @@
+<!doctype html><html><body style="margin:0">
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/":"../lib/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const F=256, names=['mammoth','stealthtank'], banks=[-40,-26,-13,0,13,26,40];
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setSize(F,F); r.setClearColor(0,0);
+r.outputColorSpace=THREE.SRGBColorSpace; r.toneMapping=THREE.ACESFilmicToneMapping;
+const sc=new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xcfe0ff,0x404030,1.7)); const d=new THREE.DirectionalLight(0xffe2b0,3.2); d.position.set(-3,6,-2); sc.add(d);
+const cam=new THREE.OrthographicCamera(-.6,.6,.6,-.6,.1,10); cam.position.set(0,5,0); cam.up.set(0,0,-1); cam.lookAt(0,0,0);
+const L=new GLTFLoader(); window.OUT={};
+for(const k of names){const g=(await L.loadAsync('../models/st/'+k+'.glb')).scene;const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3());
+ g.position.sub(c);const inner=new THREE.Group();inner.add(g);inner.scale.setScalar(1/s.z);inner.rotation.y=Math.PI;const bank=new THREE.Group();bank.add(inner);sc.add(bank);
+ const span=s.x/s.z; const k2=Math.max(1,span)*1.0; cam.left=-.55*k2;cam.right=.55*k2;cam.top=.55*k2;cam.bottom=-.55*k2;cam.updateProjectionMatrix();
+ const cv=document.createElement('canvas');cv.width=F*7;cv.height=F;const x=cv.getContext('2d');
+ banks.forEach((a,i)=>{bank.rotation.z=a*Math.PI/180;r.render(sc,cam);x.drawImage(r.domElement,i*F,0)});
+ OUT[k]={png:cv.toDataURL('image/png'),span:+(span).toFixed(3)};sc.remove(bank)}
+window.DONE=1;
+</script></body></html>

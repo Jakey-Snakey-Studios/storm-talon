@@ -1,0 +1,16 @@
+<!doctype html><html><body style="margin:0;background:#3a4a55">
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/":"../lib/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const names=['deathrow','escursion','gunship','helo','maxdelta','northstar','silverwing','sonicwing','vtolglider'];
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(1500,1000); document.body.appendChild(r.domElement);
+r.outputColorSpace=THREE.SRGBColorSpace; r.toneMapping=THREE.ACESFilmicToneMapping;
+const sc=new THREE.Scene(); sc.background=new THREE.Color(0x3a4a55);
+sc.add(new THREE.HemisphereLight(0xcfe0ff,0x404030,1.6)); const d=new THREE.DirectionalLight(0xfff0d0,3); d.position.set(-3,6,2); sc.add(d);
+const cam=new THREE.OrthographicCamera(-7.5,7.5,5,-5,.1,100); cam.position.set(0,20,0); cam.up.set(0,0,-1); cam.lookAt(0,0,0);
+const L=new GLTFLoader(); const info={};
+for(let i=0;i<names.length;i++){const g=await L.loadAsync('../models/st/'+names[i]+'.glb');const o=g.scene;const b=new THREE.Box3().setFromObject(o),s=new THREE.Vector3();b.getSize(s);const c=new THREE.Vector3();b.getCenter(c);
+ info[names[i]]={size:[s.x,s.y,s.z].map(v=>+v.toFixed(2))};
+ const k=2.6/Math.max(s.x,s.z);o.position.sub(c.multiplyScalar(1));const w=new THREE.Group();w.add(o);w.scale.setScalar(k);w.position.set((i%3-1)*4.8,0,(Math.floor(i/3)-1)*3.2);sc.add(w);}
+r.render(sc,cam); window.INFO=info; window.DONE=1;
+</script></body></html>
