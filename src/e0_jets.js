@@ -112,7 +112,8 @@ async function loadAliens3D() {
     const tip = { x: 0, y: 0, z: 0 }, fus = { top: -9, bot: 9, side: 0 }, rear = [];
     root.traverse(o => {
       if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
-      for (const mm of [].concat(o.material)) { if ('envMapIntensity' in mm) mm.envMapIntensity = .45 } // glossy black hulls read white under the hangar's bright reflections
+      // glossy hulls: the sun glint overflowed the bloom buffer and showed as a square of light, so keep a little roughness
+      for (const mm of [].concat(o.material)) { if ('envMapIntensity' in mm) mm.envMapIntensity = .45; if ('roughness' in mm) mm.roughness = M.max(mm.roughness ?? 1, .42); if (mm.emissiveIntensity > 1) mm.emissiveIntensity = 1 } // glossy black hulls read white under the hangar's bright reflections
       const n = o.geometry.attributes.normal; if (!n) o.geometry.computeVertexNormals();
       const p = o.geometry.attributes.position, v = V3(), step = M.max(1, M.floor(p.count / 4000));
       for (let i = 0; i < p.count; i += step) {
