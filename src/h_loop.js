@@ -132,7 +132,8 @@ function frame(now) {
   if (IN.pause) { IN.pause = false; if (G.on && SCREEN === 'hud') pauseGame(!G.paused) }
   if (hgOn) { renderHangar3D(dt); return }
   if (SCREEN === 'ops' && !G.on) { if (opsDrawn++ > 2) return } else opsDrawn = 0; // menu covers the world: stop drawing it
-  if (G.on && !G.paused && !G.hold) { let sd = dt; if (TS.t > 0) { TS.t -= dt; sd = dt * lerp(1, TS.k, M.min(1, TS.t / .15)) } step(sd) }
+  if (!(G.on && !G.paused && !G.hold)) IN.dx = IN.dz = 0;
+  if (G.on && !G.paused && !G.hold) { let sd = dt; G.rdt = dt; if (TS.t > 0) { TS.t -= dt; sd = dt * lerp(1, TS.k, M.min(1, TS.t / .15)) } step(sd) }
   else if (!G.on && SCREEN !== 'load') idle(dt);
   fieldTween(dt); FLAMEMAT.uniforms.uT.value = now / 1000;
   if (!G.paused) applyShake(dt);
@@ -179,5 +180,5 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) P.z = FIELD.hz * .62 };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
+window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });

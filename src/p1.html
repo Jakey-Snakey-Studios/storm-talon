@@ -339,6 +339,50 @@ body.col{width:min(100vw,62vh);margin:0 auto;transform:translateZ(0);box-shadow:
 @keyframes tilt{0%,30%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
 body.turn #turn{display:flex}
 body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transition:none!important}
+
+/* ===== menu feel: every screen arrives in order, every press answers, the eye is led to the next step ===== */
+@keyframes mIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes mDn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes ovIn{from{opacity:0}to{opacity:1}}
+@keyframes logoIn{0%{opacity:0;transform:scale(1.16)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes sheen{0%,62%{background-position:160% 0}100%{background-position:-80% 0}}
+@keyframes starIn{0%{opacity:0;transform:scale(2.8) rotate(-28deg)}55%{opacity:1;transform:scale(.86)}100%{opacity:1;transform:none}}
+@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes nope{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes selIn{0%{transform:scale(.97)}60%{transform:scale(1.015)}100%{transform:none}}
+.stg{animation:mIn .36s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*42ms)}
+.stg.dn{animation-name:mDn}
+.logo.stg{animation:logoIn .7s cubic-bezier(.2,.8,.2,1) backwards}
+.ov.on{animation:ovIn .18s ease-out}
+.ov.on>.card{animation:cardIn .28s cubic-bezier(.2,.9,.25,1.08) backwards}
+.ov.on>.card>*{animation:mIn .3s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(60ms + var(--i,0)*45ms)}
+.ov.on>.card>:nth-child(2){--i:1}.ov.on>.card>:nth-child(3){--i:2}.ov.on>.card>:nth-child(4){--i:3}.ov.on>.card>:nth-child(5){--i:4}.ov.on>.card>:nth-child(6){--i:5}.ov.on>.card>:nth-child(n+7){--i:6}
+/* press: quick down, springy release. Hover lifts on a mouse. */
+.btn,.tab,.mcard,.item,.seg button{transition:transform .2s cubic-bezier(.3,1.7,.5,1),filter .15s,background .15s,color .15s,box-shadow .15s}
+.btn:active,.tab:active,.item:active,.seg button:active{transform:scale(.95);filter:brightness(.9);transition-duration:.05s}
+.mcard:active{transition-duration:.05s}
+@media (hover:hover) and (pointer:fine){.btn:hover,.tab:hover,.mcard:hover,.item:hover{filter:brightness(1.16)}.btn:hover{transform:translateY(-1px)}.btn:active{transform:scale(.95)}}
+/* keyboard and gamepad focus: one clear cyan frame, inside the cut corners */
+:focus{outline:none}
+.btn:focus-visible,.tab:focus-visible,.item:focus-visible,.up:focus-visible,.perk:focus-visible,.seg button:focus-visible,#pauseB:focus-visible{box-shadow:inset 0 0 0 2px var(--cy),inset 0 0 14px #62d6ff55;filter:brightness(1.15)}
+.mcard:focus-visible{box-shadow:inset 0 0 0 2px var(--cy),0 0 24px #62d6ff33}
+body.kb button:focus{box-shadow:inset 0 0 0 2px var(--cy),inset 0 0 14px #62d6ff55;filter:brightness(1.15)}
+input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+/* the one button that moves you forward carries a slow light sweep */
+#title .btn.pri::after,#launch::after,#rNext::after,#pRes::after,#nameOk::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,#fff0 42%,#fff9 50%,#fff0 58%);background-size:240% 100%;background-repeat:no-repeat;animation:sheen 3.4s ease-in-out infinite}
+.tab.on{animation:selIn .22s ease-out}
+.mcard.sel{animation:selIn .24s ease-out}
+.chip.bump{animation:bump .32s ease-out}
+.chip.short{box-shadow:inset 0 0 0 2px var(--rd)!important;color:#ffb0ac}
+.nope{animation:nope .32s ease-out!important}
+#hangar .btn.dis{pointer-events:auto}
+/* results: stars are stamped on one at a time, rows are read out in order */
+.stars b{display:inline-block;font-weight:400;animation:starIn .42s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(.35s + var(--i,0)*.24s)}
+#rRes>*{animation:mIn .26s ease-out backwards;animation-delay:calc(.5s + var(--r,0)*70ms)}
+.xpbar i{transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.lvup{animation:bump .5s ease-out 1.5s backwards}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style>
 <script src="jss-dev.js"></script>
 </head>

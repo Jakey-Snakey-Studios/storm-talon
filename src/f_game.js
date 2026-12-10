@@ -261,16 +261,20 @@ function showResult(won) {
   const lv0 = S.lv, xp0 = S.xp; S.xp += xpGot; while (S.lv < MAX_LV && S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; S.pts++ }
   save();
   $('rT').textContent = won ? 'Mission Complete' : gauntlet ? 'Gauntlet Over' : 'Jet Destroyed';
-  $('rStars').innerHTML = gauntlet ? '' : [0, 1, 2].map(i => i < stars ? '★' : '<i>★</i>').join('');
+  $('rStars').innerHTML = gauntlet ? '' : [0, 1, 2].map(i => i < stars ? '<b style="--i:' + i + '">★</b>' : '<i>★</i>').join('');
+  if (!gauntlet && !S.set.rmo) for (let i = 0; i < stars; i++) setTimeout(() => { if ($('result').classList.contains('on')) { sfx('pickup', .5, 1 + i * .16); buzz(i === 2 ? 3 : 2) } }, 350 + i * 240 + 180);
   const acc = G.hits && G.shots ? M.round(G.hits / G.shots * 100) : null;
   const rows = [['Score', fmt(G.score)], ['Kills', G.kills + ' (' + G.air + ' air, ' + G.ground + ' ground)'], ['Best Combo', 'x' + G.best], [G.mis.obj.t, objDone() ? '✔' : '✘ ' + objProgress()]];
   if (newStars) rows.push(['New Star Bonus', '+' + fmt(starBonus)]);
   if (!won && !gauntlet) rows.push(['Salvage Kept', '50%']);
   rows.push(['Credits Earned', '<span class="cost"><span class="cr chip" style="padding:2px 8px">+<span id="rCr">0</span></span></span>'], ['XP', '+' + fmt(xpGot)]);
-  $('rRes').innerHTML = rows.map(r => '<span>' + r[0] + '</span><b>' + r[1] + '</b>').join('');
-  countUp($('rCr'), crGot);
+  $('rRes').innerHTML = rows.map((r, i) => '<span style="--r:' + i + '">' + r[0] + '</span><b style="--r:' + i + '">' + r[1] + '</b>').join('');
+  if (S.set.rmo) countUp($('rCr'), crGot); else setTimeout(() => countUp($('rCr'), crGot), 500 + (rows.length - 2) * 70);
   $('rLv').textContent = 'Level ' + S.lv; $('rXp').textContent = S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(xpNeed(S.lv)) + ' XP';
-  $('rXpI').style.width = (S.lv >= MAX_LV ? 100 : S.xp / xpNeed(S.lv) * 100) + '%';
+  { const bar = $('rXpI'), to = (S.lv >= MAX_LV ? 100 : S.xp / xpNeed(S.lv) * 100) + '%';
+    // the bar starts where you were and fills to where you are, so the XP you earned is something you watch arrive
+    bar.style.transition = 'none'; bar.style.width = (S.lv > lv0 ? 0 : lv0 >= MAX_LV ? 100 : xp0 / xpNeed(lv0) * 100) + '%'; void bar.offsetWidth; bar.style.transition = '';
+    setTimeout(() => { bar.style.width = to }, S.set.rmo ? 0 : 900); }
   $('rLvUp').style.display = S.lv > lv0 ? 'block' : 'none'; if (S.lv > lv0) $('rLvUp').textContent = 'Level ' + S.lv + '! ' + (S.lv - lv0 > 1 ? (S.lv - lv0) + ' perk points' : 'Perk point') + ' earned';
   const canNext = won && !gauntlet && (G.idx < 4 || G.sec < 2);
   $('rNext').style.display = canNext ? '' : 'none';

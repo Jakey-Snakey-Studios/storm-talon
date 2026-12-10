@@ -343,6 +343,50 @@ body.col{width:min(100vw,62vh);margin:0 auto;transform:translateZ(0);box-shadow:
 @keyframes tilt{0%,30%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
 body.turn #turn{display:flex}
 body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transition:none!important}
+
+/* ===== menu feel: every screen arrives in order, every press answers, the eye is led to the next step ===== */
+@keyframes mIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes mDn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes ovIn{from{opacity:0}to{opacity:1}}
+@keyframes logoIn{0%{opacity:0;transform:scale(1.16)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes sheen{0%,62%{background-position:160% 0}100%{background-position:-80% 0}}
+@keyframes starIn{0%{opacity:0;transform:scale(2.8) rotate(-28deg)}55%{opacity:1;transform:scale(.86)}100%{opacity:1;transform:none}}
+@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes nope{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes selIn{0%{transform:scale(.97)}60%{transform:scale(1.015)}100%{transform:none}}
+.stg{animation:mIn .36s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*42ms)}
+.stg.dn{animation-name:mDn}
+.logo.stg{animation:logoIn .7s cubic-bezier(.2,.8,.2,1) backwards}
+.ov.on{animation:ovIn .18s ease-out}
+.ov.on>.card{animation:cardIn .28s cubic-bezier(.2,.9,.25,1.08) backwards}
+.ov.on>.card>*{animation:mIn .3s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(60ms + var(--i,0)*45ms)}
+.ov.on>.card>:nth-child(2){--i:1}.ov.on>.card>:nth-child(3){--i:2}.ov.on>.card>:nth-child(4){--i:3}.ov.on>.card>:nth-child(5){--i:4}.ov.on>.card>:nth-child(6){--i:5}.ov.on>.card>:nth-child(n+7){--i:6}
+/* press: quick down, springy release. Hover lifts on a mouse. */
+.btn,.tab,.mcard,.item,.seg button{transition:transform .2s cubic-bezier(.3,1.7,.5,1),filter .15s,background .15s,color .15s,box-shadow .15s}
+.btn:active,.tab:active,.item:active,.seg button:active{transform:scale(.95);filter:brightness(.9);transition-duration:.05s}
+.mcard:active{transition-duration:.05s}
+@media (hover:hover) and (pointer:fine){.btn:hover,.tab:hover,.mcard:hover,.item:hover{filter:brightness(1.16)}.btn:hover{transform:translateY(-1px)}.btn:active{transform:scale(.95)}}
+/* keyboard and gamepad focus: one clear cyan frame, inside the cut corners */
+:focus{outline:none}
+.btn:focus-visible,.tab:focus-visible,.item:focus-visible,.up:focus-visible,.perk:focus-visible,.seg button:focus-visible,#pauseB:focus-visible{box-shadow:inset 0 0 0 2px var(--cy),inset 0 0 14px #62d6ff55;filter:brightness(1.15)}
+.mcard:focus-visible{box-shadow:inset 0 0 0 2px var(--cy),0 0 24px #62d6ff33}
+body.kb button:focus{box-shadow:inset 0 0 0 2px var(--cy),inset 0 0 14px #62d6ff55;filter:brightness(1.15)}
+input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+/* the one button that moves you forward carries a slow light sweep */
+#title .btn.pri::after,#launch::after,#rNext::after,#pRes::after,#nameOk::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,#fff0 42%,#fff9 50%,#fff0 58%);background-size:240% 100%;background-repeat:no-repeat;animation:sheen 3.4s ease-in-out infinite}
+.tab.on{animation:selIn .22s ease-out}
+.mcard.sel{animation:selIn .24s ease-out}
+.chip.bump{animation:bump .32s ease-out}
+.chip.short{box-shadow:inset 0 0 0 2px var(--rd)!important;color:#ffb0ac}
+.nope{animation:nope .32s ease-out!important}
+#hangar .btn.dis{pointer-events:auto}
+/* results: stars are stamped on one at a time, rows are read out in order */
+.stars b{display:inline-block;font-weight:400;animation:starIn .42s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(.35s + var(--i,0)*.24s)}
+#rRes>*{animation:mIn .26s ease-out backwards;animation-delay:calc(.5s + var(--r,0)*70ms)}
+.xpbar i{transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.lvup{animation:bump .5s ease-out 1.5s backwards}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style>
 <script src="jss-dev.js"></script>
 </head>
@@ -715,19 +759,25 @@ const KEY = {};
 let dragId = null, lastX = 0, lastY = 0, lastTap = 0;
 function pxToWorld() { return FIELD.vh / window.innerHeight } // world units per screen pixel at the air plane
 canvas.addEventListener('pointerdown', e => {
-  if (dragId !== null) return; dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY; IN.drag = true; touchRing(e, true);
+  // the newest finger always takes over: a lifted finger the browser never reported can't lock the stick
+  if (dragId !== null && dragId !== e.pointerId) { try { canvas.releasePointerCapture(dragId) } catch (_) { } }
+  dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY; IN.drag = true; touchRing(e, true);
   const now = performance.now(); if (e.pointerType !== 'mouse' && now - lastTap < 280) IN.roll = true; lastTap = now;
   try { canvas.setPointerCapture(e.pointerId) } catch (_) { }
 });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== dragId) return;
+  if (e.pointerType === 'mouse' && e.buttons === 0) { endDrag(e); return }
   const k = pxToWorld() * (S.set.sens || 1) * 1.15;
   IN.dx += (e.clientX - lastX) * k; IN.dz += (e.clientY - lastY) * k; lastX = e.clientX; lastY = e.clientY; touchRing(e, true);
 });
 const endDrag = e => { if (e.pointerId === dragId) { dragId = null; IN.drag = false; touchRing(e, false) } };
 // a soft ring where the finger is, so the player knows the drag registered (the jet moves relative to it, never under it)
 function touchRing(e, on) { const t = $('touch'); if (!t || e.pointerType === 'mouse') return; if (on) { t.style.left = e.clientX + 'px'; t.style.top = e.clientY + 'px' } t.classList.toggle('on', on) }
-canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag); canvas.addEventListener('lostpointercapture', endDrag);
+// anything that takes the screen away (a call, the app switcher, a system gesture) lets go of the stick and every held key
+function dropInput() { dragId = null; IN.drag = false; IN.dx = IN.dz = 0; for (const k in KEY) KEY[k] = false; const t = $('touch'); if (t) t.classList.remove('on') }
+window.addEventListener('blur', dropInput); document.addEventListener('visibilitychange', () => { if (document.hidden) dropInput() });
 window.addEventListener('keydown', e => {
   KEY[e.code] = true;
   if (e.code === 'Space' || e.code === 'ShiftLeft') IN.roll = true;
@@ -1837,6 +1887,26 @@ function pulseFlash(x, y, z, c) {
   FXA.add({ x, y, z: z - 1.3, life: .04, s0: 3.2, s1: 3.6, sx: .16, f0: PX.streak, rot: 0, r: 1, g: 1, b: 1, a0: .9, a1: 0 });
   FXA.add({ x, y: y + .1, z, life: .07, s0: 2.4, s1: 3.2, f0: PX.glow, r: c[0], g: c[1], b: c[2], a0: .6, a1: 0 });
 }
+// ---- auto lock-on: a narrow window straight ahead. The nearest target inside it gets a bracket and every barrel
+// toes in on it, so the fire converges into one focused stream. Outside the window the guns fire straight.
+const LOCK = { win: .15, keep: .22, max: .2 };
+function lockList() { const a = []; for (const e of ENEMIES) if (e.alive) a.push(e); const B = G.boss; if (B) { for (const pt of B.parts || []) if (pt.alive && pt.on !== false && pt.sx !== undefined) a.push(pt); if (B.core && B.core.alive && B.core.on !== false && B.core.sx !== undefined) a.push(B.core) } return a }
+function lockScan(dt) {
+  if (S.set.lock === 0) { P.lock = null; return }
+  const x = P.x, z = P.z - 1.8, top = -FIELD.hz - 1; let best = null, bs = 1e9;
+  for (const e of lockList()) {
+    const dx = e.sx - x, dz = z - e.sz; if (dz < 3 || e.sz < top) continue;
+    const an = M.abs(M.atan2(dx, dz)), lim = e === P.lock ? LOCK.keep : LOCK.win; if (an > lim + (e.r || 1) / dz * .5) continue;
+    const sc = dz * (1 + an * 6) - (e === P.lock ? 6 : 0); if (sc < bs) { bs = sc; best = e }
+  }
+  if (best !== P.lock) { P.lock = best; P.lockT = 0; if (best && G.t - (P.lockS || 0) > .35) { P.lockS = G.t; sfx('click', .16, 2.1) } }
+  if (!best) return; P.lockT += dt;
+  // bracket: four corner ticks that snap in, in the ship's colour
+  const c = P.pcol || (P.pcol = alienCol()), k = M.min(1, P.lockT / .12), R = ((best.r || 1.2) + .9) * (1.9 - .9 * ease(k)), rot = G.t * 1.4;
+  for (let i = 0; i < 4; i++) { const a = rot + i * PI / 2; FXA.once({ x: best.sx + M.cos(a) * R, y: AIR + .4, z: best.sz + M.sin(a) * R, s: 2.4, sx: .3, f: PX.streak, rot: a + PI / 2, r: c[0], g: c[1], b: c[2], a: .7 + .3 * k }) }
+  FXA.once({ x: best.sx, y: AIR + .35, z: best.sz, s: R * 2.5, f: PX.ring, r: c[0], g: c[1], b: c[2], a: .22 + .2 * k });
+}
+function lockAim(ox, z) { const e = P.lock; if (!e || !e.alive) return 0; const dz = z - e.sz; if (dz < 2) return 0; return clamp(M.atan2(e.sx - ox, dz), -LOCK.max, LOCK.max) }
 function fireWeapons(dt) {
   const st = P.st, od = P.odT > 0, rofK = st.rof * (od ? 2 : 1), dK = st.pdmg * (od ? 1.3 : 1);
   const L = M.min(6, st.pl + (P.pup || 0) + (P.pow > 0 ? 1 : 0)), x = P.x, z = P.z - 1.8;
@@ -1850,12 +1920,12 @@ function fireWeapons(dt) {
       const lanes = [[[-.45, 0], [.45, 0]], [[-.6, 0], [0, 0], [.6, 0]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02]], [[-.4, 0], [.4, 0], [0, 0], [-1.1, -.035], [1.1, .035]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]], [[-.4, 0], [.4, 0], [0, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]]][L - 1];
       P.rnd = (P.rnd || 0) + 1; const half = P.rnd % 2, pc = P.pcol || (P.pcol = alienCol());
       lanes.forEach(([ox, a], i) => { if (i % 2 !== half && lanes.length > 1) return;
-        pShot(x + ox, z - rnd(0, 2), a + rnd(-.004, .004), 330, 3.4 * dK, { w: 'pulse', len: 4.2, f: SH.vulcan, life: .3, fast: 1, col: pc });
+        pShot(x + ox, z - rnd(0, 2), (P.lock ? lockAim(x + ox, z) : a) + rnd(-.004, .004), 330, 3.4 * dK, { w: 'pulse', len: 4.2, f: SH.vulcan, life: .3, fast: 1, col: pc });
         pulseFlash(x + ox * .6, AIR + .6, z - .7, pc) });
       snd = 'pulse'; P.recoil = .16;    } else if (st.p === 'laser') {
       P.fireT += .3 / rofK;
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1, w = .32 + L * .05;
-      for (let i = 0; i < n; i++) pShot(x + (i - (n - 1) / 2) * .9, z, 0, 90, (12 + L * 2.5) * dK, { w: 'laser', len: 4 + w * 2, f: SH.laser, pierce: 1 + M.floor(L / 2), hr: 1 });
+      for (let i = 0; i < n; i++) pShot(x + (i - (n - 1) / 2) * .9, z, lockAim(x + (i - (n - 1) / 2) * .9, z), 90, (12 + L * 2.5) * dK, { w: 'laser', len: 4 + w * 2, f: SH.laser, pierce: 1 + M.floor(L / 2), hr: 1 });
     } else if (st.p === 'scatter') {
       P.fireT += .26 / rofK; snd = 'cannon';
       const n = 4 + L, spr = .5 + L * .05;
@@ -1863,7 +1933,7 @@ function fireWeapons(dt) {
     } else if (st.p === 'plasma') {
       P.fireT += .44 / rofK; snd = 'elaser';
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1;
-      for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .12; pShot(x + a * 4, z, a, 44, (16 + L * 3) * dK, { w: 'plasma', len: 2.4 + L * .15, f: SH.plasma, splash: 3 + L * .3, sdmg: (7 + L * 2) * dK, hr: 1.2 }) }
+      for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .12; pShot(x + a * 4, z, P.lock ? lockAim(x + a * 4, z) : a, 44, (16 + L * 3) * dK, { w: 'plasma', len: 2.4 + L * .15, f: SH.plasma, splash: 3 + L * .3, sdmg: (7 + L * 2) * dK, hr: 1.2 }) }
     }
     if (snd === 'pulse') { sfx('gun', .22, rnd(1.35, 1.5), .05); sfx('elaser', .07, rnd(2.2, 2.6), .07) }
     else sfx(snd, snd === 'cannon' ? .3 : .38, st.p === 'scatter' ? .8 : 1, .05);
@@ -1887,9 +1957,13 @@ function updatePlayer(dt) {
   // movement: finger delta (relative) or keys/stick
   // smooth flight: the finger moves a target, the jet glides after it (critically damped, a little weight, never snaps)
   if (P.tx === undefined) { P.tx = P.x; P.tz = P.z }
+  // the stick runs on real time: slow motion (Mega Bomb, Drive, boss kills) slows the world, never your hands
+  const gdt = dt; dt = M.min(.05, G.rdt || dt);
   P.tx += IN.dx; P.tz += IN.dz; IN.dx = IN.dz = 0;
   if (IN.kx || IN.kz) { P.tx += IN.kx * st.spd * dt; P.tz += IN.kz * st.spd * dt }
   if (P.roll > 0) P.tx += P.rollDir * 26 * dt;
+  // short leash: the target can never run far ahead of the jet, so reversing your finger answers at once
+  { const lx = P.tx - P.x, lz = P.tz - P.z, ll = M.hypot(lx, lz); if (ll > 7) { P.tx = P.x + lx * 7 / ll; P.tz = P.z + lz * 7 / ll } }
   const edX = FIELD.hwAt(P.z) - 1.2, ez0 = -FIELD.hz + 3, ez1 = FIELD.hz - 2.2;
   P.tx = clamp(P.tx, -edX - .6, edX + .6); P.tz = clamp(P.tz, ez0 - .6, ez1 + .6);
   const follow = 1 - M.exp(-dt * 20), maxStep = st.spd * 3 * dt;
@@ -1900,6 +1974,7 @@ function updatePlayer(dt) {
   P.x = cush(P.x, -edX, edX); P.z = cush(P.z, ez0, ez1);
   P.vx = (P.x - ox) / M.max(dt, 1e-3);
   P.bank = lerp(P.bank, clamp(-P.vx / 30, -.7, .7), M.min(1, dt * 10));
+  dt = gdt; lockScan(dt);
   // roll (dodge)
   P.rollCd = M.max(0, P.rollCd - dt);
   if (IN.roll) { IN.roll = false; if (P.rollCd <= 0 && P.roll <= 0) { P.roll = .55; P.rollCd = P.rollMax; P.rollDir = M.abs(P.vx) > 2 ? M.sign(P.vx) : (P.x > 0 ? -1 : 1); sfx('uiswoosh', .5, 1.3); buzz(1); shockwave(P.x, AIR, P.z, 8, .5, .8, 1); camPunch(.18); if (st.ghost) clearShots(P.x, P.z, 6, false) } }
@@ -2620,16 +2695,20 @@ function showResult(won) {
   const lv0 = S.lv, xp0 = S.xp; S.xp += xpGot; while (S.lv < MAX_LV && S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; S.pts++ }
   save();
   $('rT').textContent = won ? 'Mission Complete' : gauntlet ? 'Gauntlet Over' : 'Jet Destroyed';
-  $('rStars').innerHTML = gauntlet ? '' : [0, 1, 2].map(i => i < stars ? '★' : '<i>★</i>').join('');
+  $('rStars').innerHTML = gauntlet ? '' : [0, 1, 2].map(i => i < stars ? '<b style="--i:' + i + '">★</b>' : '<i>★</i>').join('');
+  if (!gauntlet && !S.set.rmo) for (let i = 0; i < stars; i++) setTimeout(() => { if ($('result').classList.contains('on')) { sfx('pickup', .5, 1 + i * .16); buzz(i === 2 ? 3 : 2) } }, 350 + i * 240 + 180);
   const acc = G.hits && G.shots ? M.round(G.hits / G.shots * 100) : null;
   const rows = [['Score', fmt(G.score)], ['Kills', G.kills + ' (' + G.air + ' air, ' + G.ground + ' ground)'], ['Best Combo', 'x' + G.best], [G.mis.obj.t, objDone() ? '✔' : '✘ ' + objProgress()]];
   if (newStars) rows.push(['New Star Bonus', '+' + fmt(starBonus)]);
   if (!won && !gauntlet) rows.push(['Salvage Kept', '50%']);
   rows.push(['Credits Earned', '<span class="cost"><span class="cr chip" style="padding:2px 8px">+<span id="rCr">0</span></span></span>'], ['XP', '+' + fmt(xpGot)]);
-  $('rRes').innerHTML = rows.map(r => '<span>' + r[0] + '</span><b>' + r[1] + '</b>').join('');
-  countUp($('rCr'), crGot);
+  $('rRes').innerHTML = rows.map((r, i) => '<span style="--r:' + i + '">' + r[0] + '</span><b style="--r:' + i + '">' + r[1] + '</b>').join('');
+  if (S.set.rmo) countUp($('rCr'), crGot); else setTimeout(() => countUp($('rCr'), crGot), 500 + (rows.length - 2) * 70);
   $('rLv').textContent = 'Level ' + S.lv; $('rXp').textContent = S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(xpNeed(S.lv)) + ' XP';
-  $('rXpI').style.width = (S.lv >= MAX_LV ? 100 : S.xp / xpNeed(S.lv) * 100) + '%';
+  { const bar = $('rXpI'), to = (S.lv >= MAX_LV ? 100 : S.xp / xpNeed(S.lv) * 100) + '%';
+    // the bar starts where you were and fills to where you are, so the XP you earned is something you watch arrive
+    bar.style.transition = 'none'; bar.style.width = (S.lv > lv0 ? 0 : lv0 >= MAX_LV ? 100 : xp0 / xpNeed(lv0) * 100) + '%'; void bar.offsetWidth; bar.style.transition = '';
+    setTimeout(() => { bar.style.width = to }, S.set.rmo ? 0 : 900); }
   $('rLvUp').style.display = S.lv > lv0 ? 'block' : 'none'; if (S.lv > lv0) $('rLvUp').textContent = 'Level ' + S.lv + '! ' + (S.lv - lv0 > 1 ? (S.lv - lv0) + ' perk points' : 'Perk point') + ' earned';
   const canNext = won && !gauntlet && (G.idx < 4 || G.sec < 2);
   $('rNext').style.display = canNext ? '' : 'none';
@@ -2643,16 +2722,73 @@ let SCREEN = 'load', prevScreen = 'title';
 function show(id) {
   for (const e of document.querySelectorAll('.scr')) e.classList.toggle('on', e.id === id);
   if (id !== SCREEN && SCREEN !== 'load') prevScreen = SCREEN;
-  SCREEN = id; sfx('click', .35);
+  const back = id === 'title' && SCREEN !== 'load' && SCREEN !== 'title';
+  SCREEN = id; sfx('click', .35, back ? .78 : 1); if (id !== 'hud' && id !== 'load') sfx('uiswoosh', .14, back ? 1.15 : 1.5);
   if (id === 'title') { refreshTop(); titleScene(); MUS.play('shiny-tech') }
   if (id === 'ops') renderOps();
   if (id === 'hangar') { renderHangar(); hangarScene(true) } else hangarScene(false);
+  stagger(id);
 }
+// ---- menu feel ----
+// each screen arrives in reading order: header first, then the choices, then the button that moves you on
+const STG = { title: ['.who,.logo', '.menu .btn', '.ver'], ops: ['.hdr', '#secTabs .tab', '#mList > *', '#brief'], hangar: ['.hdr', '#hgTabs .tab', '#hgL', '#hgView .nm', '#hgR'] };
+function stagger(id, only) {
+  const root = $(id), sel = only || STG[id]; if (!root || !sel || S.set.rmo) return; let i = 0;
+  for (const g of sel) { const els = root.querySelectorAll(g); for (const e of els) { e.classList.remove('stg'); e.style.setProperty('--i', M.min(i, 12)); e.classList.toggle('dn', e.classList.contains('hdr') || e.classList.contains('who')); void e.offsetWidth; e.classList.add('stg'); if (els.length > 1) i++ } i++ }
+}
+// credits never jump: they count to the new figure and the chip gives a small kick
+let crShown = null, crAnim = 0;
+function crTick(v) { for (const id of ['tCred', 'oCred', 'hCred']) $(id).textContent = fmt(v) }
+function crSet(v) {
+  if (crShown === null || S.set.rmo || crShown === v) { crShown = v; crTick(v); return }
+  const a = crShown, t0 = performance.now(), id = ++crAnim; crShown = v;
+  for (const c of ['tCred', 'oCred', 'hCred']) { const e = $(c); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump') }
+  const f = () => { if (id !== crAnim) return; const k = M.min(1, (performance.now() - t0) / 420); crTick(M.round(a + (v - a) * ease(k))); if (k < 1) requestAnimationFrame(f) }; f();
+}
+// a refused press still answers: the button shakes, the credits chip flashes red, and you are told how far short you are
+function deny(b, why) {
+  b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('beep', .3, .62); buzz(2);
+  if (why) toast(why);
+  const c = $('hCred'); c.classList.add('short'); clearTimeout(deny.t); deny.t = setTimeout(() => c.classList.remove('short'), 700);
+}
+// every button gives a light tap under the finger and a soft tick under the mouse
+document.addEventListener('pointerdown', e => { document.body.classList.remove('kb'); if (e.target.closest && e.target.closest('button')) buzz(1) }, true);
+let hovB = null;
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest && e.target.closest('.btn,.tab,.mcard,.item'); if (b && b !== hovB && !b.classList.contains('dis')) sfx('click', .07, 1.9, .05); hovB = b });
+// ---- keyboard and gamepad menus: arrows or stick move, Enter or A picks, Esc or B goes back ----
+function navLayer() { const ov = [...document.querySelectorAll('.ov.on')].pop(); if (ov) return ov; if (SCREEN === 'hud' || SCREEN === 'load') return null; return $(SCREEN) }
+function navItems(L) { return [...L.querySelectorAll('button,input,select')].filter(e => !e.disabled && e.offsetParent !== null && !(e.classList.contains('dis') && !e.closest('#hangar')) && !e.closest('.lock')) }
+function navMove(dx, dy) {
+  const L = navLayer(); if (!L) return false; const it = navItems(L); if (!it.length) return false; document.body.classList.add('kb');
+  let cur = document.activeElement; if (!cur || !L.contains(cur) || !it.includes(cur)) { (L.querySelector('.btn.pri:not(.dis)') || it[0]).focus({ focusVisible: true }); sfx('click', .1, 1.9, .05); return true }
+  if (cur.type === 'range' && dx) return false;
+  const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let best = null, bs = 1e9;
+  for (const e of it) { if (e === cur) continue; const q = e.getBoundingClientRect(), ex = clamp(cx, q.left, q.right) - cx, ey = clamp(cy, q.top, q.bottom) - cy, fx = q.left + q.width / 2 - cx, fy = q.top + q.height / 2 - cy;
+    const along = dx ? fx * dx : fy * dy, across = M.abs(dx ? ey : ex); if (along < 4) continue; const sc = along + across * 2.4; if (sc < bs) { bs = sc; best = e } }
+  if (!best) return true; best.focus({ focusVisible: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx('click', .1, 1.9, .05); return true;
+}
+function navBack() { const L = navLayer(); if (!L || L.id === 'namer' || L.id === 'result') return false; const b = L.querySelector('[data-close],#setDone,#pRes,.back'); if (b) { b.click(); return true } return false }
+window.addEventListener('keydown', e => {
+  if (G.on && !G.paused || e.target.type === 'text') return; const c = e.code;
+  const d = c === 'ArrowLeft' ? [-1, 0] : c === 'ArrowRight' ? [1, 0] : c === 'ArrowUp' ? [0, -1] : c === 'ArrowDown' ? [0, 1] : null;
+  if (d) { if (navMove(d[0], d[1])) e.preventDefault() }
+  else if (c === 'Escape' && !G.on) { if (navBack()) e.preventDefault() }
+});
+const gpNav = { t: 0, dir: '', held: {} };
+setInterval(() => {
+  if (G.on && !G.paused || document.hidden || !navigator.getGamepads) return; let p = null; for (const g of navigator.getGamepads()) if (g) { p = g; break } if (!p) return;
+  const b = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+  const dir = b(14) || ax < -.55 ? 'l' : b(15) || ax > .55 ? 'r' : b(12) || ay < -.55 ? 'u' : b(13) || ay > .55 ? 'd' : '', now = performance.now();
+  if (dir && (dir !== gpNav.dir || now > gpNav.t)) { gpNav.t = now + (dir !== gpNav.dir ? 340 : 130); navMove(dir === 'l' ? -1 : dir === 'r' ? 1 : 0, dir === 'u' ? -1 : dir === 'd' ? 1 : 0) } gpNav.dir = dir;
+  const edge = i => { const v = b(i), was = gpNav.held[i]; gpNav.held[i] = v; return v && !was };
+  if (edge(0)) { const L = navLayer(), a = document.activeElement; if (L && a && L.contains(a) && a.click) a.click(); else navMove(0, 1) }
+  if (edge(1) && !G.on) navBack();
+}, 50);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (b) { const g = b.dataset.go; if (g === 'settings') openSettings(); else if (g === 'credits') $('credits').classList.add('on'); else if (g === 'back') show(prevScreen === 'ops' ? 'ops' : 'title'); else show(g) }
   const c = e.target.closest('[data-close]'); if (c) c.closest('.ov').classList.remove('on');
 });
-function refreshTop() { for (const id of ['tCred', 'oCred', 'hCred']) $(id).textContent = fmt(S.cr); $('tPilot').textContent = (S.name || 'Pilot') + ' · Lv ' + S.lv }
+function refreshTop() { crSet(S.cr); $('tPilot').textContent = (S.name || 'Pilot') + ' · Lv ' + S.lv }
 let msgT = null, hintT = null;
 function msg(t, sub = '', dur = 1.6) { const e = $('msg'); e.innerHTML = t + (sub ? '<small>' + sub + '</small>' : ''); e.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => e.classList.remove('on'), dur * 1000) }
 function hint(t) { const e = $('hint'); e.textContent = t; e.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => e.classList.remove('on'), 2200) }
@@ -2692,7 +2828,7 @@ function renderBrief() {
   else { const m = MISSIONS[opsSec][opsSel]; h = `<div class="tx"><b>${m.n}</b><div class="mu">${SECTORS[opsSec].name} · ${m.d}${m.boss ? ' Boss: ' + SECTORS[opsSec].boss + '.' : ''}</div><div style="font-size:13px;margin-top:6px">⭐ Bonus: ${m.obj.t}</div><div style="font-size:13px;margin-top:4px">${loadoutLine()}</div></div>` }
   $('brief').innerHTML = h + `<button class="btn" data-go="hangar">Hangar</button><button class="btn pri" id="launch">Launch ▶</button>`;
 }
-$('secTabs').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b || b.disabled) return; opsSec = +b.dataset.sec; opsSel = null; renderOps(); sfx('click', .3) });
+$('secTabs').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b || b.disabled) return; opsSec = +b.dataset.sec; opsSel = null; renderOps(); sfx('click', .3, 1.25); stagger('ops', ['#mList > *', '#brief']) });
 $('mList').addEventListener('click', e => { const b = e.target.closest('[data-mi]'); if (!b) return; opsSel = b.dataset.mi === 'g' ? 'g' : +b.dataset.mi; for (const c of $('mList').children) c.classList.toggle('sel', c === b); renderBrief(); sfx('click', .3) });
 $('brief').addEventListener('click', e => { if (e.target.id === 'launch') launch(opsSel === 'g' ? 'gauntlet' : 'mission', opsSec === 3 ? 0 : opsSec, opsSel === 'g' ? 0 : opsSel) });
 function unveil(ld) { const v = $('veil'); v.classList.add('on'); ld.style.transition = 'opacity .35s'; ld.classList.add('off'); setTimeout(() => { ld.classList.remove('on'); ld.style.display = ''; ld.style.transition = ''; requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))) }, 360) }
@@ -2733,10 +2869,10 @@ function renderHangar() {
     const hp = j.hp * (1 + .15 * up.a), sh = j.sh * (1 + .18 * up.s), sp = j.spd * (1 + .06 * up.e), rf = 1 + .06 * up.r;
     let h = `<div class="sec">${j.name} · ${j.cls}</div><div class="mu" style="font-size:13px;margin-bottom:6px">${j.perk}</div>` + statRows([['Hull', hp, 300], ['Shield', sh, 250], ['Speed', sp, 1.8, 0, M.round(sp * 100) + '%'], ['Fire Rate', rf, 1.5, 0, M.round(rf * 100) + '%'], ['Mega Bombs', j.bombs + perk('pay'), 6]]);
     if (own) {
-      h += '<div class="sec">Upgrades</div>' + TRACKS.map(t => { const lv = up[t.k], max = lv >= 5, c = max ? 0 : trackCost(hgJet, lv + 1); return `<div class="up"><span class="ic" style="font-size:18px">${t.ic}</span><div class="t"><b>${t.name}</b><div class="mu" style="font-size:12px">${t.d}</div>${pips(lv)}</div>${max ? '<span class="mu" style="font:400 12px Russo One">MAX</span>' : `<button class="btn sm${S.cr < c ? ' dis' : ''}" data-up="${t.k}">${costTag(c)}</button>`}</div>` }).join('');
+      h += '<div class="sec">Upgrades</div>' + TRACKS.map(t => { const lv = up[t.k], max = lv >= 5, c = max ? 0 : trackCost(hgJet, lv + 1); return `<div class="up"><span class="ic" style="font-size:18px">${t.ic}</span><div class="t"><b>${t.name}</b><div class="mu" style="font-size:12px">${t.d}</div>${pips(lv)}</div>${max ? '<span class="mu" style="font:400 12px Russo One">MAX</span>' : `<button class="btn sm${S.cr < c ? ' dis' : ''}" data-cost="${c}" data-up="${t.k}">${costTag(c)}</button>`}</div>` }).join('');
       h += S.jet === hgJet ? '<div class="mu" style="text-align:center;margin-top:8px">You are flying this jet</div>' : `<button class="btn pri" style="width:100%;margin-top:8px" data-fly="${hgJet}">Fly This Jet</button>`;
     } else if (S.lv < j.lv) h += `<div class="mu" style="text-align:center;margin-top:12px">Unlocks at pilot level ${j.lv}</div>`;
-    else h += `<button class="btn pri${S.cr < j.price ? ' dis' : ''}" style="width:100%;margin-top:12px" data-buyjet="${hgJet}">Buy · ${costTag(j.price)}</button>`;
+    else h += `<button class="btn pri${S.cr < j.price ? ' dis' : ''}" data-cost="${j.price}" style="width:100%;margin-top:12px" data-buyjet="${hgJet}">Buy · ${costTag(j.price)}</button>`;
     R.innerHTML = h; setHangarJet(hgJet);
   } else if (hgTab === 'arms') {
     // no scrolling: one slot at a time, picked with a segmented control (Primary / Secondary / Support)
@@ -2745,14 +2881,14 @@ function renderHangar() {
     const a = ARMS[hgArm], lv = S.arms[hgArm] || 0, eq = S.eq[a.slot] === hgArm, lock = !lv && S.lv < a.lv;
     let h = `<div class="sec">${SLOT_NAME[a.slot]}</div><h3 style="font-size:20px">${a.ic} ${a.name}</h3><div class="mu" style="margin:6px 0 8px">${a.d}</div>` + armStats(hgArm, lv);
     if (lock) h += `<div class="mu" style="text-align:center;margin-top:10px">Unlocks at pilot level ${a.lv}</div>`;
-    else if (!lv) h += `<button class="btn pri${S.cr < a.price ? ' dis' : ''}" style="width:100%;margin-top:10px" data-buyarm="${hgArm}">Buy · ${costTag(a.price)}</button>`;
+    else if (!lv) h += `<button class="btn pri${S.cr < a.price ? ' dis' : ''}" data-cost="${a.price}" style="width:100%;margin-top:10px" data-buyarm="${hgArm}">Buy · ${costTag(a.price)}</button>`;
     else {
       h += `<div class="row" style="justify-content:space-between;margin-top:8px"><span>Level ${lv}${lv >= 5 ? ' (Max)' : ''}</span>${pips(lv)}</div>`;
-      if (lv < 5) { const c = armUpCost(hgArm, lv); h += `<button class="btn${S.cr < c ? ' dis' : ''}" style="width:100%;margin-top:8px" data-uparm="${hgArm}">Upgrade to ${lv + 1} · ${costTag(c)}</button>` }
+      if (lv < 5) { const c = armUpCost(hgArm, lv); h += `<button class="btn${S.cr < c ? ' dis' : ''}" data-cost="${c}" style="width:100%;margin-top:8px" data-uparm="${hgArm}">Upgrade to ${lv + 1} · ${costTag(c)}</button>` }
       h += eq ? (a.slot !== 'p' ? `<button class="btn" style="width:100%;margin-top:8px" data-uneq="${a.slot}">Unequip</button>` : '<div class="mu" style="text-align:center;margin-top:8px">Equipped</div>') : `<button class="btn pri" style="width:100%;margin-top:8px" data-eq="${hgArm}">Equip</button>`;
     }
     const bmax = JETS[S.jet].bombs + perk('pay');
-    h += `<div class="sec" style="margin-top:16px">Mega Bombs</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>${S.bombs} / ${bmax}</b><div class="mu" style="font-size:12px">Clears every enemy shot and hits all enemies on screen.</div></div>${S.bombs >= bmax ? '<span class="mu" style="font:400 12px Russo One">FULL</span>' : `<button class="btn sm${S.cr < BOMB_COST ? ' dis' : ''}" data-bomb>${costTag(BOMB_COST)}</button>`}</div>`;
+    h += `<div class="sec" style="margin-top:16px">Mega Bombs</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>${S.bombs} / ${bmax}</b><div class="mu" style="font-size:12px">Clears every enemy shot and hits all enemies on screen.</div></div>${S.bombs >= bmax ? '<span class="mu" style="font:400 12px Russo One">FULL</span>' : `<button class="btn sm${S.cr < BOMB_COST ? ' dis' : ''}" data-cost="${BOMB_COST}" data-bomb>${costTag(BOMB_COST)}</button>`}</div>`;
     R.innerHTML = h; setHangarJet(S.jet);
   } else {
     const need = xpNeed(S.lv);
@@ -2782,6 +2918,7 @@ function armStats(k, lv) {
 }
 $('hangar').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+  if (t.classList.contains('dis')) { const need = +d.cost - S.cr; deny(t, need > 0 ? 'Need ' + fmt(need) + ' more credits' : ''); return }
   if (d.jet) { hgJet = d.jet; renderHangar(); sfx('click', .3); hgPeek() }
   else if (d.up) { const lv = S.jets[hgJet][d.up], c = trackCost(hgJet, lv + 1); if (S.cr >= c && lv < 5) { S.cr -= c; S.jets[hgJet][d.up]++; save(); sfx('pickup', .6, .9); toast(TRACKS.find(x => x.k === d.up).name + ' upgraded to ' + (lv + 1)); renderHangar() } }
   else if (d.fly) { S.jet = d.fly; S.bombs = M.min(S.bombs, JETS[S.jet].bombs + perk('pay')); save(); sfx('boost', .4); renderHangar() }
@@ -2803,8 +2940,8 @@ function hangarScene(on) { hgOn = on }
 function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
-  const s = S.set, seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Action Buttons</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span class="mu" style="font-size:12px">Reset all progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  const s = S.set; if (s.lock === undefined) s.lock = 1; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Action Buttons</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span class="mu" style="font-size:12px">Reset all progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
@@ -3213,7 +3350,8 @@ function frame(now) {
   if (IN.pause) { IN.pause = false; if (G.on && SCREEN === 'hud') pauseGame(!G.paused) }
   if (hgOn) { renderHangar3D(dt); return }
   if (SCREEN === 'ops' && !G.on) { if (opsDrawn++ > 2) return } else opsDrawn = 0; // menu covers the world: stop drawing it
-  if (G.on && !G.paused && !G.hold) { let sd = dt; if (TS.t > 0) { TS.t -= dt; sd = dt * lerp(1, TS.k, M.min(1, TS.t / .15)) } step(sd) }
+  if (!(G.on && !G.paused && !G.hold)) IN.dx = IN.dz = 0;
+  if (G.on && !G.paused && !G.hold) { let sd = dt; G.rdt = dt; if (TS.t > 0) { TS.t -= dt; sd = dt * lerp(1, TS.k, M.min(1, TS.t / .15)) } step(sd) }
   else if (!G.on && SCREEN !== 'load') idle(dt);
   fieldTween(dt); FLAMEMAT.uniforms.uT.value = now / 1000;
   if (!G.paused) applyShake(dt);
@@ -3260,7 +3398,7 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) P.z = FIELD.hz * .62 };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
+window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });
 
 </script>

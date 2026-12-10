@@ -245,19 +245,25 @@ const KEY = {};
 let dragId = null, lastX = 0, lastY = 0, lastTap = 0;
 function pxToWorld() { return FIELD.vh / window.innerHeight } // world units per screen pixel at the air plane
 canvas.addEventListener('pointerdown', e => {
-  if (dragId !== null) return; dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY; IN.drag = true; touchRing(e, true);
+  // the newest finger always takes over: a lifted finger the browser never reported can't lock the stick
+  if (dragId !== null && dragId !== e.pointerId) { try { canvas.releasePointerCapture(dragId) } catch (_) { } }
+  dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY; IN.drag = true; touchRing(e, true);
   const now = performance.now(); if (e.pointerType !== 'mouse' && now - lastTap < 280) IN.roll = true; lastTap = now;
   try { canvas.setPointerCapture(e.pointerId) } catch (_) { }
 });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== dragId) return;
+  if (e.pointerType === 'mouse' && e.buttons === 0) { endDrag(e); return }
   const k = pxToWorld() * (S.set.sens || 1) * 1.15;
   IN.dx += (e.clientX - lastX) * k; IN.dz += (e.clientY - lastY) * k; lastX = e.clientX; lastY = e.clientY; touchRing(e, true);
 });
 const endDrag = e => { if (e.pointerId === dragId) { dragId = null; IN.drag = false; touchRing(e, false) } };
 // a soft ring where the finger is, so the player knows the drag registered (the jet moves relative to it, never under it)
 function touchRing(e, on) { const t = $('touch'); if (!t || e.pointerType === 'mouse') return; if (on) { t.style.left = e.clientX + 'px'; t.style.top = e.clientY + 'px' } t.classList.toggle('on', on) }
-canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag); canvas.addEventListener('lostpointercapture', endDrag);
+// anything that takes the screen away (a call, the app switcher, a system gesture) lets go of the stick and every held key
+function dropInput() { dragId = null; IN.drag = false; IN.dx = IN.dz = 0; for (const k in KEY) KEY[k] = false; const t = $('touch'); if (t) t.classList.remove('on') }
+window.addEventListener('blur', dropInput); document.addEventListener('visibilitychange', () => { if (document.hidden) dropInput() });
 window.addEventListener('keydown', e => {
   KEY[e.code] = true;
   if (e.code === 'Space' || e.code === 'ShiftLeft') IN.roll = true;

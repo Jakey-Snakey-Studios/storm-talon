@@ -195,6 +195,26 @@ function pulseFlash(x, y, z, c) {
   FXA.add({ x, y, z: z - 1.3, life: .04, s0: 3.2, s1: 3.6, sx: .16, f0: PX.streak, rot: 0, r: 1, g: 1, b: 1, a0: .9, a1: 0 });
   FXA.add({ x, y: y + .1, z, life: .07, s0: 2.4, s1: 3.2, f0: PX.glow, r: c[0], g: c[1], b: c[2], a0: .6, a1: 0 });
 }
+// ---- auto lock-on: a narrow window straight ahead. The nearest target inside it gets a bracket and every barrel
+// toes in on it, so the fire converges into one focused stream. Outside the window the guns fire straight.
+const LOCK = { win: .15, keep: .22, max: .2 };
+function lockList() { const a = []; for (const e of ENEMIES) if (e.alive) a.push(e); const B = G.boss; if (B) { for (const pt of B.parts || []) if (pt.alive && pt.on !== false && pt.sx !== undefined) a.push(pt); if (B.core && B.core.alive && B.core.on !== false && B.core.sx !== undefined) a.push(B.core) } return a }
+function lockScan(dt) {
+  if (S.set.lock === 0) { P.lock = null; return }
+  const x = P.x, z = P.z - 1.8, top = -FIELD.hz - 1; let best = null, bs = 1e9;
+  for (const e of lockList()) {
+    const dx = e.sx - x, dz = z - e.sz; if (dz < 3 || e.sz < top) continue;
+    const an = M.abs(M.atan2(dx, dz)), lim = e === P.lock ? LOCK.keep : LOCK.win; if (an > lim + (e.r || 1) / dz * .5) continue;
+    const sc = dz * (1 + an * 6) - (e === P.lock ? 6 : 0); if (sc < bs) { bs = sc; best = e }
+  }
+  if (best !== P.lock) { P.lock = best; P.lockT = 0; if (best && G.t - (P.lockS || 0) > .35) { P.lockS = G.t; sfx('click', .16, 2.1) } }
+  if (!best) return; P.lockT += dt;
+  // bracket: four corner ticks that snap in, in the ship's colour
+  const c = P.pcol || (P.pcol = alienCol()), k = M.min(1, P.lockT / .12), R = ((best.r || 1.2) + .9) * (1.9 - .9 * ease(k)), rot = G.t * 1.4;
+  for (let i = 0; i < 4; i++) { const a = rot + i * PI / 2; FXA.once({ x: best.sx + M.cos(a) * R, y: AIR + .4, z: best.sz + M.sin(a) * R, s: 2.4, sx: .3, f: PX.streak, rot: a + PI / 2, r: c[0], g: c[1], b: c[2], a: .7 + .3 * k }) }
+  FXA.once({ x: best.sx, y: AIR + .35, z: best.sz, s: R * 2.5, f: PX.ring, r: c[0], g: c[1], b: c[2], a: .22 + .2 * k });
+}
+function lockAim(ox, z) { const e = P.lock; if (!e || !e.alive) return 0; const dz = z - e.sz; if (dz < 2) return 0; return clamp(M.atan2(e.sx - ox, dz), -LOCK.max, LOCK.max) }
 function fireWeapons(dt) {
   const st = P.st, od = P.odT > 0, rofK = st.rof * (od ? 2 : 1), dK = st.pdmg * (od ? 1.3 : 1);
   const L = M.min(6, st.pl + (P.pup || 0) + (P.pow > 0 ? 1 : 0)), x = P.x, z = P.z - 1.8;
@@ -208,12 +228,12 @@ function fireWeapons(dt) {
       const lanes = [[[-.45, 0], [.45, 0]], [[-.6, 0], [0, 0], [.6, 0]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02]], [[-.4, 0], [.4, 0], [0, 0], [-1.1, -.035], [1.1, .035]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]], [[-.4, 0], [.4, 0], [0, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]]][L - 1];
       P.rnd = (P.rnd || 0) + 1; const half = P.rnd % 2, pc = P.pcol || (P.pcol = alienCol());
       lanes.forEach(([ox, a], i) => { if (i % 2 !== half && lanes.length > 1) return;
-        pShot(x + ox, z - rnd(0, 2), a + rnd(-.004, .004), 330, 3.4 * dK, { w: 'pulse', len: 4.2, f: SH.vulcan, life: .3, fast: 1, col: pc });
+        pShot(x + ox, z - rnd(0, 2), (P.lock ? lockAim(x + ox, z) : a) + rnd(-.004, .004), 330, 3.4 * dK, { w: 'pulse', len: 4.2, f: SH.vulcan, life: .3, fast: 1, col: pc });
         pulseFlash(x + ox * .6, AIR + .6, z - .7, pc) });
       snd = 'pulse'; P.recoil = .16;    } else if (st.p === 'laser') {
       P.fireT += .3 / rofK;
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1, w = .32 + L * .05;
-      for (let i = 0; i < n; i++) pShot(x + (i - (n - 1) / 2) * .9, z, 0, 90, (12 + L * 2.5) * dK, { w: 'laser', len: 4 + w * 2, f: SH.laser, pierce: 1 + M.floor(L / 2), hr: 1 });
+      for (let i = 0; i < n; i++) pShot(x + (i - (n - 1) / 2) * .9, z, lockAim(x + (i - (n - 1) / 2) * .9, z), 90, (12 + L * 2.5) * dK, { w: 'laser', len: 4 + w * 2, f: SH.laser, pierce: 1 + M.floor(L / 2), hr: 1 });
     } else if (st.p === 'scatter') {
       P.fireT += .26 / rofK; snd = 'cannon';
       const n = 4 + L, spr = .5 + L * .05;
@@ -221,7 +241,7 @@ function fireWeapons(dt) {
     } else if (st.p === 'plasma') {
       P.fireT += .44 / rofK; snd = 'elaser';
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1;
-      for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .12; pShot(x + a * 4, z, a, 44, (16 + L * 3) * dK, { w: 'plasma', len: 2.4 + L * .15, f: SH.plasma, splash: 3 + L * .3, sdmg: (7 + L * 2) * dK, hr: 1.2 }) }
+      for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .12; pShot(x + a * 4, z, P.lock ? lockAim(x + a * 4, z) : a, 44, (16 + L * 3) * dK, { w: 'plasma', len: 2.4 + L * .15, f: SH.plasma, splash: 3 + L * .3, sdmg: (7 + L * 2) * dK, hr: 1.2 }) }
     }
     if (snd === 'pulse') { sfx('gun', .22, rnd(1.35, 1.5), .05); sfx('elaser', .07, rnd(2.2, 2.6), .07) }
     else sfx(snd, snd === 'cannon' ? .3 : .38, st.p === 'scatter' ? .8 : 1, .05);
@@ -245,9 +265,13 @@ function updatePlayer(dt) {
   // movement: finger delta (relative) or keys/stick
   // smooth flight: the finger moves a target, the jet glides after it (critically damped, a little weight, never snaps)
   if (P.tx === undefined) { P.tx = P.x; P.tz = P.z }
+  // the stick runs on real time: slow motion (Mega Bomb, Drive, boss kills) slows the world, never your hands
+  const gdt = dt; dt = M.min(.05, G.rdt || dt);
   P.tx += IN.dx; P.tz += IN.dz; IN.dx = IN.dz = 0;
   if (IN.kx || IN.kz) { P.tx += IN.kx * st.spd * dt; P.tz += IN.kz * st.spd * dt }
   if (P.roll > 0) P.tx += P.rollDir * 26 * dt;
+  // short leash: the target can never run far ahead of the jet, so reversing your finger answers at once
+  { const lx = P.tx - P.x, lz = P.tz - P.z, ll = M.hypot(lx, lz); if (ll > 7) { P.tx = P.x + lx * 7 / ll; P.tz = P.z + lz * 7 / ll } }
   const edX = FIELD.hwAt(P.z) - 1.2, ez0 = -FIELD.hz + 3, ez1 = FIELD.hz - 2.2;
   P.tx = clamp(P.tx, -edX - .6, edX + .6); P.tz = clamp(P.tz, ez0 - .6, ez1 + .6);
   const follow = 1 - M.exp(-dt * 20), maxStep = st.spd * 3 * dt;
@@ -258,6 +282,7 @@ function updatePlayer(dt) {
   P.x = cush(P.x, -edX, edX); P.z = cush(P.z, ez0, ez1);
   P.vx = (P.x - ox) / M.max(dt, 1e-3);
   P.bank = lerp(P.bank, clamp(-P.vx / 30, -.7, .7), M.min(1, dt * 10));
+  dt = gdt; lockScan(dt);
   // roll (dodge)
   P.rollCd = M.max(0, P.rollCd - dt);
   if (IN.roll) { IN.roll = false; if (P.rollCd <= 0 && P.roll <= 0) { P.roll = .55; P.rollCd = P.rollMax; P.rollDir = M.abs(P.vx) > 2 ? M.sign(P.vx) : (P.x > 0 ? -1 : 1); sfx('uiswoosh', .5, 1.3); buzz(1); shockwave(P.x, AIR, P.z, 8, .5, .8, 1); camPunch(.18); if (st.ghost) clearShots(P.x, P.z, 6, false) } }

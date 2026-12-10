@@ -3,16 +3,73 @@ let SCREEN = 'load', prevScreen = 'title';
 function show(id) {
   for (const e of document.querySelectorAll('.scr')) e.classList.toggle('on', e.id === id);
   if (id !== SCREEN && SCREEN !== 'load') prevScreen = SCREEN;
-  SCREEN = id; sfx('click', .35);
+  const back = id === 'title' && SCREEN !== 'load' && SCREEN !== 'title';
+  SCREEN = id; sfx('click', .35, back ? .78 : 1); if (id !== 'hud' && id !== 'load') sfx('uiswoosh', .14, back ? 1.15 : 1.5);
   if (id === 'title') { refreshTop(); titleScene(); MUS.play('shiny-tech') }
   if (id === 'ops') renderOps();
   if (id === 'hangar') { renderHangar(); hangarScene(true) } else hangarScene(false);
+  stagger(id);
 }
+// ---- menu feel ----
+// each screen arrives in reading order: header first, then the choices, then the button that moves you on
+const STG = { title: ['.who,.logo', '.menu .btn', '.ver'], ops: ['.hdr', '#secTabs .tab', '#mList > *', '#brief'], hangar: ['.hdr', '#hgTabs .tab', '#hgL', '#hgView .nm', '#hgR'] };
+function stagger(id, only) {
+  const root = $(id), sel = only || STG[id]; if (!root || !sel || S.set.rmo) return; let i = 0;
+  for (const g of sel) { const els = root.querySelectorAll(g); for (const e of els) { e.classList.remove('stg'); e.style.setProperty('--i', M.min(i, 12)); e.classList.toggle('dn', e.classList.contains('hdr') || e.classList.contains('who')); void e.offsetWidth; e.classList.add('stg'); if (els.length > 1) i++ } i++ }
+}
+// credits never jump: they count to the new figure and the chip gives a small kick
+let crShown = null, crAnim = 0;
+function crTick(v) { for (const id of ['tCred', 'oCred', 'hCred']) $(id).textContent = fmt(v) }
+function crSet(v) {
+  if (crShown === null || S.set.rmo || crShown === v) { crShown = v; crTick(v); return }
+  const a = crShown, t0 = performance.now(), id = ++crAnim; crShown = v;
+  for (const c of ['tCred', 'oCred', 'hCred']) { const e = $(c); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump') }
+  const f = () => { if (id !== crAnim) return; const k = M.min(1, (performance.now() - t0) / 420); crTick(M.round(a + (v - a) * ease(k))); if (k < 1) requestAnimationFrame(f) }; f();
+}
+// a refused press still answers: the button shakes, the credits chip flashes red, and you are told how far short you are
+function deny(b, why) {
+  b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('beep', .3, .62); buzz(2);
+  if (why) toast(why);
+  const c = $('hCred'); c.classList.add('short'); clearTimeout(deny.t); deny.t = setTimeout(() => c.classList.remove('short'), 700);
+}
+// every button gives a light tap under the finger and a soft tick under the mouse
+document.addEventListener('pointerdown', e => { document.body.classList.remove('kb'); if (e.target.closest && e.target.closest('button')) buzz(1) }, true);
+let hovB = null;
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest && e.target.closest('.btn,.tab,.mcard,.item'); if (b && b !== hovB && !b.classList.contains('dis')) sfx('click', .07, 1.9, .05); hovB = b });
+// ---- keyboard and gamepad menus: arrows or stick move, Enter or A picks, Esc or B goes back ----
+function navLayer() { const ov = [...document.querySelectorAll('.ov.on')].pop(); if (ov) return ov; if (SCREEN === 'hud' || SCREEN === 'load') return null; return $(SCREEN) }
+function navItems(L) { return [...L.querySelectorAll('button,input,select')].filter(e => !e.disabled && e.offsetParent !== null && !(e.classList.contains('dis') && !e.closest('#hangar')) && !e.closest('.lock')) }
+function navMove(dx, dy) {
+  const L = navLayer(); if (!L) return false; const it = navItems(L); if (!it.length) return false; document.body.classList.add('kb');
+  let cur = document.activeElement; if (!cur || !L.contains(cur) || !it.includes(cur)) { (L.querySelector('.btn.pri:not(.dis)') || it[0]).focus({ focusVisible: true }); sfx('click', .1, 1.9, .05); return true }
+  if (cur.type === 'range' && dx) return false;
+  const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let best = null, bs = 1e9;
+  for (const e of it) { if (e === cur) continue; const q = e.getBoundingClientRect(), ex = clamp(cx, q.left, q.right) - cx, ey = clamp(cy, q.top, q.bottom) - cy, fx = q.left + q.width / 2 - cx, fy = q.top + q.height / 2 - cy;
+    const along = dx ? fx * dx : fy * dy, across = M.abs(dx ? ey : ex); if (along < 4) continue; const sc = along + across * 2.4; if (sc < bs) { bs = sc; best = e } }
+  if (!best) return true; best.focus({ focusVisible: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx('click', .1, 1.9, .05); return true;
+}
+function navBack() { const L = navLayer(); if (!L || L.id === 'namer' || L.id === 'result') return false; const b = L.querySelector('[data-close],#setDone,#pRes,.back'); if (b) { b.click(); return true } return false }
+window.addEventListener('keydown', e => {
+  if (G.on && !G.paused || e.target.type === 'text') return; const c = e.code;
+  const d = c === 'ArrowLeft' ? [-1, 0] : c === 'ArrowRight' ? [1, 0] : c === 'ArrowUp' ? [0, -1] : c === 'ArrowDown' ? [0, 1] : null;
+  if (d) { if (navMove(d[0], d[1])) e.preventDefault() }
+  else if (c === 'Escape' && !G.on) { if (navBack()) e.preventDefault() }
+});
+const gpNav = { t: 0, dir: '', held: {} };
+setInterval(() => {
+  if (G.on && !G.paused || document.hidden || !navigator.getGamepads) return; let p = null; for (const g of navigator.getGamepads()) if (g) { p = g; break } if (!p) return;
+  const b = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+  const dir = b(14) || ax < -.55 ? 'l' : b(15) || ax > .55 ? 'r' : b(12) || ay < -.55 ? 'u' : b(13) || ay > .55 ? 'd' : '', now = performance.now();
+  if (dir && (dir !== gpNav.dir || now > gpNav.t)) { gpNav.t = now + (dir !== gpNav.dir ? 340 : 130); navMove(dir === 'l' ? -1 : dir === 'r' ? 1 : 0, dir === 'u' ? -1 : dir === 'd' ? 1 : 0) } gpNav.dir = dir;
+  const edge = i => { const v = b(i), was = gpNav.held[i]; gpNav.held[i] = v; return v && !was };
+  if (edge(0)) { const L = navLayer(), a = document.activeElement; if (L && a && L.contains(a) && a.click) a.click(); else navMove(0, 1) }
+  if (edge(1) && !G.on) navBack();
+}, 50);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (b) { const g = b.dataset.go; if (g === 'settings') openSettings(); else if (g === 'credits') $('credits').classList.add('on'); else if (g === 'back') show(prevScreen === 'ops' ? 'ops' : 'title'); else show(g) }
   const c = e.target.closest('[data-close]'); if (c) c.closest('.ov').classList.remove('on');
 });
-function refreshTop() { for (const id of ['tCred', 'oCred', 'hCred']) $(id).textContent = fmt(S.cr); $('tPilot').textContent = (S.name || 'Pilot') + ' · Lv ' + S.lv }
+function refreshTop() { crSet(S.cr); $('tPilot').textContent = (S.name || 'Pilot') + ' · Lv ' + S.lv }
 let msgT = null, hintT = null;
 function msg(t, sub = '', dur = 1.6) { const e = $('msg'); e.innerHTML = t + (sub ? '<small>' + sub + '</small>' : ''); e.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => e.classList.remove('on'), dur * 1000) }
 function hint(t) { const e = $('hint'); e.textContent = t; e.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => e.classList.remove('on'), 2200) }
@@ -52,7 +109,7 @@ function renderBrief() {
   else { const m = MISSIONS[opsSec][opsSel]; h = `<div class="tx"><b>${m.n}</b><div class="mu">${SECTORS[opsSec].name} · ${m.d}${m.boss ? ' Boss: ' + SECTORS[opsSec].boss + '.' : ''}</div><div style="font-size:13px;margin-top:6px">⭐ Bonus: ${m.obj.t}</div><div style="font-size:13px;margin-top:4px">${loadoutLine()}</div></div>` }
   $('brief').innerHTML = h + `<button class="btn" data-go="hangar">Hangar</button><button class="btn pri" id="launch">Launch ▶</button>`;
 }
-$('secTabs').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b || b.disabled) return; opsSec = +b.dataset.sec; opsSel = null; renderOps(); sfx('click', .3) });
+$('secTabs').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b || b.disabled) return; opsSec = +b.dataset.sec; opsSel = null; renderOps(); sfx('click', .3, 1.25); stagger('ops', ['#mList > *', '#brief']) });
 $('mList').addEventListener('click', e => { const b = e.target.closest('[data-mi]'); if (!b) return; opsSel = b.dataset.mi === 'g' ? 'g' : +b.dataset.mi; for (const c of $('mList').children) c.classList.toggle('sel', c === b); renderBrief(); sfx('click', .3) });
 $('brief').addEventListener('click', e => { if (e.target.id === 'launch') launch(opsSel === 'g' ? 'gauntlet' : 'mission', opsSec === 3 ? 0 : opsSec, opsSel === 'g' ? 0 : opsSel) });
 function unveil(ld) { const v = $('veil'); v.classList.add('on'); ld.style.transition = 'opacity .35s'; ld.classList.add('off'); setTimeout(() => { ld.classList.remove('on'); ld.style.display = ''; ld.style.transition = ''; requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))) }, 360) }
@@ -93,10 +150,10 @@ function renderHangar() {
     const hp = j.hp * (1 + .15 * up.a), sh = j.sh * (1 + .18 * up.s), sp = j.spd * (1 + .06 * up.e), rf = 1 + .06 * up.r;
     let h = `<div class="sec">${j.name} · ${j.cls}</div><div class="mu" style="font-size:13px;margin-bottom:6px">${j.perk}</div>` + statRows([['Hull', hp, 300], ['Shield', sh, 250], ['Speed', sp, 1.8, 0, M.round(sp * 100) + '%'], ['Fire Rate', rf, 1.5, 0, M.round(rf * 100) + '%'], ['Mega Bombs', j.bombs + perk('pay'), 6]]);
     if (own) {
-      h += '<div class="sec">Upgrades</div>' + TRACKS.map(t => { const lv = up[t.k], max = lv >= 5, c = max ? 0 : trackCost(hgJet, lv + 1); return `<div class="up"><span class="ic" style="font-size:18px">${t.ic}</span><div class="t"><b>${t.name}</b><div class="mu" style="font-size:12px">${t.d}</div>${pips(lv)}</div>${max ? '<span class="mu" style="font:400 12px Russo One">MAX</span>' : `<button class="btn sm${S.cr < c ? ' dis' : ''}" data-up="${t.k}">${costTag(c)}</button>`}</div>` }).join('');
+      h += '<div class="sec">Upgrades</div>' + TRACKS.map(t => { const lv = up[t.k], max = lv >= 5, c = max ? 0 : trackCost(hgJet, lv + 1); return `<div class="up"><span class="ic" style="font-size:18px">${t.ic}</span><div class="t"><b>${t.name}</b><div class="mu" style="font-size:12px">${t.d}</div>${pips(lv)}</div>${max ? '<span class="mu" style="font:400 12px Russo One">MAX</span>' : `<button class="btn sm${S.cr < c ? ' dis' : ''}" data-cost="${c}" data-up="${t.k}">${costTag(c)}</button>`}</div>` }).join('');
       h += S.jet === hgJet ? '<div class="mu" style="text-align:center;margin-top:8px">You are flying this jet</div>' : `<button class="btn pri" style="width:100%;margin-top:8px" data-fly="${hgJet}">Fly This Jet</button>`;
     } else if (S.lv < j.lv) h += `<div class="mu" style="text-align:center;margin-top:12px">Unlocks at pilot level ${j.lv}</div>`;
-    else h += `<button class="btn pri${S.cr < j.price ? ' dis' : ''}" style="width:100%;margin-top:12px" data-buyjet="${hgJet}">Buy · ${costTag(j.price)}</button>`;
+    else h += `<button class="btn pri${S.cr < j.price ? ' dis' : ''}" data-cost="${j.price}" style="width:100%;margin-top:12px" data-buyjet="${hgJet}">Buy · ${costTag(j.price)}</button>`;
     R.innerHTML = h; setHangarJet(hgJet);
   } else if (hgTab === 'arms') {
     // no scrolling: one slot at a time, picked with a segmented control (Primary / Secondary / Support)
@@ -105,14 +162,14 @@ function renderHangar() {
     const a = ARMS[hgArm], lv = S.arms[hgArm] || 0, eq = S.eq[a.slot] === hgArm, lock = !lv && S.lv < a.lv;
     let h = `<div class="sec">${SLOT_NAME[a.slot]}</div><h3 style="font-size:20px">${a.ic} ${a.name}</h3><div class="mu" style="margin:6px 0 8px">${a.d}</div>` + armStats(hgArm, lv);
     if (lock) h += `<div class="mu" style="text-align:center;margin-top:10px">Unlocks at pilot level ${a.lv}</div>`;
-    else if (!lv) h += `<button class="btn pri${S.cr < a.price ? ' dis' : ''}" style="width:100%;margin-top:10px" data-buyarm="${hgArm}">Buy · ${costTag(a.price)}</button>`;
+    else if (!lv) h += `<button class="btn pri${S.cr < a.price ? ' dis' : ''}" data-cost="${a.price}" style="width:100%;margin-top:10px" data-buyarm="${hgArm}">Buy · ${costTag(a.price)}</button>`;
     else {
       h += `<div class="row" style="justify-content:space-between;margin-top:8px"><span>Level ${lv}${lv >= 5 ? ' (Max)' : ''}</span>${pips(lv)}</div>`;
-      if (lv < 5) { const c = armUpCost(hgArm, lv); h += `<button class="btn${S.cr < c ? ' dis' : ''}" style="width:100%;margin-top:8px" data-uparm="${hgArm}">Upgrade to ${lv + 1} · ${costTag(c)}</button>` }
+      if (lv < 5) { const c = armUpCost(hgArm, lv); h += `<button class="btn${S.cr < c ? ' dis' : ''}" data-cost="${c}" style="width:100%;margin-top:8px" data-uparm="${hgArm}">Upgrade to ${lv + 1} · ${costTag(c)}</button>` }
       h += eq ? (a.slot !== 'p' ? `<button class="btn" style="width:100%;margin-top:8px" data-uneq="${a.slot}">Unequip</button>` : '<div class="mu" style="text-align:center;margin-top:8px">Equipped</div>') : `<button class="btn pri" style="width:100%;margin-top:8px" data-eq="${hgArm}">Equip</button>`;
     }
     const bmax = JETS[S.jet].bombs + perk('pay');
-    h += `<div class="sec" style="margin-top:16px">Mega Bombs</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>${S.bombs} / ${bmax}</b><div class="mu" style="font-size:12px">Clears every enemy shot and hits all enemies on screen.</div></div>${S.bombs >= bmax ? '<span class="mu" style="font:400 12px Russo One">FULL</span>' : `<button class="btn sm${S.cr < BOMB_COST ? ' dis' : ''}" data-bomb>${costTag(BOMB_COST)}</button>`}</div>`;
+    h += `<div class="sec" style="margin-top:16px">Mega Bombs</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>${S.bombs} / ${bmax}</b><div class="mu" style="font-size:12px">Clears every enemy shot and hits all enemies on screen.</div></div>${S.bombs >= bmax ? '<span class="mu" style="font:400 12px Russo One">FULL</span>' : `<button class="btn sm${S.cr < BOMB_COST ? ' dis' : ''}" data-cost="${BOMB_COST}" data-bomb>${costTag(BOMB_COST)}</button>`}</div>`;
     R.innerHTML = h; setHangarJet(S.jet);
   } else {
     const need = xpNeed(S.lv);
@@ -142,6 +199,7 @@ function armStats(k, lv) {
 }
 $('hangar').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+  if (t.classList.contains('dis')) { const need = +d.cost - S.cr; deny(t, need > 0 ? 'Need ' + fmt(need) + ' more credits' : ''); return }
   if (d.jet) { hgJet = d.jet; renderHangar(); sfx('click', .3); hgPeek() }
   else if (d.up) { const lv = S.jets[hgJet][d.up], c = trackCost(hgJet, lv + 1); if (S.cr >= c && lv < 5) { S.cr -= c; S.jets[hgJet][d.up]++; save(); sfx('pickup', .6, .9); toast(TRACKS.find(x => x.k === d.up).name + ' upgraded to ' + (lv + 1)); renderHangar() } }
   else if (d.fly) { S.jet = d.fly; S.bombs = M.min(S.bombs, JETS[S.jet].bombs + perk('pay')); save(); sfx('boost', .4); renderHangar() }
@@ -163,8 +221,8 @@ function hangarScene(on) { hgOn = on }
 function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
-  const s = S.set, seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Action Buttons</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span class="mu" style="font-size:12px">Reset all progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  const s = S.set; if (s.lock === undefined) s.lock = 1; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Action Buttons</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span class="mu" style="font-size:12px">Reset all progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
