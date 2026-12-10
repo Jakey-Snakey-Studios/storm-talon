@@ -118,6 +118,33 @@ const GROUNDS = {
   wind: { hp: 30, val: 100, xp: 6, r: 2 },
   mech: { hp: 30, val: 150, xp: 10, r: 1.7 },
 };
+// ---- the look: customisation, per ship. c = colour, price in credits, lv = pilot level to unlock ----
+const LOOKS = {
+  paint: [
+    { k: 'stock', n: 'Factory', c: null, price: 0 }, { k: 'void', n: 'Void', c: 0x23262d, price: 300 }, { k: 'bone', n: 'Bone', c: 0xe6dfcf, price: 300 },
+    { k: 'ember', n: 'Ember', c: 0xd0461c, price: 500 }, { k: 'acid', n: 'Acid', c: 0x7cc52c, price: 500 }, { k: 'abyss', n: 'Abyss', c: 0x2a49c8, price: 500 },
+    { k: 'blood', n: 'Blood Moon', c: 0x8e1420, price: 900, lv: 4 }, { k: 'ice', n: 'Glacier', c: 0x9fd8ee, price: 900, lv: 4 },
+    { k: 'gold', n: 'Royal Gold', c: 0xd9a63a, price: 2500, lv: 8 }, { k: 'onyx', n: 'Onyx', c: 0x0f1012, price: 2500, lv: 10, mix: .85 },
+  ],
+  fin: [
+    { k: 'stock', n: 'Factory', price: 0 }, { k: 'matte', n: 'Matte', r: .85, m: .12, price: 400 }, { k: 'gloss', n: 'Gloss', r: .34, m: .2, env: .5, price: 600 },
+    { k: 'chrome', n: 'Chrome', r: .32, m: 1, env: .85, price: 1800, lv: 6 }, { k: 'stealth', n: 'Stealth', r: .9, m: .2, dk: .45, price: 1500, lv: 5 },
+  ],
+  glow: [
+    { k: 'ship', n: 'Factory', price: 0 }, { k: 'cyan', n: 'Cyan', c: 0x46c8ff, price: 400 }, { k: 'lime', n: 'Lime', c: 0x9cff6a, price: 400 },
+    { k: 'ember', n: 'Ember', c: 0xff9a3c, price: 400 }, { k: 'violet', n: 'Violet', c: 0xb07bff, price: 400 }, { k: 'teal', n: 'Teal', c: 0x2fffd0, price: 700, lv: 3 },
+    { k: 'crimson', n: 'Crimson', c: 0xff3b3b, price: 900, lv: 5 }, { k: 'solar', n: 'Solar', c: 0xffd24a, price: 900, lv: 5 }, { k: 'white', n: 'White Star', c: 0xeaf6ff, price: 2000, lv: 9 },
+  ],
+  trim: [
+    { k: 'gun', n: 'Gunmetal', c: 0x3b434b, price: 0 }, { k: 'hull', n: 'Match Hull', c: null, price: 200 }, { k: 'black', n: 'Black', c: 0x16181b, price: 300 },
+    { k: 'bone', n: 'Bone', c: 0xcfc6b0, price: 300 }, { k: 'copper', n: 'Copper', c: 0xb0683a, price: 700, lv: 3 }, { k: 'brass', n: 'Brass', c: 0xc9a24a, price: 1200, lv: 6 },
+  ],
+  trail: [
+    { k: 'none', n: 'None', price: 0 }, { k: 'ion', n: 'Ion', price: 600 }, { k: 'comet', n: 'Comet', price: 900, lv: 3 },
+    { k: 'embers', n: 'Embers', price: 1200, lv: 5 }, { k: 'prism', n: 'Prism', price: 3000, lv: 10 },
+  ],
+};
+const LOOK_CATS = [['paint', 'Hull'], ['fin', 'Finish'], ['glow', 'Glow'], ['trim', 'Trim'], ['trail', 'Trail']];
 // ---- story: short comms lines, one at a time ----
 // HIVE: the mothership mind that sent you (cold, sure of itself). EARTH: their radio, picked up as you fly over
 // (frightened, then defiant). Each mission: s = start, m = halfway, b = before the boss or final wave, w = won.

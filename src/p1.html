@@ -360,9 +360,25 @@ body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transit
 }
 #hud .tl{width:auto!important;min-width:0;max-width:46vw;padding:7px 12px 7px 10px}
 #obj{margin-top:0}
+/* ===== Paint shop: swatches you can try on before you buy ===== */
+.item .ic.sw{border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff30,0 0 0 1px #0008;font-size:0}
+.item .ic.sw.gl{box-shadow:0 0 12px var(--g),inset 0 0 0 2px #fff6}
+.item.try{box-shadow:inset 0 0 0 2px var(--cy)!important}
+.lookbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+.lookbar span{font:600 12px 'Rajdhani';padding:3px 8px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1a;color:var(--mu)}
+.lookbar span b{color:var(--tx);font-weight:700}
+#hgL .lookseg{margin:0 0 6px}#hgL .lookseg button{min-height:36px;padding:8px 6px;font-size:11px}
 /* ===== story comms: a small radio box, bottom left, one line at a time ===== */
-#comms{position:absolute;left:calc(10px + var(--sl));bottom:calc(14px + var(--sb));max-width:min(330px,62vw);padding:8px 12px 9px 10px;background:#0b0f13d9;box-shadow:inset 0 0 0 1px var(--cc,#c46bff)88,0 6px 20px #0009;--cut:10px;clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));opacity:0;transform:translateX(-14px);transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.1);pointer-events:none;z-index:5}
+#comms{position:absolute;left:calc(10px + var(--sl));bottom:calc(14px + var(--sb));max-width:min(360px,68vw);padding:8px 12px 9px 10px;background:#0b0f13d9;box-shadow:inset 0 0 0 1px var(--cc,#c46bff)88,0 6px 20px #0009;--cut:10px;clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));opacity:0;transform:translateX(-14px);transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.1);pointer-events:none;z-index:5}
 #comms.on{opacity:1;transform:none}
+#comms{display:flex;gap:10px;align-items:center;padding:7px 12px 7px 7px}
+#comms .pic{position:relative;flex:0 0 64px;height:64px;overflow:hidden;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--cc) 35%,#0000),#05070a 75%);box-shadow:inset 0 0 0 1px var(--cc,#c46bff)66;--cut:8px;clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+#comms .pic img{width:100%;height:100%;object-fit:cover;display:block;animation:pTalk .32s ease-in-out infinite alternate;transform-origin:50% 90%}
+#comms .pic::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0006 2px 3px),linear-gradient(180deg,#0000 60%,color-mix(in srgb,var(--cc) 30%,#0000));mix-blend-mode:multiply;pointer-events:none;animation:pFlick 2.3s steps(1) infinite}
+#comms.done .pic img{animation:none}
+#comms .bd{min-width:0}
+@keyframes pTalk{0%{transform:translateY(0) scale(1)}100%{transform:translateY(-1px) scale(1.015)}}
+@keyframes pFlick{0%,92%,100%{opacity:1}94%{opacity:.4}96%{opacity:.9}}
 #comms .who{display:flex;align-items:center;gap:7px;font:400 12px 'Audiowide';letter-spacing:.12em;color:var(--cc,#c46bff);margin-bottom:3px}
 #comms .ic{width:9px;height:9px;background:var(--cc,#c46bff);box-shadow:0 0 8px var(--cc,#c46bff);animation:cBlink .6s steps(2) infinite}
 #comms.earth .ic{border-radius:50%}
@@ -472,7 +488,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
 
 <div id="hangar" class="scr">
   <div class="hdr"><button class="btn sm back" data-go="back">◀ Back</button><h2>Hangar</h2><span class="chip cr" id="hCred">0</span></div>
-  <div class="tabs" id="hgTabs"><button class="tab on" data-t="jets">Ships</button><button class="tab" data-t="arms">Weapons</button><button class="tab" data-t="pilot">Pilot</button></div>
+  <div class="tabs" id="hgTabs"><button class="tab on" data-t="jets">Ships</button><button class="tab" data-t="arms">Weapons</button><button class="tab" data-t="look">Paint</button><button class="tab" data-t="pilot">Pilot</button></div>
   <div id="hgWrap">
     <div class="pane" id="hgL"></div>
     <div id="hgView"><div class="drag">Drag to turn</div><div class="nm"><h3 id="hgName"></h3><div id="hgCls"></div></div></div>
@@ -498,7 +514,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
     <button class="act" id="aRoll" aria-label="Roll"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14.2-5"/><path d="M18.6 2.8v4.6h-4.6"/><path d="M20 12a8 8 0 0 1-14.2 5"/><path d="M5.4 21.2v-4.6h4.6"/></svg></span><span class="lb">Roll</span></button>
     <button class="act" id="aBomb" aria-label="Mega Bomb"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7" fill="currentColor"/><path d="M15.5 8.5 18 6M18 3v2M21 6h-2M20.2 3.8l-1.4 1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><span class="lb">Bomb</span><span class="n" id="bombN">3</span></button>
   </div>
-  <div id="comms"><div class="who"><span class="ic"></span><b></b></div><div class="tx"></div></div>
+  <div id="comms"><div class="pic"><img alt=""></div><div class="bd"><div class="who"><span class="ic"></span><b></b></div><div class="tx"></div></div></div>
   <div id="msg"></div>
   <div id="hint"></div>
   <div id="warn"></div>
@@ -548,6 +564,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
   <div><b>Player ships:</b> Silver Wing, Vtol Glider and The Sonic Wing by VertaScan; Death Row Spaceship by BlackniboGamestudio (Sketchfab, CC BY 4.0, adapted).</div>
   <div><b>Aircraft:</b> Zuujis aircraft pack (CC0), cleaned up in Blender.</div>
   <div><b>Trees and rocks:</b> Quaternius Stylized Nature MegaKit (CC0). <b>Vehicles, boats and bases:</b> Quaternius, KayKit and Kenney (CC0).</div>
+  <div><b>Comms portraits:</b> "Alien Creature take 3" by Rasmus82, "Sci-Fi Soldier" by ART_LOLL, "S.W.A.T Operator Cop" by SihaGames (Sketchfab, CC BY 4.0).</div>
   <div><b>Explosions and smoke:</b> Kenney (Explosion Pack, Smoke Particles), CC0.</div>
   <div><b>Music:</b> Tanner Helland, "Assault on Mist Castle", "Retribution" and "Destiny", CC BY 4.0. Kevin MacLeod (incompetech.com), "Shiny Tech", CC BY 4.0.</div>
   <div><b>Sound effects:</b> Sonniss GDC game audio bundles (royalty-free).</div>

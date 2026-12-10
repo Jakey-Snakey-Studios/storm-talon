@@ -174,19 +174,23 @@ function jetVapour(inner, x, y, z, amt) {
   for (const sd of [-1, 1]) SOFT.add({ x: x + sd * tx * c, y: y + sd * tx * M.sin(inner.rotation.z || 0) * .3, z: z + tz, vz: 6, life: .5, s0: .25, s1: .7, f0: 7, r: 1, g: 1, b: 1, a0: .45 * amt, a1: 0, gs: 1 });
 }
 
-// ================= physical upgrades (the jet's kit) =================
-// Every upgrade and equipped weapon shows on the airframe. Model space: nose toward -z, length 1, wingtip at J.tip.
-const KITM = {};
-function kitMats() {
-  if (KITM.plate) return KITM;
-  KITM.plate = new THREE.MeshStandardMaterial({ color: 0x3b434b, roughness: .5, metalness: .8 });
-  KITM.metal = new THREE.MeshStandardMaterial({ color: 0x8d969e, roughness: .35, metalness: .9 });
-  KITM.blue = new THREE.MeshStandardMaterial({ color: 0x0b2236, emissive: 0x2fa8ff, emissiveIntensity: 1.6, roughness: .3 });
-  KITM.amber = new THREE.MeshStandardMaterial({ color: 0x2a1a05, emissive: 0xffb000, emissiveIntensity: 1.4, roughness: .3 });
-  KITM.green = new THREE.MeshStandardMaterial({ color: 0x0c2410, emissive: 0x55ff8a, emissiveIntensity: 1.3, roughness: .3 });
-  KITM.ord = new THREE.MeshStandardMaterial({ color: 0x6d6a5c, roughness: .55, metalness: .35 });
-  KITM.red = new THREE.MeshStandardMaterial({ color: 0x7a1d14, roughness: .5, metalness: .2 });
-  return KITM;
+// ================= physical upgrades (the ship's kit) =================
+// Every upgrade and equipped weapon shows on the hull as a proper module: chamfered armour, emitter pylons with
+// spinning rings, bell nozzles, a reactor spine of pulsing cells, weapon pods that differ by weapon, real missiles on
+// rails. Plates take the ship's trim colour and every light takes its glow colour, so customising the look restyles
+// the modules too. Model space: nose toward -z, length 1, wingtip at J.tip.
+function kitMats(lk) {
+  const L = lk || lookOf(S.jet), trim = lookCol('trim', L.trim, L) ?? 0x3b434b, glw = new THREE.Color(lookCol('glow', L.glow, L));
+  const gm = (i = 1.6) => new THREE.MeshStandardMaterial({ color: glw.clone().multiplyScalar(.15), emissive: glw, emissiveIntensity: i, roughness: .3 });
+  return {
+    plate: new THREE.MeshStandardMaterial({ color: trim, roughness: .48, metalness: .75 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: .6, metalness: .6 }),
+    metal: new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: .38, metalness: .9 }),
+    glow: gm(1.7), glowS: gm(1.1),
+    ord: new THREE.MeshStandardMaterial({ color: 0x6d6a5c, roughness: .55, metalness: .35 }),
+    red: new THREE.MeshStandardMaterial({ color: 0x8a1d14, emissive: 0x3a0603, roughness: .5, metalness: .2 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x103318, emissive: 0x55ff8a, emissiveIntensity: .9, roughness: .15, transparent: true, opacity: .8 }),
+  };
 }
 function kitOf(jetKey) {
   const up = (S.jets && S.jets[jetKey]) || { a: 0, s: 0, e: 0, r: 0 };
@@ -194,53 +198,171 @@ function kitOf(jetKey) {
   return { a: up.a | 0, s: up.s | 0, e: up.e | 0, r: up.r | 0, p: mine ? S.eq.p : 'vulcan', pl: mine ? (S.arms[S.eq.p] || 1) : 1, sec: mine ? S.eq.s : null, sl: mine && S.eq.s ? (S.arms[S.eq.s] || 1) : 0, u: mine ? S.eq.u : null };
 }
 function kitSig(k) { return [k.a, k.s, k.e, k.r, k.p, k.pl, k.sec, k.sl, k.u].join(',') }
-function addKit(inner, k) {
-  const J = inner.userData.jet; if (!J) return; const m = inner.children[0], M0 = kitMats();
+const KG = {}; // shared geometry
+function kgeo(name, make) { return KG[name] || (KG[name] = make()) }
+// The hull is found by ray-casting onto the model itself, so modules sit on the skin of any ship shape: armour
+// plates follow the curve of the top surface, reactor cells run down the spine, gun pods hang on struts from the
+// underside. Results are cached per ship model.
+const KRAY = new THREE.Raycaster(), KV = new THREE.Vector3(), KD = new THREE.Vector3();
+function kitSurf(J, m, meshes, x, z, top) {
+  const key = (top ? 't' : 'b') + x.toFixed(3) + ',' + z.toFixed(3), C = J.surfC || (J.surfC = {}); if (C[key] !== undefined) return C[key];
+  const hit = (xx, zz) => { KV.set(xx, top ? 1 : -1, zz); m.localToWorld(KV); KD.set(0, top ? -1 : 1, 0).applyQuaternion(m.getWorldQuaternion(new THREE.Quaternion())); KRAY.set(KV, KD.normalize()); KRAY.far = 10;
+    const h = KRAY.intersectObjects(meshes, false)[0]; return h ? m.worldToLocal(h.point.clone()) : null };
+  const p = hit(x, z); if (!p) return C[key] = null;
+  const e = .012, px = hit(x + e, z), pz = hit(x, z + e); let n = V3(0, top ? 1 : -1, 0);
+  if (px && pz) { n = V3().crossVectors(pz.clone().sub(p), px.clone().sub(p)).normalize(); if ((n.y < 0) === top) n.negate() }
+  return C[key] = { p, n };
+}
+function addKit(inner, k, lk) {
+  const J = inner.userData.jet; if (!J) return; const m = inner.children[0], M0 = kitMats(lk);
   if (J.kit) { m.remove(J.kit); J.kit = null }
-  const g = new THREE.Group(); g.name = 'kit'; J.kit = g; J.glow = [];
+  inner.updateMatrixWorld(true);
+  const meshes = []; m.traverse(o => { if (o.isMesh && !o.userData.noFlash) meshes.push(o) });
+  const g = new THREE.Group(); g.name = 'kit'; J.kit = g; J.glow = []; J.anim = []; J.kitM = M0;
   const tw = J.tip.x, tz = J.tip.z, ty = J.tip.y || 0, F = J.fus || { top: .02, bot: -.1, side: .08 }, nz = J.nozzles;
-  const top = F.top, mid = (F.top + F.bot) / 2, wy = J.alien ? F.bot - .004 : ty - .014; // under the wing (jets) or the hull (alien craft)
-  // jets: a little forward on swept wings, further in toward the root; alien craft (flying wings, odd shapes): hung under the middle of the hull
-  const wz = s => J.alien ? .02 + s * .1 : tz - .1 + (1 - s) * .12;
-  const box = (w, h, d, mat, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o };
-  const cyl = (r, l, mat, x, y, z, seg = 10) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, seg).rotateX(PI / 2), mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o };
-  const ball = (r, mat, x, y, z) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat); o.position.set(x, y, z); g.add(o); return o };
+  const top = F.top, mid = (F.top + F.bot) / 2;
+  const put = (o, x, y, z, par = g) => { o.position.set(x, y, z); o.castShadow = true; par.add(o); return o };
   const glow = o => { o.userData.noFlash = true; J.glow.push(o); return o };
-  // Armour: plates along the fuselage sides, then over the wing roots, then a nose plate
-  if (k.a >= 1) for (const s of [-1, 1]) box(.014, .028, .2 + k.a * .025, M0.plate, s * (F.side * .78), mid + .01, .0);
-  if (k.a >= 3) for (const s of [-1, 1]) box(tw * .22, .01, .06, M0.plate, s * (F.side + tw * .12), ty + .006, wz(.35) + .04);
-  if (k.a >= 5) for (const s of [-1, 1]) box(.01, .02, .09, M0.plate, s * F.side * .5, mid - .005, -.22);
-  // Shield: glowing emitters on the wingtips, a dorsal node from level 3
-  if (k.s >= 1) for (const s of [-1, 1]) { cyl(.011, .08, M0.metal, s * tw * .97, ty, tz - .02); glow(ball(.011 + k.s * .0025, M0.blue, s * tw * .97, ty, tz - .065)) }
-  if (k.s >= 3) glow(ball(.014 + k.s * .002, M0.blue, 0, top + .008, .12));
-  // Engine: nozzle rings, intake scoops from level 3; the burner flame grows with level
+  const spin = (o, ax, sp, fire) => { J.anim.push({ o, k: 'spin', ax, sp, fire }); return o };
+  const surf = (x, z, t = true) => kitSurf(J, m, meshes, x, z, t);
+  const UP = V3(0, 1, 0);
+  // a group sitting on the hull at (x, z), its local +y along the surface normal
+  const onHull = (x, z, t = true, lift = .002, yaw = 0) => { const s = surf(x, z, t); if (!s) return null; const G0 = new THREE.Group(); G0.position.copy(s.p).addScaledVector(s.n, lift); G0.quaternion.setFromUnitVectors(UP, s.n); if (yaw) G0.rotateY(yaw); g.add(G0); return G0 };
+  const plateGeo = (w, d, h) => kgeo('pl' + [w, d, h].map(v => v.toFixed(3)).join('_'), () => { const r = M.min(w, d) * .25, sh = new THREE.Shape(); sh.moveTo(-w / 2 + r, -d / 2); sh.lineTo(w / 2 - r, -d / 2); sh.lineTo(w / 2, -d / 2 + r); sh.lineTo(w / 2, d / 2 - r); sh.lineTo(w / 2 - r, d / 2); sh.lineTo(-w / 2 + r, d / 2); sh.lineTo(-w / 2, d / 2 - r); sh.lineTo(-w / 2, -d / 2 + r); sh.closePath();
+    const e = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: h * .4, bevelSize: M.min(w, d) * .07, bevelSegments: 1 }); e.rotateX(-PI / 2); return e });
+  const mesh = (geo, mat, par, x = 0, y = 0, z = 0) => put(new THREE.Mesh(geo, mat), x, y, z, par);
+  const cyl = (r0, r1, l, mat, x, y, z, seg = 12, par) => mesh(kgeo('cy' + [r0, r1, l, seg].join('_'), () => new THREE.CylinderGeometry(r0, r1, l, seg).rotateX(PI / 2)), mat, par, x, y, z);
+  const ball = (r, mat, x, y, z, par) => mesh(kgeo('b' + r, () => new THREE.SphereGeometry(r, 14, 10)), mat, par, x, y, z);
+  const ring = (r, t, mat, x, y, z, par) => mesh(kgeo('r' + r + '_' + t, () => new THREE.TorusGeometry(r, t, 6, 24)), mat, par, x, y, z);
+  const cone = (r, l, mat, x, y, z, par) => mesh(kgeo('c' + r + '_' + l, () => new THREE.ConeGeometry(r, l, 10).rotateX(-PI / 2)), mat, par, x, y, z);
+  const box = (w, h, d, mat, x, y, z, par) => mesh(kgeo('bx' + [w, h, d].join('_'), () => new THREE.BoxGeometry(w, h, d)), mat, par, x, y, z);
+  // an armour plate on the skin: chamfered, a glowing seam along its inner edge from level 2
+  const armour = (x, z, w, d, yaw = 0) => { const G0 = onHull(x, z, true, .001, yaw); if (!G0) return; mesh(plateGeo(w, d, .005), M0.plate, G0);
+    if (k.a >= 2) glow(box(.002, .0025, d * .8, M0.glowS, -M.sign(x || 1) * w * .42, .007, 0, G0)); for (const sz of [-1, 1]) box(.004, .003, .004, M0.metal, M.sign(x || 1) * w * .3, .007, sz * d * .32, G0) };
+  const sideX = M.max(F.side * 1.1, tw * .16);
+
+  // ---- Armour: plates follow the top skin; more of them with level, then a nose cap
+  if (k.a >= 1) { const rows = [[sideX, .04, .05, .1], [sideX * 1.05, -.08, .045, .07]];
+    if (k.a >= 3) rows.push([tw * .4, tz + .02, .07, .06], [sideX * 1.1, .17, .045, .08]);
+    if (k.a >= 4) rows.push([tw * .6, tz + .03, .06, .05]);
+    for (const [x, z, w, d] of rows) for (const s of [-1, 1]) armour(s * x, z, w, d, s * .05);
+    if (k.a >= 5) { const G0 = onHull(0, -.3, true, .002); if (G0) { mesh(plateGeo(.05, .07, .006), M0.plate, G0); for (const s of [-1, 1]) cone(.005, .04, M0.metal, s * .016, .006, -.045, G0) } } }
+  // ---- Reactor: a raised spine of cells along the centre line that pulse in sequence; heat-sink fins from 4
+  if (k.r >= 1) { const n = 2 + k.r;
+    for (let i = 0; i < n; i++) { const z = -.06 + i * .045, G0 = onHull(0, z, true, .002); if (!G0) continue; mesh(plateGeo(.03, .036, .006), M0.dark, G0);
+      const mt = M0.glow.clone(); glow(box(.018, .006, .02, mt, 0, .008, 0, G0)); J.anim.push({ k: 'pulse', mat: mt, ph: i * .7, base: 1.6 }) }
+    if (k.r >= 4) for (const s of [-1, 1]) { const G0 = onHull(s * sideX * .75, .2, true, .001); if (G0) for (let i = 0; i < 4; i++) box(.026, .014, .003, M0.plate, 0, .008, -.015 + i * .01, G0) } }
+  // ---- Shield: emitter pylons on the wingtips with a glowing core and a spinning ring; a dorsal emitter with orbiting nodes from 3
+  if (k.s >= 1) for (const s of [-1, 1]) { const x = s * tw * .97, z = tz - .01;
+    cyl(.01, .005, .1, M0.metal, x, ty, z); glow(ball(.01 + k.s * .002, M0.glow, x, ty, z - .065));
+    const rg = new THREE.Group(); put(rg, x, ty, z - .065); glow(ring(.022 + k.s * .002, .0025, M0.glowS, 0, 0, 0, rg)); spin(rg, 'y', 2.2 * s);
+    if (k.s >= 5) { const r2 = glow(ring(.03, .0018, M0.glowS, 0, 0, 0, rg)); r2.rotation.x = PI / 2 } }
+  if (k.s >= 3) { const G0 = onHull(0, .12, true, .002); if (G0) { cyl(.006, .008, .02, M0.metal, 0, .008, 0, 8, G0).rotation.x = 0; const og = new THREE.Group(); put(og, 0, .03, 0, G0); glow(ball(.011, M0.glow, 0, 0, 0, og));
+    for (let i = 0; i < 3; i++) { const a = i * TAU / 3; glow(ball(.005, M0.glow, M.cos(a) * .026, 0, M.sin(a) * .026, og)) } spin(og, 'y', 1.6) } }
+  // ---- Engine: bell nozzles with a hot inner ring; intake scoops on the skin from 3; stabiliser fins and extra rings at 5
   J.fk = 1 + k.e * .14;
-  if (k.e >= 1) for (const n of nz) { const t = new THREE.Mesh(new THREE.TorusGeometry(n.r * .98, .005 + k.e * .001, 6, 16), M0.metal); t.position.copy(n.p); g.add(t) }
-  if (k.e >= 3) for (const s of [-1, 1]) box(.022, .022, .09, M0.plate, s * (F.side * .9), F.bot + .02, -.1);
-  // Reactor: a glowing spine strip, side vents from level 4
-  if (k.r >= 1) glow(box(.01, .006, .1 + k.r * .035, M0.amber, 0, top + .002, .02));
-  if (k.r >= 4) for (const s of [-1, 1]) glow(box(.006, .016, .05, M0.amber, s * F.side * .8, mid + .026, .17));
-  // Primary gun pods under the wings: a second pair from level 4; heavier glowing pods for laser and plasma
-  const pod = k.p === 'plasma' || k.p === 'laser', pc = k.pl >= 4 ? 2 : 1;
+  if (k.e >= 1) for (const n of nz) {
+    const bell = mesh(kgeo('bell' + n.r, () => { const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(new THREE.Vector2(n.r * (.75 + .55 * t * t), t * .06)) } return new THREE.LatheGeometry(pts, 18).rotateX(PI / 2) }), M0.metal, g, n.p.x, n.p.y, n.p.z - .02);
+    M0.metal.side = THREE.DoubleSide; glow(ring(n.r * .82, .004, M0.glow, n.p.x, n.p.y, n.p.z - .015));
+    if (k.e >= 5) glow(ring(n.r * 1.15, .003, M0.glowS, n.p.x, n.p.y, n.p.z + .035)) }
+  if (k.e >= 3) for (const s of [-1, 1]) { const G0 = onHull(s * sideX * .9, -.15, true, .001); if (G0) { const sc = mesh(kgeo('scoop', () => { const sh = new THREE.Shape(); sh.moveTo(-.014, 0); sh.lineTo(.014, 0); sh.lineTo(.01, .06); sh.lineTo(-.01, .06); sh.closePath(); return new THREE.ExtrudeGeometry(sh, { depth: .012, bevelEnabled: false }).rotateX(PI / 2).translate(0, .012, -.03) }), M0.plate, G0); glow(box(.02, .004, .002, M0.glowS, 0, .006, -.031, G0)) } }
+  if (k.e >= 5) for (const s of [-1, 1]) { const G0 = onHull(s * sideX * .6, .3, true, .001, 0); if (G0) { const f = mesh(plateGeo(.004, .06, .03), M0.plate, G0); f.rotation.z = s * .35; f.position.y = .0 } }
+  // ---- Primary weapon pods, hung on struts from the underside; each gun has its own look; a second pair from level 4
+  const pc = k.pl >= 4 ? 2 : 1;
   for (let i = 0; i < pc; i++) for (const s of [-1, 1]) {
-    const f = .42 + i * .16, x = s * tw * f * (J.alien ? .55 : 1), z = wz(f), y = wy - .01;
-    cyl(pod ? .014 : .01, .17, M0.metal, x, y, z);
-    if (pod) glow(ball(.012, k.p === 'plasma' ? M0.blue : M0.amber, x, y, z - .09));
-    else for (const b of [-.005, .005]) cyl(.0035, .06, M0.plate, x + b, y, z - .11, 6);
+    const f = .38 + i * .17, x = s * tw * f, zb = J.alien ? .02 + f * .08 : tz - .06, sB = surf(x, zb, false), y0 = sB ? sB.p.y : F.bot, y = y0 - .022;
+    box(.004, .02, .03, M0.dark, x, y0 - .009, zb + .01);
+    const P = new THREE.Group(); put(P, x, y, zb);
+    if (k.p === 'laser') { cyl(.012, .016, .1, M0.plate, 0, 0, 0, 12, P); cyl(.005, .006, .12, M0.metal, 0, 0, -.1, 10, P); glow(cyl(.009, .009, .004, M0.glow, 0, 0, -.16, 14, P));
+      for (let j = 0; j < 3; j++) cyl(.016, .016, .004, M0.dark, 0, 0, -.02 + j * .02, 12, P) }
+    else if (k.p === 'scatter') { cyl(.015, .015, .08, M0.plate, 0, 0, 0, 12, P); const R = new THREE.Group(); put(R, 0, 0, -.07, P);
+      for (let j = 0; j < 5; j++) { const a = j * TAU / 5; cyl(.0035, .0035, .08, M0.metal, M.cos(a) * .009, M.sin(a) * .009, 0, 6, R) } spin(R, 'z', 2, 9) }
+    else if (k.p === 'plasma') { cyl(.011, .014, .09, M0.plate, 0, 0, .02, 12, P); const C = new THREE.Group(); put(C, 0, 0, -.06, P); glow(ball(.013, M0.glow, 0, 0, 0, C));
+      const r1 = glow(ring(.02, .0025, M0.glowS, 0, 0, 0, C)), r2 = glow(ring(.02, .0025, M0.glowS, 0, 0, 0, C)); r2.rotation.y = PI / 2; spin(C, 'x', 2.5); spin(r1, 'y', 4) }
+    else { cyl(.011, .013, .1, M0.plate, 0, 0, 0, 12, P);
+      for (const b of [-.0055, .0055]) cyl(.0034, .0034, .1, M0.metal, b, 0, -.09, 8, P);
+      for (let j = 0; j < 1 + M.min(3, k.pl >> 1); j++) glow(ring(.011, .0022, M0.glowS, 0, 0, -.06 - j * .018, P)) }
   }
-  // Secondary: missile rails or rocket pods further out, or a bomb under the belly
-  if (k.sec === 'homing' || k.sec === 'rockets') {
-    const n = k.sl >= 3 ? 2 : 1;
-    for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
-      const f = .7 + i * .12, x = s * tw * f * (J.alien ? .55 : 1), z = wz(f) + .02, y = wy - .012;
-      if (k.sec === 'homing') { cyl(.008, .13, M0.ord, x, y, z); const c = new THREE.Mesh(new THREE.ConeGeometry(.008, .035, 8).rotateX(-PI / 2), M0.red); c.position.set(x, y, z - .082); g.add(c) }
-      else { cyl(.017, .1, M0.ord, x, y, z); for (const b of [-1, 1]) cyl(.005, .01, M0.plate, x + b * .007, y, z - .055, 6) }
-    }
-  }
-  if (k.sec === 'bombs') { const b = new THREE.Mesh(new THREE.CapsuleGeometry(.022, .08 + k.sl * .01, 4, 10).rotateX(PI / 2), M0.ord); b.position.set(0, F.bot - .02, .04); b.castShadow = true; g.add(b) }
-  // Support: a barrier ring, a salvage dish or a nanite pod on the spine
-  if (k.u === 'barrier') { const t = new THREE.Mesh(new THREE.TorusGeometry(.032, .005, 6, 18), M0.blue); t.rotation.x = PI / 2; t.position.set(0, top + .004, .2); g.add(glow(t)) }
-  if (k.u === 'magnet') { const d = new THREE.Mesh(new THREE.ConeGeometry(.026, .018, 12, 1, true), M0.metal); d.position.set(0, top + .01, .18); g.add(d) }
-  if (k.u === 'nanites') glow(box(.026, .014, .045, M0.green, 0, top + .004, .2));
+  // ---- Secondary: missiles on an under-wing rail, a hex rocket pod, or a finned bomb on the belly
+  const under = (x, z, drop) => { const sB = surf(x, z, false), y0 = sB ? sB.p.y : F.bot; box(.004, drop, .03, M0.dark, x, y0 - drop / 2, z + .01); return y0 - drop };
+  if (k.sec === 'homing') for (const s of [-1, 1]) { const n = M.min(3, 1 + (k.sl >> 1)), x0 = s * tw * .66, z = J.alien ? .1 : tz + .02, y = under(x0, z, .014) - .008;
+    box(.012 + n * .012, .004, .14, M0.dark, x0, y + .006, z);
+    for (let i = 0; i < n; i++) { const x = x0 + (i - (n - 1) / 2) * .016, G0 = new THREE.Group(); put(G0, x, y, z);
+      cyl(.0055, .0055, .11, M0.ord, 0, 0, 0, 8, G0); cone(.0055, .03, M0.red, 0, 0, -.07, G0);
+      for (let j = 0; j < 4; j++) { const fn = mesh(kgeo('fin', () => new THREE.BoxGeometry(.012, .001, .018)), M0.dark, G0, 0, 0, .045); fn.rotation.z = j * PI / 4 } } }
+  if (k.sec === 'rockets') for (const s of [-1, 1]) { const x = s * tw * .66, z = J.alien ? .1 : tz + .02, y = under(x, z, .016) - .018;
+    cyl(.02, .02, .1, M0.plate, x, y, z, 6); cyl(.016, .016, .003, M0.dark, x, y, z - .051, 6); for (let j = 0; j < (k.sl >= 3 ? 7 : 4); j++) { const a = j * TAU / 6; cyl(.0035, .0035, .004, M0.red, x + (j ? M.cos(a) * .01 : 0), y + (j ? M.sin(a) * .01 : 0), z - .053, 6) } }
+  if (k.sec === 'bombs') { const y = under(0, .04, .01) - .02, B = new THREE.Group(); put(B, 0, y, .04);
+    mesh(kgeo('bomb' + k.sl, () => new THREE.CapsuleGeometry(.02, .07 + k.sl * .01, 4, 12).rotateX(PI / 2)), M0.ord, B);
+    glow(ring(.0205, .002, M0.glowS, 0, 0, -.02, B)); for (let j = 0; j < 4; j++) { const fn = mesh(kgeo('bfin', () => new THREE.BoxGeometry(.03, .002, .025)), M0.dark, B, 0, 0, .06); fn.rotation.z = j * PI / 4 } }
+  // ---- Support, on the back: a spinning halo generator, a turning salvage dish, a nanite canister, or drone clamps
+  const back = onHull(0, .24, true, .002);
+  if (back && k.u === 'barrier') { cyl(.004, .006, .03, M0.metal, 0, .015, 0, 8, back).rotation.x = 0; const H = new THREE.Group(); put(H, 0, .036, 0, back); glow(ring(.03, .004, M0.glow, 0, 0, 0, H)); glow(ring(.022, .002, M0.glowS, 0, 0, 0, H)).rotation.y = PI / 2; spin(H, 'y', 1.2) }
+  if (back && k.u === 'magnet') { const D = new THREE.Group(); put(D, 0, .016, 0, back); const d = mesh(kgeo('dish', () => new THREE.ConeGeometry(.03, .014, 18, 1, true)), M0.metal, D); d.rotation.x = PI; glow(ball(.005, M0.glow, 0, .012, 0, D)); spin(D, 'y', .9) }
+  if (back && k.u === 'nanites') { mesh(kgeo('can', () => new THREE.CapsuleGeometry(.012, .035, 4, 10).rotateX(PI / 2)), M0.glass, back, 0, .014, 0); for (const z of [-.025, .025]) cyl(.014, .014, .006, M0.plate, 0, .014, z, 10, back); J.anim.push({ k: 'pulse', mat: M0.glass, ph: 0, base: .9 }) }
+  if (k.u === 'drones') for (const s of [-1, 1]) { const G0 = onHull(s * tw * .5, J.alien ? .12 : tz + .05, true, .002); if (G0) { mesh(plateGeo(.02, .04, .006), M0.dark, G0); glow(ball(.004, M0.glow, 0, .01, -.016, G0)) } }
   m.add(g);
 }
+// module animation: spinning rings and rotors (faster while firing), pulsing reactor cells
+function kitAnim(J, dt, firing) {
+  if (!J.anim) return; const t = (J.at = (J.at || 0) + dt);
+  for (const a of J.anim) {
+    if (a.k === 'spin') a.o.rotation[a.ax] += a.sp * dt * (firing && a.fire ? a.fire : 1);
+    else a.mat.emissiveIntensity = a.base * (.55 + .45 * (.5 + .5 * M.sin(t * 5 - a.ph)));
+  }
+}
+
+// ================= the look: paint, finish, glow, trim, trail =================
+// Paint is mixed into the model's own textures in the shader (texture detail and panel lines survive), finish sets
+// roughness and metalness, glow recolours every light on the ship (engines, its own emissive parts, the modules, the
+// pulse bolts), trim colours the module plates, and the trail is drawn behind the engines in flight.
+function lookOf(k) { const d = { paint: 'stock', fin: 'stock', glow: 'ship', trim: 'gun', trail: 'none' }; return Object.assign(d, (S.look && S.look[k]) || {}, { ship: k }) }
+function lookItem(cat, key) { return (LOOKS[cat] || []).find(i => i.k === key) || LOOKS[cat][0] }
+function lookCol(cat, key, L) {
+  const it = lookItem(cat, key);
+  if (cat === 'glow' && it.k === 'ship') { const J = JETS[L.ship], A = J && ALIEN[J.spr]; return A ? A.glow : 0x46c8ff }
+  if (cat === 'trim' && it.k === 'hull') { const p = lookItem('paint', L.paint); return p.c ?? 0x3b434b }
+  return it.c;
+}
+function lookSig(L) { return [L.paint, L.fin, L.glow, L.trim, L.trail].join(',') }
+function applyLook(inner, L) {
+  const J = inner.userData.jet; if (!J || !J.alien) return; J.look = L;
+  const paint = lookItem('paint', L.paint), fin = lookItem('fin', L.fin), gc = new THREE.Color(lookCol('glow', L.glow, L));
+  inner.children[0].traverse(o => {
+    if (!o.isMesh || o.userData.noFlash || (J.kit && isKid(J.kit, o))) return;
+    if (!o.userData.m0) o.userData.m0 = o.material;
+    const src = [].concat(o.userData.m0), out = src.map(m0 => {
+      const m = m0.clone();
+      if (m.color && m.opacity > .95 && paint.c != null) {
+        const pc = new THREE.Color(paint.c), mx = paint.mix ?? .72;
+        if (m.map) m.map = paintedMap(m.map, pc, mx, paint.k);
+        if ('metalness' in m && fin.r == null) { m.metalness = M.min(m.metalness, .4); if (m.metalnessMap) m.metalnessMap = null }
+        else { const l = m.color.r * .3 + m.color.g * .59 + m.color.b * .11; m.color.lerp(pc.clone().multiplyScalar(M.min(1.2, .55 + l * .6)), mx); if (m.metalness > .6 && fin.r == null) m.metalness = .45 }
+      }
+      if (fin.r != null && 'roughness' in m) { m.roughness = fin.r; m.metalness = fin.m; m.envMapIntensity = fin.env ?? .45; if (fin.dk && m.color) m.color.multiplyScalar(fin.dk) }
+      if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b > .15 || m.emissiveMap)) { m.emissive.copy(gc) }
+      return m });
+    o.material = Array.isArray(o.userData.m0) ? out : out[0];
+  });
+  const FM = flameMatFor(gc.getHex()); for (const f of J.flames) f.material = FM;
+  J.glowCol = gc;
+}
+// paint baked into a copy of the texture: grey-scale detail times the paint colour, mixed over the original, so panel
+// lines and wear survive. Cached per texture and paint.
+const PMAP = {};
+function paintedMap(tex, col, mx, key) {
+  const id = tex.uuid + '|' + key; if (PMAP[id]) return PMAP[id];
+  const img = tex.image; if (!img || !img.width) return tex;
+  const W = M.min(img.width, 1024), H = M.min(img.height, 1024), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H); const d = x.getImageData(0, 0, W, H), a = d.data;
+  const lin = v => (v / 255) ** 2.2, srgb = v => M.round(255 * M.min(1, M.max(0, v)) ** (1 / 2.2)), cr = col.r, cg = col.g, cb = col.b; // col is linear
+  let avg = 0, n = 0; for (let i = 0; i < a.length; i += 64) { avg += lin(a[i]) * .3 + lin(a[i + 1]) * .59 + lin(a[i + 2]) * .11; n++ } avg = M.max(.02, avg / n);
+  // detail is kept relative to the texture's own average brightness, so a light paint also works on a dark hull
+  for (let i = 0; i < a.length; i += 4) { const r = lin(a[i]), g = lin(a[i + 1]), b = lin(a[i + 2]), l = .42 + .38 * M.min(1.8, M.sqrt((r * .3 + g * .59 + b * .11) / avg));
+    a[i] = srgb(r + (cr * l - r) * mx); a[i + 1] = srgb(g + (cg * l - g) * mx); a[i + 2] = srgb(b + (cb * l - b) * mx) }
+  x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = tex.colorSpace; t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.channel = tex.channel; t.anisotropy = tex.anisotropy;
+  return PMAP[id] = t;
+}
+function isKid(par, o) { for (let p = o; p; p = p.parent) if (p === par) return true; return false }
+// the player's ship, wingmen and the hangar all build through here so they always match
+function shipBuild(key, kit, L) { const m = jetMesh(key), lk = L || lookOf(key); applyLook(m, lk); if (kit) addKit(m, kit, lk); return m }

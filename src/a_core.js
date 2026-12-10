@@ -186,7 +186,7 @@ const DEF_SAVE = () => ({
   name: '', cr: 1200, xp: 0, lv: 1, pts: 0, perks: {}, jet: 'talon',
   jets: { talon: { a: 0, s: 0, e: 0, r: 0 } },
   arms: { vulcan: 1 }, eq: { p: 'vulcan', s: null, u: null }, bombs: 3,
-  prog: { 0: 0 }, stars: {}, best: {}, gauntlet: 0, tut: 0,
+  prog: { 0: 0 }, stars: {}, best: {}, gauntlet: 0, tut: 0, look: {}, lookOwn: {},
   set: { mus: .6, sfx: .85, shake: 1, rmo: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, hap: 1, diff: 1, sens: 1, q: 'auto' }
 });
 let S;

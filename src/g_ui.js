@@ -132,8 +132,8 @@ async function launch(mode, sec, idx) {
 }
 
 // ================= hangar =================
-let hgTab = 'jets', hgJet = S.jet, hgArm = S.eq.p;
-$('hgTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; hgTab = b.dataset.t; for (const t of $('hgTabs').children) t.classList.toggle('on', t === b); renderHangar(); sfx('click', .3) });
+let hgTab = 'jets', hgJet = S.jet, hgArm = S.eq.p, hgLookCat = 'paint', hgLookTry = null;
+$('hgTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; hgTab = b.dataset.t; hgLookTry = null; for (const t of $('hgTabs').children) t.classList.toggle('on', t === b); renderHangar(); sfx('click', .3) });
 const pips = (n, m = 5) => '<div class="pips">' + Array.from({ length: m }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('') + '</div>';
 const costTag = c => `<span class="cost${S.cr < c ? ' no' : ''}"><span class="cr" style="display:inline-flex"></span>${fmt(c)}</span>`;
 function statRows(rows) { return rows.map(([n, v, max, nv, txt]) => `<div class="stat"><span>${n}</span><div class="sb"><i style="width:${clamp(v / max * 100, 2, 100)}%"></i>${nv > v ? `<u style="left:${v / max * 100}%;width:${(nv - v) / max * 100}%"></u>` : ''}</div><em>${txt ?? M.round(v)}</em></div>`).join('') }
@@ -171,6 +171,23 @@ function renderHangar() {
     const bmax = JETS[S.jet].bombs + perk('pay');
     h += `<div class="sec" style="margin-top:16px">Mega Bombs</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>${S.bombs} / ${bmax}</b><div class="mu" style="font-size:12px">A wave that clears shots and hits everything ahead.</div></div>${S.bombs >= bmax ? '<span class="mu" style="font:400 12px Audiowide">FULL</span>' : `<button class="btn sm${S.cr < BOMB_COST ? ' dis' : ''}" data-cost="${BOMB_COST}" data-bomb>${costTag(BOMB_COST)}</button>`}</div>`;
     R.innerHTML = h; setHangarJet(S.jet);
+  } else if (hgTab === 'look') {
+    // the paint shop: pick a category, tap a swatch to try it on the ship, buy once, then wear it on any ship
+    const LK = lookOf(S.jet), items = LOOKS[hgLookCat], cur = LK[hgLookCat], sel = hgLookTry || cur;
+    const sw = it => { if (hgLookCat === 'fin') return `<span class="ic sw" style="background:radial-gradient(circle at 35% 30%,#fff ${it.k === 'chrome' ? 30 : it.k === 'gloss' ? 18 : 4}%,${it.k === 'stealth' ? '#1a1c20' : '#7d8790'} 60%,#2a2f35)"></span>`;
+      if (hgLookCat === 'trail') return `<span class="ic sw" style="background:${it.k === 'prism' ? 'conic-gradient(#ff4b4b,#ffd24a,#5cff8a,#46c8ff,#b07bff,#ff4b4b)' : it.k === 'embers' ? 'radial-gradient(#ffd27a,#d0461c)' : it.k === 'none' ? '#20252b' : 'linear-gradient(0deg,#46c8ff00,#46c8ff)'}"></span>`;
+      const c = hgLookCat === 'glow' ? lookCol('glow', it.k, LK) : hgLookCat === 'trim' && it.k === 'hull' ? lookCol('trim', 'hull', LK) : it.c, hex = c == null ? null : '#' + new THREE.Color(c).getHexString();
+      return `<span class="ic sw${hgLookCat === 'glow' ? ' gl' : ''}" style="background:${hex || 'linear-gradient(135deg,#9aa3ab 50%,#4a5158 50%)'};--g:${hex || '#fff'}"></span>` };
+    L.innerHTML = `<div class="seg lookseg">${LOOK_CATS.map(([c, n]) => `<button data-lcat="${c}" class="${c === hgLookCat ? 'on' : ''}">${n}</button>`).join('')}</div><div class="strip">` + items.map(it => { const own = !it.price || S.lookOwn[hgLookCat + ':' + it.k], lock = !own && S.lv < (it.lv || 0);
+      return `<button class="item${sel === it.k ? ' on' : ''}${hgLookTry === it.k && it.k !== cur ? ' try' : ''}${lock ? ' lock' : ''}" data-look="${it.k}">${sw(it)}<span class="t"><b>${it.n}</b><span>${cur === it.k ? 'Equipped' : own ? 'Owned' : lock ? 'Level ' + it.lv : fmt(it.price)}</span></span></button>` }).join('') + '</div>';
+    const it = items.find(i => i.k === sel) || items[0], own = !it.price || S.lookOwn[hgLookCat + ':' + it.k], lock = !own && S.lv < (it.lv || 0);
+    let h = `<div class="sec">${LOOK_CATS.find(c => c[0] === hgLookCat)[1]}</div><h3 style="font-size:20px">${it.n}</h3><div class="lookbar">${LOOK_CATS.map(([c, n]) => `<span>${n} <b>${lookItem(c, LK[c]).n}</b></span>`).join('')}</div>`;
+    if (it.k === cur) h += '<div class="mu" style="text-align:center;margin-top:10px">Equipped</div>';
+    else if (lock) h += `<div class="mu" style="text-align:center;margin-top:10px">Unlocks at Pilot Level ${it.lv}</div>`;
+    else if (own) h += `<button class="btn pri" style="width:100%;margin-top:10px" data-wearlook="${it.k}">Equip</button>`;
+    else h += `<button class="btn pri${S.cr < it.price ? ' dis' : ''}" data-cost="${it.price}" style="width:100%;margin-top:10px" data-buylook="${it.k}">Buy · ${costTag(it.price)}</button>`;
+    h += `<button class="btn sm" style="width:100%;margin-top:8px" id="lookRand">Randomise</button>`;
+    R.innerHTML = h; hgSetJet(S.jet);
   } else {
     const need = xpNeed(S.lv);
     L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:12px;margin-top:4px">${S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP'}</div><div class="sec">Perk Points</div><div style="font:400 28px Audiowide;color:var(--am)">${S.pts}</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks</button><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / 45 · Gauntlet Best ${fmt(S.gauntlet || 0)}</div>`;
@@ -205,6 +222,11 @@ $('hangar').addEventListener('click', e => {
   else if (d.fly) { S.jet = d.fly; S.bombs = M.min(S.bombs, JETS[S.jet].bombs + perk('pay')); save(); sfx('boost', .4); renderHangar() }
   else if (d.buyjet) { const j = JETS[d.buyjet]; if (S.cr >= j.price) { S.cr -= j.price; S.jets[d.buyjet] = { a: 0, s: 0, e: 0, r: 0 }; S.jet = d.buyjet; save(); sfx('pickup', .7, .7); toast(j.name + ' Unlocked'); renderHangar() } }
   else if (d.arm) { hgArm = d.arm; renderHangar(); sfx('click', .3); hgPeek() }
+  else if (d.lcat) { hgLookCat = d.lcat; hgLookTry = null; renderHangar(); sfx('click', .3, 1.2) }
+  else if (d.look) { const it = lookItem(hgLookCat, d.look); hgLookTry = d.look; renderHangar(); sfx('click', .3, 1.1); hgSpark && HG && HG.ship && hgSpark(HG.ship.position, 14) }
+  else if (d.buylook) { const it = lookItem(hgLookCat, d.buylook); if (S.cr >= it.price) { S.cr -= it.price; S.lookOwn[hgLookCat + ':' + it.k] = 1; wearLook(hgLookCat, it.k); sfx('pickup', .6, 1.1); toast(it.n + ' Equipped') } }
+  else if (d.wearlook) { wearLook(hgLookCat, d.wearlook); sfx('boost', .35, 1.3) }
+  else if (t.id === 'lookRand') { const L0 = lookOf(S.jet); for (const [c] of LOOK_CATS) { const own = LOOKS[c].filter(i => !i.price || S.lookOwn[c + ':' + i.k]); (S.look[S.jet] || (S.look[S.jet] = {}))[c] = pick(own).k } save(); hgLookTry = null; renderHangar(); sfx('uiswoosh', .3, 1.2) }
   else if (d.slot) { hgArm = S.eq[d.slot] || ARM_ORDER[d.slot][0]; renderHangar(); sfx('click', .3) }
   else if (d.buyarm) { const a = ARMS[d.buyarm]; if (S.cr >= a.price) { S.cr -= a.price; S.arms[d.buyarm] = 1; S.eq[a.slot] = d.buyarm; save(); sfx('pickup', .7, .8); toast(a.name + ' Equipped'); renderHangar() } }
   else if (d.uparm) { const lv = S.arms[d.uparm], c = armUpCost(d.uparm, lv); if (S.cr >= c && lv < 5) { S.cr -= c; S.arms[d.uparm]++; save(); sfx('pickup', .6, .9); renderHangar() } }
@@ -216,6 +238,7 @@ $('hangar').addEventListener('click', e => {
 function setHangarJet(k) { hgSetJet(k) }
 let hgOn = false;
 function hangarScene(on) { hgOn = on }
+function wearLook(cat, k) { (S.look[S.jet] || (S.look[S.jet] = {}))[cat] = k; hgLookTry = null; save(); renderHangar() }
 
 // ================= settings =================
 function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
@@ -253,19 +276,20 @@ const hudC = {};
 // Drive button pressed before it's charged: it shakes and tells you how far along it is
 // ---- story comms: types out one short line, holds, closes. Lines queue so nothing talks over anything ----
 const CQ = []; let cBusy = 0, cT = null, cLast = 0;
-function comms(who, line, pri) {
+const SPK = { HIVE: ['HIVE', 'hive', '#c46bff'], gen: ['GEN. HANK', 'gen', '#ffb347'], sgt: ['SGT. DUSTY', 'sgt', '#ffb347'] };
+function comms(who, line, pri, spk) {
   if (S.set.story === 0 || SHOWCASE || !G.on) return;
   if (!pri && (cBusy || G.t - cLast < 9)) return; // chatter waits its turn; story beats queue
-  if (cBusy) { if (CQ.length < 2) CQ.push([who, line]); return }
+  if (cBusy) { if (CQ.length < 2) CQ.push([who, line, spk]); return }
   cBusy = 1; cLast = G.t; const e = $('comms'), hive = who === 'HIVE';
   e.className = hive ? 'hive' : 'earth'; e.style.setProperty('--cc', hive ? '#c46bff' : '#ffb347');
-  e.querySelector('b').textContent = hive ? 'HIVE' : 'EARTH · INTERCEPT'; const tx = e.querySelector('.tx'); tx.textContent = '';
+  const sp = SPK[hive ? 'HIVE' : spk || 'sgt']; e.querySelector('b').textContent = sp[0]; e.querySelector('img').src = 'fx/p_' + sp[1] + '.webp'; const tx = e.querySelector('.tx'); tx.textContent = '';
   void e.offsetWidth; e.classList.add('on'); sfx('beep', .22, hive ? .55 : 1.4); if (!hive) sfx('uiswoosh', .08, .6);
-  let i = 0; clearInterval(cT); cT = setInterval(() => { i += 2; tx.textContent = line.slice(0, i); if (i % 6 === 0) sfx('click', .05, hive ? .6 : 1.7, .02); if (i >= line.length) { clearInterval(cT);
-    setTimeout(() => { e.classList.remove('on'); setTimeout(() => { cBusy = 0; const n = CQ.shift(); if (n) comms(n[0], n[1], 1) }, 300) }, 1500 + line.length * 38) } }, 28);
+  let i = 0; clearInterval(cT); cT = setInterval(() => { i += 2; tx.textContent = line.slice(0, i); if (i % 6 === 0) sfx('click', .05, hive ? .6 : 1.7, .02); if (i >= line.length) { clearInterval(cT); e.classList.add('done');
+    setTimeout(() => { e.classList.remove('on'); setTimeout(() => { cBusy = 0; const n = CQ.shift(); if (n) comms(n[0], n[1], 1, n[2]) }, 300) }, 1500 + line.length * 38) } }, 28);
 }
 function commsReset() { CQ.length = 0; clearInterval(cT); cBusy = 0; cLast = -99; $('comms').classList.remove('on') }
-function storyBeat(k) { if (G.mode === 'gauntlet') { if (k === 's') setTimeoutG(() => comms(...CHATTER.gauntlet[0], 1), 2.8); return } const st = STORY[G.sec] && STORY[G.sec][G.idx]; if (st && st[k]) comms(st[k][0], st[k][1], 1) }
+function storyBeat(k) { if (G.mode === 'gauntlet') { if (k === 's') setTimeoutG(() => comms(...CHATTER.gauntlet[0], 1), 2.8); return } const st = STORY[G.sec] && STORY[G.sec][G.idx]; if (st && st[k]) comms(st[k][0], st[k][1], 1, k === 's' || k === 'b' ? 'gen' : 'sgt') }
 function chatter(kind) { const L = CHATTER[kind]; if (L && M.random() < .55) comms(...pick(L)) }
 function objShort() { const o = G.mis.obj; switch (o.k) { case 'ground': return 'Ground ' + G.ground + '/' + o.v; case 'boats': return 'Boats ' + G.boats + '/' + o.v; case 'fuel': return 'Fuel ' + G.fuel + '/' + o.v; case 'air': return 'Air ' + G.air + '/' + o.v; case 'combo': return 'Combo x' + G.best + '/' + o.v; case 'hits': return 'Hits ' + (G.hitsTaken || 0) + '/' + o.v; case 'time': return M.floor(G.t) + '/' + o.v + 's' } return o.t }
 function driveNope() { const b = $('aOd'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('beep', .3, .7); buzz(1) }
@@ -316,3 +340,5 @@ if (window.JSSDEV) JSSDEV.setup({
     { label: 'No Damage', toggle: { get: () => !!DBG.god, set: v => { DBG.god = !!v } } },
   ]
 });
+
+for (const n of ['hive', 'gen', 'sgt']) { const im = new Image(); im.src = 'fx/p_' + n + '.webp' }

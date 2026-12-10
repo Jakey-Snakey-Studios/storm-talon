@@ -167,7 +167,7 @@ function jetMesh(key) { const j = JETS[key]; return j.spr && J3[j.spr] ? jet3D(j
 function spawnPlayer() {
   if (P.m) scene.remove(P.m);
   P.st = calcStats(); const st = P.st;
-  P.pcol = null; G.wave = null; G.waveCd = 0; dropWingmen(); P.aegis = 0; G.dry = 0; G.hitsTaken = 0; P.m = new THREE.Group(); const body = jetMesh(S.jet); addKit(body, kitOf(S.jet)); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
+  P.pcol = null; G.wave = null; G.waveCd = 0; dropWingmen(); P.aegis = 0; G.dry = 0; G.hitsTaken = 0; P.m = new THREE.Group(); const body = shipBuild(S.jet, kitOf(S.jet)); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
   P.mats = []; body.traverse(o => { if (o.isMesh && !o.userData.noFlash) P.mats.push([o, o.material]) });
   P.x = 0; P.z = FIELD.hz * .55; P.tx = P.x; P.tz = P.z; P.vx = P.vz = 0; P.hpMax = P.hp = st.hp; P.shMax = P.sh = st.sh; P.shT = 0; P.roll = 0; P.rollCd = 0; P.rollMax = st.roll; P.od = 0; P.odT = 0; P.odCue = 0;
   P.bombMax = st.bombs; P.bombs = M.min(S.bombs, st.bombs); P.alive = true; P.inv = 1.5; P.fireT = P.secT = 0; P.pow = 0; P.lowHp = false; document.body.classList.remove('lowhp'); P.pup = 0; P.sc = 1; P.pulse = 0; P.barrier = 0; P.barT = 3; P.bank = 0; P.flashT = 0;
@@ -189,7 +189,7 @@ function pShot(x, z, ang, spd, dmg, o = {}) {
 }
 // alien pulse rifle (think the pulse rifles in Aliens): crazy-fast energy rounds in the ship's engine colour,
 // star-shaped muzzle flashes and a hard electric chatter
-function alienCol() { const J = J3[JETS[S.jet].spr], h = J && J.glow ? J.glow : 0x46c8ff, c = new THREE.Color(h); return [M.min(1, c.r * .85 + .15), M.min(1, c.g * .85 + .15), M.min(1, c.b * .85 + .15)] }
+function alienCol() { const h = lookCol('glow', lookOf(S.jet).glow, lookOf(S.jet)), c = new THREE.Color(h); return [M.min(1, c.r * .85 + .15), M.min(1, c.g * .85 + .15), M.min(1, c.b * .85 + .15)] }
 function pulseFlash(x, y, z, c, hv) {
   // barrel end: a forked tongue of plasma thrown forward, a hard glint, and a small arc that jumps sideways off the gun
   const k = hv ? 1.5 : 1;
@@ -197,7 +197,7 @@ function pulseFlash(x, y, z, c, hv) {
   FXA.add({ x, y: y + .02, z: z - .1, life: .045, s0: 1.9 * k, s1: .8, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: 1, a1: 0 });
   if (M.random() < .4) FXA.add({ x: x + rnd(-.5, .5), y, z: z - .2, life: .06, s0: rnd(1.2, 2), s1: rnd(1.6, 2.4), f0: pick(PX.spark), rot: rnd(TAU), r: c[0], g: c[1], b: c[2], a0: .9, a1: 0 });
   // an overcharged round kicks a shock ring off the nose and leaves a streak of light down its lane
-  if (hv) { FXA.add({ x, y, z: z - .6, life: .16, s0: 1.2, s1: 5.5, sx: 1, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: .8, a1: 0 });
+  if (hv) { if (M.random() < .2) FXA.add({ x, y, z: z - 1.4, life: .1, s0: .8, s1: 2.6, sx: 1.6, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: .35, a1: 0 });
     FXA.add({ x, y, z: z - 9, life: .12, s0: 18, s1: 22, sx: .035, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: .5, a1: 0 }) }
 }
 // a pulse round landing: a splash of the ship's own colour, so hits read as alien energy and not as cannon shells
@@ -274,6 +274,18 @@ function fireWeapons(dt) {
   // drones
   for (const d of P.drones) { d.t -= dt; if (d.t <= 0) { d.t = .28 / st.rof; pShot(d.x, d.z - 1, 0, 150, (2.4 + st.ul * .8) * st.pdmg, { w: 'drone', len: 2.8, f: SH.drone, life: .55, fast: 1 }) } }
 }
+// engine trails, from the Trail customisation. Laid down per distance flown and per time, in the ship's glow colour
+const TRV = new THREE.Vector3();
+function shipTrail(dt) {
+  const tr = lookOf(S.jet).trail; if (tr === 'none' || !P.alive) return; const J = P.body.userData.jet; if (!J) return;
+  const c = P.pcol || (P.pcol = alienCol()); P.trT = (P.trT || 0) + dt;
+  for (const n of J.nozzles) { TRV.copy(n.p); TRV.z += .06; J.flames[0].parent.localToWorld(TRV); const x = TRV.x, z = TRV.z, y = AIR - .1;
+    if (tr === 'ion') { FXA.add({ x, y, z, vz: 26, life: .32, s0: 2.4, s1: .4, sx: .1, f0: PX.soft, r: c[0], g: c[1], b: c[2], a0: .9, a1: 0 }) }
+    else if (tr === 'comet') { FXA.add({ x: x + rnd(-.15, .15), y, z, vz: 18, vx: rnd(-1, 1), life: .5, s0: 1.8, s1: .2, f0: PX.soft, r: c[0], g: c[1], b: c[2], a0: .7, a1: 0 }); if (M.random() < .4) FXA.add({ x, y, z, vz: 22, life: .25, s0: 1, s1: .2, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: .9, a1: 0 }) }
+    else if (tr === 'embers') { if (M.random() < dt * 40) FXA.add({ x: x + rnd(-.3, .3), y, z, vz: rnd(10, 18), vx: rnd(-3, 3), life: rnd(.4, .8), s0: rnd(.4, .8), s1: 0, f0: pick(PX.star), rot: rnd(TAU), vr: rnd(-6, 6), r: 1, g: rnd(.45, .7), b: .2, a0: 1, a1: 0, drag: 1.5 }) }
+    else if (tr === 'prism') { const h = new THREE.Color().setHSL((P.trT * .6 + n.p.x) % 1, 1, .6); FXA.add({ x, y, z, vz: 24, life: .45, s0: 2.2, s1: .5, sx: .18, f0: PX.soft, r: h.r, g: h.g, b: h.b, a0: .9, a1: 0 }) }
+  }
+}
 function updatePlayer(dt) {
   const st = P.st; if (!P.alive) return;
   // movement: finger delta (relative) or keys/stick
@@ -334,6 +346,7 @@ function updatePlayer(dt) {
   const od = P.odT > 0, pz = (P.z - (P.pz ?? P.z)) / M.max(dt, 1e-3); P.pz = P.z;
   P.pitch = lerp(P.pitch || 0, clamp(-pz / 40, -.35, .35), M.min(1, dt * 8));
   P.body.rotation.x = -P.pitch * .5; P.recoil = M.max(0, (P.recoil || 0) - dt * 2); P.body.position.z = P.recoil * (M.random() * .6 + .4); // cannon kick
+  kitAnim(P.body.userData.jet, dt, P.firing); shipTrail(dt);
   animJet(P.body, dt, clamp(-P.vx / 25, -1, 1), clamp(-pz / 30, -1, 1), clamp(-P.vx / 40, -1, 1), od ? 1.6 : pz < -4 ? 1.25 : .75);
   jetVapour(P.body, P.x, AIR, P.z, M.max(0, M.abs(P.bank) - .35) * 2.2 + (od ? .5 : 0));
   if (od && M.random() < .5) FXA.add({ x: P.x + rnd(-1, 1), y: AIR, z: P.z + 1, vz: 16, life: .35, s0: 1.4, s1: .2, f0: 0, r: 1, g: .55, b: .25, a0: .5, a1: 0 });
@@ -823,14 +836,17 @@ function updatePicks(dt) {
   for (let i = PICKS.length - 1; i >= 0; i--) {
     const k = PICKS[i]; k.t += dt; const dx = P.x - k.x, dz = P.z - k.z, d = M.hypot(dx, dz);
     if (P.alive && (d < mr || G.ending)) { const sp = 28 + k.t * 6; k.vx = dx / d * sp; k.vz = dz / d * sp }
-    else { k.vx *= M.max(0, 1 - 2.5 * dt); k.vz = lerp(k.vz, k.type === 'cr' ? W.spd * .8 : W.spd * .35, M.min(1, dt * 2)); if (k.type !== 'cr') { k.vx += M.sin(k.t * 1.3 + k.seed) * 3 * dt; if (M.abs(k.x) > FIELD.hx - 3) k.vx -= M.sign(k.x) * 12 * dt } }
+    else if (k.type === 'cr') { k.vx *= M.max(0, 1 - 2.5 * dt); k.vz = lerp(k.vz, W.spd * .8, M.min(1, dt * 2)) }
+    else { // power-ups glide down the screen toward the ship with a gentle sway, never rushing past it
+      const tx = P.alive ? P.x : 0, sway = M.sin(k.t * 1.6 + k.seed) * 2.2, wantX = clamp((tx - k.x) * .55 + sway, -6, 6), wantZ = k.z < P.z - 2 ? 5.5 : 2;
+      k.vx = lerp(k.vx, wantX, M.min(1, dt * 1.6)); k.vz = lerp(k.vz, wantZ, M.min(1, dt * 1.6)) }
     k.x += k.vx * dt; k.z += k.vz * dt;
     if (P.alive && d < 1.6) { collect(k); dropCrate(k); PICKS.splice(i, 1); continue }
-    if (k.z > FIELD.hz + 3 || k.t > 16) { dropCrate(k); PICKS.splice(i, 1); continue }
+    if (k.z > FIELD.hz + 3 || k.t > 22) { dropCrate(k); PICKS.splice(i, 1); continue }
     // energy core: a glowing crystal in its colour inside a spinning ring, with a halo, a beam of light above it,
     // sparks orbiting it, a marker on the ground below, and a streak behind it when it's being pulled in
     if (!k.m) k.m = crateMesh(k.type);
-    const bc = CRATECOL[k.type] || [1, 1, 1], pul = .5 + .5 * M.sin(k.t * 6), fade = k.t > 13 ? (M.sin(k.t * 22) > 0 ? 1 : .25) : 1, X = k.x, Z = k.z, Yc = AIR + 1.2 + M.sin(k.t * 2.2) * .2;
+    const bc = CRATECOL[k.type] || [1, 1, 1], pul = .5 + .5 * M.sin(k.t * 6), fade = k.t > 19 ? (M.sin(k.t * 22) > 0 ? 1 : .25) : 1, X = k.x, Z = k.z, Yc = AIR + 1.2 + M.sin(k.t * 2.2) * .2;
     k.m.visible = fade > .5; k.m.position.set(X, Yc, Z); k.m.children[0].rotation.set(k.t * 1.6, k.t * 2.1, 0); k.m.children[1].rotation.set(PI / 2 + M.sin(k.t * 1.7) * .5, k.t * 2.6, 0); k.m.scale.setScalar(1 + pul * .12 + M.max(0, .5 - k.t) * 1.2);
     FXA.once({ x: X, y: Yc - .4, z: Z, s: 8 + pul * 2, f: PX.soft, r: bc[0] * .8, g: bc[1] * .8, b: bc[2] * .8, a: (.3 + pul * .15) * fade });
     FXA.once({ x: X, y: Yc - .1, z: Z, s: 6, f: PX.ring, rot: k.t * 2, r: bc[0], g: bc[1], b: bc[2], a: .85 * fade });
@@ -858,7 +874,7 @@ function pickMsg(t, col) { hint(t); const e = $('hint'); e.style.color = col; cl
 // wingmen: small copies of your own ship that hold formation, aim with your lock and peel away when their time is up
 function callWingmen(t) {
   P.wingT = t; if (P.wing && P.wing.length) return; P.wing = [];
-  for (const s of [-1, 1]) { const m = jetMesh(S.jet); m.rotation.y = PI; m.scale.multiplyScalar(.5); scene.add(m); P.wing.push({ m, s, x: P.x + s * 14, z: P.z + 12, t: rnd(.1) }) }
+  for (const s of [-1, 1]) { const m = shipBuild(S.jet, null); m.rotation.y = PI; m.scale.multiplyScalar(.5); scene.add(m); P.wing.push({ m, s, x: P.x + s * 14, z: P.z + 12, t: rnd(.1) }) }
 }
 function dropWingmen() { for (const d of P.wing || []) scene.remove(d.m); P.wing = []; P.wingT = 0 }
 function updateBuffs(dt) {

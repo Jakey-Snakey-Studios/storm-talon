@@ -364,9 +364,25 @@ body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transit
 }
 #hud .tl{width:auto!important;min-width:0;max-width:46vw;padding:7px 12px 7px 10px}
 #obj{margin-top:0}
+/* ===== Paint shop: swatches you can try on before you buy ===== */
+.item .ic.sw{border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff30,0 0 0 1px #0008;font-size:0}
+.item .ic.sw.gl{box-shadow:0 0 12px var(--g),inset 0 0 0 2px #fff6}
+.item.try{box-shadow:inset 0 0 0 2px var(--cy)!important}
+.lookbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+.lookbar span{font:600 12px 'Rajdhani';padding:3px 8px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1a;color:var(--mu)}
+.lookbar span b{color:var(--tx);font-weight:700}
+#hgL .lookseg{margin:0 0 6px}#hgL .lookseg button{min-height:36px;padding:8px 6px;font-size:11px}
 /* ===== story comms: a small radio box, bottom left, one line at a time ===== */
-#comms{position:absolute;left:calc(10px + var(--sl));bottom:calc(14px + var(--sb));max-width:min(330px,62vw);padding:8px 12px 9px 10px;background:#0b0f13d9;box-shadow:inset 0 0 0 1px var(--cc,#c46bff)88,0 6px 20px #0009;--cut:10px;clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));opacity:0;transform:translateX(-14px);transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.1);pointer-events:none;z-index:5}
+#comms{position:absolute;left:calc(10px + var(--sl));bottom:calc(14px + var(--sb));max-width:min(360px,68vw);padding:8px 12px 9px 10px;background:#0b0f13d9;box-shadow:inset 0 0 0 1px var(--cc,#c46bff)88,0 6px 20px #0009;--cut:10px;clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));opacity:0;transform:translateX(-14px);transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.1);pointer-events:none;z-index:5}
 #comms.on{opacity:1;transform:none}
+#comms{display:flex;gap:10px;align-items:center;padding:7px 12px 7px 7px}
+#comms .pic{position:relative;flex:0 0 64px;height:64px;overflow:hidden;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--cc) 35%,#0000),#05070a 75%);box-shadow:inset 0 0 0 1px var(--cc,#c46bff)66;--cut:8px;clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+#comms .pic img{width:100%;height:100%;object-fit:cover;display:block;animation:pTalk .32s ease-in-out infinite alternate;transform-origin:50% 90%}
+#comms .pic::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0006 2px 3px),linear-gradient(180deg,#0000 60%,color-mix(in srgb,var(--cc) 30%,#0000));mix-blend-mode:multiply;pointer-events:none;animation:pFlick 2.3s steps(1) infinite}
+#comms.done .pic img{animation:none}
+#comms .bd{min-width:0}
+@keyframes pTalk{0%{transform:translateY(0) scale(1)}100%{transform:translateY(-1px) scale(1.015)}}
+@keyframes pFlick{0%,92%,100%{opacity:1}94%{opacity:.4}96%{opacity:.9}}
 #comms .who{display:flex;align-items:center;gap:7px;font:400 12px 'Audiowide';letter-spacing:.12em;color:var(--cc,#c46bff);margin-bottom:3px}
 #comms .ic{width:9px;height:9px;background:var(--cc,#c46bff);box-shadow:0 0 8px var(--cc,#c46bff);animation:cBlink .6s steps(2) infinite}
 #comms.earth .ic{border-radius:50%}
@@ -476,7 +492,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
 
 <div id="hangar" class="scr">
   <div class="hdr"><button class="btn sm back" data-go="back">◀ Back</button><h2>Hangar</h2><span class="chip cr" id="hCred">0</span></div>
-  <div class="tabs" id="hgTabs"><button class="tab on" data-t="jets">Ships</button><button class="tab" data-t="arms">Weapons</button><button class="tab" data-t="pilot">Pilot</button></div>
+  <div class="tabs" id="hgTabs"><button class="tab on" data-t="jets">Ships</button><button class="tab" data-t="arms">Weapons</button><button class="tab" data-t="look">Paint</button><button class="tab" data-t="pilot">Pilot</button></div>
   <div id="hgWrap">
     <div class="pane" id="hgL"></div>
     <div id="hgView"><div class="drag">Drag to turn</div><div class="nm"><h3 id="hgName"></h3><div id="hgCls"></div></div></div>
@@ -502,7 +518,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
     <button class="act" id="aRoll" aria-label="Roll"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14.2-5"/><path d="M18.6 2.8v4.6h-4.6"/><path d="M20 12a8 8 0 0 1-14.2 5"/><path d="M5.4 21.2v-4.6h4.6"/></svg></span><span class="lb">Roll</span></button>
     <button class="act" id="aBomb" aria-label="Mega Bomb"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7" fill="currentColor"/><path d="M15.5 8.5 18 6M18 3v2M21 6h-2M20.2 3.8l-1.4 1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><span class="lb">Bomb</span><span class="n" id="bombN">3</span></button>
   </div>
-  <div id="comms"><div class="who"><span class="ic"></span><b></b></div><div class="tx"></div></div>
+  <div id="comms"><div class="pic"><img alt=""></div><div class="bd"><div class="who"><span class="ic"></span><b></b></div><div class="tx"></div></div></div>
   <div id="msg"></div>
   <div id="hint"></div>
   <div id="warn"></div>
@@ -552,6 +568,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
   <div><b>Player ships:</b> Silver Wing, Vtol Glider and The Sonic Wing by VertaScan; Death Row Spaceship by BlackniboGamestudio (Sketchfab, CC BY 4.0, adapted).</div>
   <div><b>Aircraft:</b> Zuujis aircraft pack (CC0), cleaned up in Blender.</div>
   <div><b>Trees and rocks:</b> Quaternius Stylized Nature MegaKit (CC0). <b>Vehicles, boats and bases:</b> Quaternius, KayKit and Kenney (CC0).</div>
+  <div><b>Comms portraits:</b> "Alien Creature take 3" by Rasmus82, "Sci-Fi Soldier" by ART_LOLL, "S.W.A.T Operator Cop" by SihaGames (Sketchfab, CC BY 4.0).</div>
   <div><b>Explosions and smoke:</b> Kenney (Explosion Pack, Smoke Particles), CC0.</div>
   <div><b>Music:</b> Tanner Helland, "Assault on Mist Castle", "Retribution" and "Destiny", CC BY 4.0. Kevin MacLeod (incompetech.com), "Shiny Tech", CC BY 4.0.</div>
   <div><b>Sound effects:</b> Sonniss GDC game audio bundles (royalty-free).</div>
@@ -751,7 +768,7 @@ const DEF_SAVE = () => ({
   name: '', cr: 1200, xp: 0, lv: 1, pts: 0, perks: {}, jet: 'talon',
   jets: { talon: { a: 0, s: 0, e: 0, r: 0 } },
   arms: { vulcan: 1 }, eq: { p: 'vulcan', s: null, u: null }, bombs: 3,
-  prog: { 0: 0 }, stars: {}, best: {}, gauntlet: 0, tut: 0,
+  prog: { 0: 0 }, stars: {}, best: {}, gauntlet: 0, tut: 0, look: {}, lookOwn: {},
   set: { mus: .6, sfx: .85, shake: 1, rmo: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, hap: 1, diff: 1, sens: 1, q: 'auto' }
 });
 let S;
@@ -979,6 +996,33 @@ const GROUNDS = {
   wind: { hp: 30, val: 100, xp: 6, r: 2 },
   mech: { hp: 30, val: 150, xp: 10, r: 1.7 },
 };
+// ---- the look: customisation, per ship. c = colour, price in credits, lv = pilot level to unlock ----
+const LOOKS = {
+  paint: [
+    { k: 'stock', n: 'Factory', c: null, price: 0 }, { k: 'void', n: 'Void', c: 0x23262d, price: 300 }, { k: 'bone', n: 'Bone', c: 0xe6dfcf, price: 300 },
+    { k: 'ember', n: 'Ember', c: 0xd0461c, price: 500 }, { k: 'acid', n: 'Acid', c: 0x7cc52c, price: 500 }, { k: 'abyss', n: 'Abyss', c: 0x2a49c8, price: 500 },
+    { k: 'blood', n: 'Blood Moon', c: 0x8e1420, price: 900, lv: 4 }, { k: 'ice', n: 'Glacier', c: 0x9fd8ee, price: 900, lv: 4 },
+    { k: 'gold', n: 'Royal Gold', c: 0xd9a63a, price: 2500, lv: 8 }, { k: 'onyx', n: 'Onyx', c: 0x0f1012, price: 2500, lv: 10, mix: .85 },
+  ],
+  fin: [
+    { k: 'stock', n: 'Factory', price: 0 }, { k: 'matte', n: 'Matte', r: .85, m: .12, price: 400 }, { k: 'gloss', n: 'Gloss', r: .34, m: .2, env: .5, price: 600 },
+    { k: 'chrome', n: 'Chrome', r: .32, m: 1, env: .85, price: 1800, lv: 6 }, { k: 'stealth', n: 'Stealth', r: .9, m: .2, dk: .45, price: 1500, lv: 5 },
+  ],
+  glow: [
+    { k: 'ship', n: 'Factory', price: 0 }, { k: 'cyan', n: 'Cyan', c: 0x46c8ff, price: 400 }, { k: 'lime', n: 'Lime', c: 0x9cff6a, price: 400 },
+    { k: 'ember', n: 'Ember', c: 0xff9a3c, price: 400 }, { k: 'violet', n: 'Violet', c: 0xb07bff, price: 400 }, { k: 'teal', n: 'Teal', c: 0x2fffd0, price: 700, lv: 3 },
+    { k: 'crimson', n: 'Crimson', c: 0xff3b3b, price: 900, lv: 5 }, { k: 'solar', n: 'Solar', c: 0xffd24a, price: 900, lv: 5 }, { k: 'white', n: 'White Star', c: 0xeaf6ff, price: 2000, lv: 9 },
+  ],
+  trim: [
+    { k: 'gun', n: 'Gunmetal', c: 0x3b434b, price: 0 }, { k: 'hull', n: 'Match Hull', c: null, price: 200 }, { k: 'black', n: 'Black', c: 0x16181b, price: 300 },
+    { k: 'bone', n: 'Bone', c: 0xcfc6b0, price: 300 }, { k: 'copper', n: 'Copper', c: 0xb0683a, price: 700, lv: 3 }, { k: 'brass', n: 'Brass', c: 0xc9a24a, price: 1200, lv: 6 },
+  ],
+  trail: [
+    { k: 'none', n: 'None', price: 0 }, { k: 'ion', n: 'Ion', price: 600 }, { k: 'comet', n: 'Comet', price: 900, lv: 3 },
+    { k: 'embers', n: 'Embers', price: 1200, lv: 5 }, { k: 'prism', n: 'Prism', price: 3000, lv: 10 },
+  ],
+};
+const LOOK_CATS = [['paint', 'Hull'], ['fin', 'Finish'], ['glow', 'Glow'], ['trim', 'Trim'], ['trail', 'Trail']];
 // ---- story: short comms lines, one at a time ----
 // HIVE: the mothership mind that sent you (cold, sure of itself). EARTH: their radio, picked up as you fly over
 // (frightened, then defiant). Each mission: s = start, m = halfway, b = before the boss or final wave, w = won.
@@ -1711,19 +1755,23 @@ function jetVapour(inner, x, y, z, amt) {
   for (const sd of [-1, 1]) SOFT.add({ x: x + sd * tx * c, y: y + sd * tx * M.sin(inner.rotation.z || 0) * .3, z: z + tz, vz: 6, life: .5, s0: .25, s1: .7, f0: 7, r: 1, g: 1, b: 1, a0: .45 * amt, a1: 0, gs: 1 });
 }
 
-// ================= physical upgrades (the jet's kit) =================
-// Every upgrade and equipped weapon shows on the airframe. Model space: nose toward -z, length 1, wingtip at J.tip.
-const KITM = {};
-function kitMats() {
-  if (KITM.plate) return KITM;
-  KITM.plate = new THREE.MeshStandardMaterial({ color: 0x3b434b, roughness: .5, metalness: .8 });
-  KITM.metal = new THREE.MeshStandardMaterial({ color: 0x8d969e, roughness: .35, metalness: .9 });
-  KITM.blue = new THREE.MeshStandardMaterial({ color: 0x0b2236, emissive: 0x2fa8ff, emissiveIntensity: 1.6, roughness: .3 });
-  KITM.amber = new THREE.MeshStandardMaterial({ color: 0x2a1a05, emissive: 0xffb000, emissiveIntensity: 1.4, roughness: .3 });
-  KITM.green = new THREE.MeshStandardMaterial({ color: 0x0c2410, emissive: 0x55ff8a, emissiveIntensity: 1.3, roughness: .3 });
-  KITM.ord = new THREE.MeshStandardMaterial({ color: 0x6d6a5c, roughness: .55, metalness: .35 });
-  KITM.red = new THREE.MeshStandardMaterial({ color: 0x7a1d14, roughness: .5, metalness: .2 });
-  return KITM;
+// ================= physical upgrades (the ship's kit) =================
+// Every upgrade and equipped weapon shows on the hull as a proper module: chamfered armour, emitter pylons with
+// spinning rings, bell nozzles, a reactor spine of pulsing cells, weapon pods that differ by weapon, real missiles on
+// rails. Plates take the ship's trim colour and every light takes its glow colour, so customising the look restyles
+// the modules too. Model space: nose toward -z, length 1, wingtip at J.tip.
+function kitMats(lk) {
+  const L = lk || lookOf(S.jet), trim = lookCol('trim', L.trim, L) ?? 0x3b434b, glw = new THREE.Color(lookCol('glow', L.glow, L));
+  const gm = (i = 1.6) => new THREE.MeshStandardMaterial({ color: glw.clone().multiplyScalar(.15), emissive: glw, emissiveIntensity: i, roughness: .3 });
+  return {
+    plate: new THREE.MeshStandardMaterial({ color: trim, roughness: .48, metalness: .75 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: .6, metalness: .6 }),
+    metal: new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: .38, metalness: .9 }),
+    glow: gm(1.7), glowS: gm(1.1),
+    ord: new THREE.MeshStandardMaterial({ color: 0x6d6a5c, roughness: .55, metalness: .35 }),
+    red: new THREE.MeshStandardMaterial({ color: 0x8a1d14, emissive: 0x3a0603, roughness: .5, metalness: .2 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x103318, emissive: 0x55ff8a, emissiveIntensity: .9, roughness: .15, transparent: true, opacity: .8 }),
+  };
 }
 function kitOf(jetKey) {
   const up = (S.jets && S.jets[jetKey]) || { a: 0, s: 0, e: 0, r: 0 };
@@ -1731,56 +1779,174 @@ function kitOf(jetKey) {
   return { a: up.a | 0, s: up.s | 0, e: up.e | 0, r: up.r | 0, p: mine ? S.eq.p : 'vulcan', pl: mine ? (S.arms[S.eq.p] || 1) : 1, sec: mine ? S.eq.s : null, sl: mine && S.eq.s ? (S.arms[S.eq.s] || 1) : 0, u: mine ? S.eq.u : null };
 }
 function kitSig(k) { return [k.a, k.s, k.e, k.r, k.p, k.pl, k.sec, k.sl, k.u].join(',') }
-function addKit(inner, k) {
-  const J = inner.userData.jet; if (!J) return; const m = inner.children[0], M0 = kitMats();
+const KG = {}; // shared geometry
+function kgeo(name, make) { return KG[name] || (KG[name] = make()) }
+// The hull is found by ray-casting onto the model itself, so modules sit on the skin of any ship shape: armour
+// plates follow the curve of the top surface, reactor cells run down the spine, gun pods hang on struts from the
+// underside. Results are cached per ship model.
+const KRAY = new THREE.Raycaster(), KV = new THREE.Vector3(), KD = new THREE.Vector3();
+function kitSurf(J, m, meshes, x, z, top) {
+  const key = (top ? 't' : 'b') + x.toFixed(3) + ',' + z.toFixed(3), C = J.surfC || (J.surfC = {}); if (C[key] !== undefined) return C[key];
+  const hit = (xx, zz) => { KV.set(xx, top ? 1 : -1, zz); m.localToWorld(KV); KD.set(0, top ? -1 : 1, 0).applyQuaternion(m.getWorldQuaternion(new THREE.Quaternion())); KRAY.set(KV, KD.normalize()); KRAY.far = 10;
+    const h = KRAY.intersectObjects(meshes, false)[0]; return h ? m.worldToLocal(h.point.clone()) : null };
+  const p = hit(x, z); if (!p) return C[key] = null;
+  const e = .012, px = hit(x + e, z), pz = hit(x, z + e); let n = V3(0, top ? 1 : -1, 0);
+  if (px && pz) { n = V3().crossVectors(pz.clone().sub(p), px.clone().sub(p)).normalize(); if ((n.y < 0) === top) n.negate() }
+  return C[key] = { p, n };
+}
+function addKit(inner, k, lk) {
+  const J = inner.userData.jet; if (!J) return; const m = inner.children[0], M0 = kitMats(lk);
   if (J.kit) { m.remove(J.kit); J.kit = null }
-  const g = new THREE.Group(); g.name = 'kit'; J.kit = g; J.glow = [];
+  inner.updateMatrixWorld(true);
+  const meshes = []; m.traverse(o => { if (o.isMesh && !o.userData.noFlash) meshes.push(o) });
+  const g = new THREE.Group(); g.name = 'kit'; J.kit = g; J.glow = []; J.anim = []; J.kitM = M0;
   const tw = J.tip.x, tz = J.tip.z, ty = J.tip.y || 0, F = J.fus || { top: .02, bot: -.1, side: .08 }, nz = J.nozzles;
-  const top = F.top, mid = (F.top + F.bot) / 2, wy = J.alien ? F.bot - .004 : ty - .014; // under the wing (jets) or the hull (alien craft)
-  // jets: a little forward on swept wings, further in toward the root; alien craft (flying wings, odd shapes): hung under the middle of the hull
-  const wz = s => J.alien ? .02 + s * .1 : tz - .1 + (1 - s) * .12;
-  const box = (w, h, d, mat, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o };
-  const cyl = (r, l, mat, x, y, z, seg = 10) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, seg).rotateX(PI / 2), mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o };
-  const ball = (r, mat, x, y, z) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat); o.position.set(x, y, z); g.add(o); return o };
+  const top = F.top, mid = (F.top + F.bot) / 2;
+  const put = (o, x, y, z, par = g) => { o.position.set(x, y, z); o.castShadow = true; par.add(o); return o };
   const glow = o => { o.userData.noFlash = true; J.glow.push(o); return o };
-  // Armour: plates along the fuselage sides, then over the wing roots, then a nose plate
-  if (k.a >= 1) for (const s of [-1, 1]) box(.014, .028, .2 + k.a * .025, M0.plate, s * (F.side * .78), mid + .01, .0);
-  if (k.a >= 3) for (const s of [-1, 1]) box(tw * .22, .01, .06, M0.plate, s * (F.side + tw * .12), ty + .006, wz(.35) + .04);
-  if (k.a >= 5) for (const s of [-1, 1]) box(.01, .02, .09, M0.plate, s * F.side * .5, mid - .005, -.22);
-  // Shield: glowing emitters on the wingtips, a dorsal node from level 3
-  if (k.s >= 1) for (const s of [-1, 1]) { cyl(.011, .08, M0.metal, s * tw * .97, ty, tz - .02); glow(ball(.011 + k.s * .0025, M0.blue, s * tw * .97, ty, tz - .065)) }
-  if (k.s >= 3) glow(ball(.014 + k.s * .002, M0.blue, 0, top + .008, .12));
-  // Engine: nozzle rings, intake scoops from level 3; the burner flame grows with level
+  const spin = (o, ax, sp, fire) => { J.anim.push({ o, k: 'spin', ax, sp, fire }); return o };
+  const surf = (x, z, t = true) => kitSurf(J, m, meshes, x, z, t);
+  const UP = V3(0, 1, 0);
+  // a group sitting on the hull at (x, z), its local +y along the surface normal
+  const onHull = (x, z, t = true, lift = .002, yaw = 0) => { const s = surf(x, z, t); if (!s) return null; const G0 = new THREE.Group(); G0.position.copy(s.p).addScaledVector(s.n, lift); G0.quaternion.setFromUnitVectors(UP, s.n); if (yaw) G0.rotateY(yaw); g.add(G0); return G0 };
+  const plateGeo = (w, d, h) => kgeo('pl' + [w, d, h].map(v => v.toFixed(3)).join('_'), () => { const r = M.min(w, d) * .25, sh = new THREE.Shape(); sh.moveTo(-w / 2 + r, -d / 2); sh.lineTo(w / 2 - r, -d / 2); sh.lineTo(w / 2, -d / 2 + r); sh.lineTo(w / 2, d / 2 - r); sh.lineTo(w / 2 - r, d / 2); sh.lineTo(-w / 2 + r, d / 2); sh.lineTo(-w / 2, d / 2 - r); sh.lineTo(-w / 2, -d / 2 + r); sh.closePath();
+    const e = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: h * .4, bevelSize: M.min(w, d) * .07, bevelSegments: 1 }); e.rotateX(-PI / 2); return e });
+  const mesh = (geo, mat, par, x = 0, y = 0, z = 0) => put(new THREE.Mesh(geo, mat), x, y, z, par);
+  const cyl = (r0, r1, l, mat, x, y, z, seg = 12, par) => mesh(kgeo('cy' + [r0, r1, l, seg].join('_'), () => new THREE.CylinderGeometry(r0, r1, l, seg).rotateX(PI / 2)), mat, par, x, y, z);
+  const ball = (r, mat, x, y, z, par) => mesh(kgeo('b' + r, () => new THREE.SphereGeometry(r, 14, 10)), mat, par, x, y, z);
+  const ring = (r, t, mat, x, y, z, par) => mesh(kgeo('r' + r + '_' + t, () => new THREE.TorusGeometry(r, t, 6, 24)), mat, par, x, y, z);
+  const cone = (r, l, mat, x, y, z, par) => mesh(kgeo('c' + r + '_' + l, () => new THREE.ConeGeometry(r, l, 10).rotateX(-PI / 2)), mat, par, x, y, z);
+  const box = (w, h, d, mat, x, y, z, par) => mesh(kgeo('bx' + [w, h, d].join('_'), () => new THREE.BoxGeometry(w, h, d)), mat, par, x, y, z);
+  // an armour plate on the skin: chamfered, a glowing seam along its inner edge from level 2
+  const armour = (x, z, w, d, yaw = 0) => { const G0 = onHull(x, z, true, .001, yaw); if (!G0) return; mesh(plateGeo(w, d, .005), M0.plate, G0);
+    if (k.a >= 2) glow(box(.002, .0025, d * .8, M0.glowS, -M.sign(x || 1) * w * .42, .007, 0, G0)); for (const sz of [-1, 1]) box(.004, .003, .004, M0.metal, M.sign(x || 1) * w * .3, .007, sz * d * .32, G0) };
+  const sideX = M.max(F.side * 1.1, tw * .16);
+
+  // ---- Armour: plates follow the top skin; more of them with level, then a nose cap
+  if (k.a >= 1) { const rows = [[sideX, .04, .05, .1], [sideX * 1.05, -.08, .045, .07]];
+    if (k.a >= 3) rows.push([tw * .4, tz + .02, .07, .06], [sideX * 1.1, .17, .045, .08]);
+    if (k.a >= 4) rows.push([tw * .6, tz + .03, .06, .05]);
+    for (const [x, z, w, d] of rows) for (const s of [-1, 1]) armour(s * x, z, w, d, s * .05);
+    if (k.a >= 5) { const G0 = onHull(0, -.3, true, .002); if (G0) { mesh(plateGeo(.05, .07, .006), M0.plate, G0); for (const s of [-1, 1]) cone(.005, .04, M0.metal, s * .016, .006, -.045, G0) } } }
+  // ---- Reactor: a raised spine of cells along the centre line that pulse in sequence; heat-sink fins from 4
+  if (k.r >= 1) { const n = 2 + k.r;
+    for (let i = 0; i < n; i++) { const z = -.06 + i * .045, G0 = onHull(0, z, true, .002); if (!G0) continue; mesh(plateGeo(.03, .036, .006), M0.dark, G0);
+      const mt = M0.glow.clone(); glow(box(.018, .006, .02, mt, 0, .008, 0, G0)); J.anim.push({ k: 'pulse', mat: mt, ph: i * .7, base: 1.6 }) }
+    if (k.r >= 4) for (const s of [-1, 1]) { const G0 = onHull(s * sideX * .75, .2, true, .001); if (G0) for (let i = 0; i < 4; i++) box(.026, .014, .003, M0.plate, 0, .008, -.015 + i * .01, G0) } }
+  // ---- Shield: emitter pylons on the wingtips with a glowing core and a spinning ring; a dorsal emitter with orbiting nodes from 3
+  if (k.s >= 1) for (const s of [-1, 1]) { const x = s * tw * .97, z = tz - .01;
+    cyl(.01, .005, .1, M0.metal, x, ty, z); glow(ball(.01 + k.s * .002, M0.glow, x, ty, z - .065));
+    const rg = new THREE.Group(); put(rg, x, ty, z - .065); glow(ring(.022 + k.s * .002, .0025, M0.glowS, 0, 0, 0, rg)); spin(rg, 'y', 2.2 * s);
+    if (k.s >= 5) { const r2 = glow(ring(.03, .0018, M0.glowS, 0, 0, 0, rg)); r2.rotation.x = PI / 2 } }
+  if (k.s >= 3) { const G0 = onHull(0, .12, true, .002); if (G0) { cyl(.006, .008, .02, M0.metal, 0, .008, 0, 8, G0).rotation.x = 0; const og = new THREE.Group(); put(og, 0, .03, 0, G0); glow(ball(.011, M0.glow, 0, 0, 0, og));
+    for (let i = 0; i < 3; i++) { const a = i * TAU / 3; glow(ball(.005, M0.glow, M.cos(a) * .026, 0, M.sin(a) * .026, og)) } spin(og, 'y', 1.6) } }
+  // ---- Engine: bell nozzles with a hot inner ring; intake scoops on the skin from 3; stabiliser fins and extra rings at 5
   J.fk = 1 + k.e * .14;
-  if (k.e >= 1) for (const n of nz) { const t = new THREE.Mesh(new THREE.TorusGeometry(n.r * .98, .005 + k.e * .001, 6, 16), M0.metal); t.position.copy(n.p); g.add(t) }
-  if (k.e >= 3) for (const s of [-1, 1]) box(.022, .022, .09, M0.plate, s * (F.side * .9), F.bot + .02, -.1);
-  // Reactor: a glowing spine strip, side vents from level 4
-  if (k.r >= 1) glow(box(.01, .006, .1 + k.r * .035, M0.amber, 0, top + .002, .02));
-  if (k.r >= 4) for (const s of [-1, 1]) glow(box(.006, .016, .05, M0.amber, s * F.side * .8, mid + .026, .17));
-  // Primary gun pods under the wings: a second pair from level 4; heavier glowing pods for laser and plasma
-  const pod = k.p === 'plasma' || k.p === 'laser', pc = k.pl >= 4 ? 2 : 1;
+  if (k.e >= 1) for (const n of nz) {
+    const bell = mesh(kgeo('bell' + n.r, () => { const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(new THREE.Vector2(n.r * (.75 + .55 * t * t), t * .06)) } return new THREE.LatheGeometry(pts, 18).rotateX(PI / 2) }), M0.metal, g, n.p.x, n.p.y, n.p.z - .02);
+    M0.metal.side = THREE.DoubleSide; glow(ring(n.r * .82, .004, M0.glow, n.p.x, n.p.y, n.p.z - .015));
+    if (k.e >= 5) glow(ring(n.r * 1.15, .003, M0.glowS, n.p.x, n.p.y, n.p.z + .035)) }
+  if (k.e >= 3) for (const s of [-1, 1]) { const G0 = onHull(s * sideX * .9, -.15, true, .001); if (G0) { const sc = mesh(kgeo('scoop', () => { const sh = new THREE.Shape(); sh.moveTo(-.014, 0); sh.lineTo(.014, 0); sh.lineTo(.01, .06); sh.lineTo(-.01, .06); sh.closePath(); return new THREE.ExtrudeGeometry(sh, { depth: .012, bevelEnabled: false }).rotateX(PI / 2).translate(0, .012, -.03) }), M0.plate, G0); glow(box(.02, .004, .002, M0.glowS, 0, .006, -.031, G0)) } }
+  if (k.e >= 5) for (const s of [-1, 1]) { const G0 = onHull(s * sideX * .6, .3, true, .001, 0); if (G0) { const f = mesh(plateGeo(.004, .06, .03), M0.plate, G0); f.rotation.z = s * .35; f.position.y = .0 } }
+  // ---- Primary weapon pods, hung on struts from the underside; each gun has its own look; a second pair from level 4
+  const pc = k.pl >= 4 ? 2 : 1;
   for (let i = 0; i < pc; i++) for (const s of [-1, 1]) {
-    const f = .42 + i * .16, x = s * tw * f * (J.alien ? .55 : 1), z = wz(f), y = wy - .01;
-    cyl(pod ? .014 : .01, .17, M0.metal, x, y, z);
-    if (pod) glow(ball(.012, k.p === 'plasma' ? M0.blue : M0.amber, x, y, z - .09));
-    else for (const b of [-.005, .005]) cyl(.0035, .06, M0.plate, x + b, y, z - .11, 6);
+    const f = .38 + i * .17, x = s * tw * f, zb = J.alien ? .02 + f * .08 : tz - .06, sB = surf(x, zb, false), y0 = sB ? sB.p.y : F.bot, y = y0 - .022;
+    box(.004, .02, .03, M0.dark, x, y0 - .009, zb + .01);
+    const P = new THREE.Group(); put(P, x, y, zb);
+    if (k.p === 'laser') { cyl(.012, .016, .1, M0.plate, 0, 0, 0, 12, P); cyl(.005, .006, .12, M0.metal, 0, 0, -.1, 10, P); glow(cyl(.009, .009, .004, M0.glow, 0, 0, -.16, 14, P));
+      for (let j = 0; j < 3; j++) cyl(.016, .016, .004, M0.dark, 0, 0, -.02 + j * .02, 12, P) }
+    else if (k.p === 'scatter') { cyl(.015, .015, .08, M0.plate, 0, 0, 0, 12, P); const R = new THREE.Group(); put(R, 0, 0, -.07, P);
+      for (let j = 0; j < 5; j++) { const a = j * TAU / 5; cyl(.0035, .0035, .08, M0.metal, M.cos(a) * .009, M.sin(a) * .009, 0, 6, R) } spin(R, 'z', 2, 9) }
+    else if (k.p === 'plasma') { cyl(.011, .014, .09, M0.plate, 0, 0, .02, 12, P); const C = new THREE.Group(); put(C, 0, 0, -.06, P); glow(ball(.013, M0.glow, 0, 0, 0, C));
+      const r1 = glow(ring(.02, .0025, M0.glowS, 0, 0, 0, C)), r2 = glow(ring(.02, .0025, M0.glowS, 0, 0, 0, C)); r2.rotation.y = PI / 2; spin(C, 'x', 2.5); spin(r1, 'y', 4) }
+    else { cyl(.011, .013, .1, M0.plate, 0, 0, 0, 12, P);
+      for (const b of [-.0055, .0055]) cyl(.0034, .0034, .1, M0.metal, b, 0, -.09, 8, P);
+      for (let j = 0; j < 1 + M.min(3, k.pl >> 1); j++) glow(ring(.011, .0022, M0.glowS, 0, 0, -.06 - j * .018, P)) }
   }
-  // Secondary: missile rails or rocket pods further out, or a bomb under the belly
-  if (k.sec === 'homing' || k.sec === 'rockets') {
-    const n = k.sl >= 3 ? 2 : 1;
-    for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
-      const f = .7 + i * .12, x = s * tw * f * (J.alien ? .55 : 1), z = wz(f) + .02, y = wy - .012;
-      if (k.sec === 'homing') { cyl(.008, .13, M0.ord, x, y, z); const c = new THREE.Mesh(new THREE.ConeGeometry(.008, .035, 8).rotateX(-PI / 2), M0.red); c.position.set(x, y, z - .082); g.add(c) }
-      else { cyl(.017, .1, M0.ord, x, y, z); for (const b of [-1, 1]) cyl(.005, .01, M0.plate, x + b * .007, y, z - .055, 6) }
-    }
-  }
-  if (k.sec === 'bombs') { const b = new THREE.Mesh(new THREE.CapsuleGeometry(.022, .08 + k.sl * .01, 4, 10).rotateX(PI / 2), M0.ord); b.position.set(0, F.bot - .02, .04); b.castShadow = true; g.add(b) }
-  // Support: a barrier ring, a salvage dish or a nanite pod on the spine
-  if (k.u === 'barrier') { const t = new THREE.Mesh(new THREE.TorusGeometry(.032, .005, 6, 18), M0.blue); t.rotation.x = PI / 2; t.position.set(0, top + .004, .2); g.add(glow(t)) }
-  if (k.u === 'magnet') { const d = new THREE.Mesh(new THREE.ConeGeometry(.026, .018, 12, 1, true), M0.metal); d.position.set(0, top + .01, .18); g.add(d) }
-  if (k.u === 'nanites') glow(box(.026, .014, .045, M0.green, 0, top + .004, .2));
+  // ---- Secondary: missiles on an under-wing rail, a hex rocket pod, or a finned bomb on the belly
+  const under = (x, z, drop) => { const sB = surf(x, z, false), y0 = sB ? sB.p.y : F.bot; box(.004, drop, .03, M0.dark, x, y0 - drop / 2, z + .01); return y0 - drop };
+  if (k.sec === 'homing') for (const s of [-1, 1]) { const n = M.min(3, 1 + (k.sl >> 1)), x0 = s * tw * .66, z = J.alien ? .1 : tz + .02, y = under(x0, z, .014) - .008;
+    box(.012 + n * .012, .004, .14, M0.dark, x0, y + .006, z);
+    for (let i = 0; i < n; i++) { const x = x0 + (i - (n - 1) / 2) * .016, G0 = new THREE.Group(); put(G0, x, y, z);
+      cyl(.0055, .0055, .11, M0.ord, 0, 0, 0, 8, G0); cone(.0055, .03, M0.red, 0, 0, -.07, G0);
+      for (let j = 0; j < 4; j++) { const fn = mesh(kgeo('fin', () => new THREE.BoxGeometry(.012, .001, .018)), M0.dark, G0, 0, 0, .045); fn.rotation.z = j * PI / 4 } } }
+  if (k.sec === 'rockets') for (const s of [-1, 1]) { const x = s * tw * .66, z = J.alien ? .1 : tz + .02, y = under(x, z, .016) - .018;
+    cyl(.02, .02, .1, M0.plate, x, y, z, 6); cyl(.016, .016, .003, M0.dark, x, y, z - .051, 6); for (let j = 0; j < (k.sl >= 3 ? 7 : 4); j++) { const a = j * TAU / 6; cyl(.0035, .0035, .004, M0.red, x + (j ? M.cos(a) * .01 : 0), y + (j ? M.sin(a) * .01 : 0), z - .053, 6) } }
+  if (k.sec === 'bombs') { const y = under(0, .04, .01) - .02, B = new THREE.Group(); put(B, 0, y, .04);
+    mesh(kgeo('bomb' + k.sl, () => new THREE.CapsuleGeometry(.02, .07 + k.sl * .01, 4, 12).rotateX(PI / 2)), M0.ord, B);
+    glow(ring(.0205, .002, M0.glowS, 0, 0, -.02, B)); for (let j = 0; j < 4; j++) { const fn = mesh(kgeo('bfin', () => new THREE.BoxGeometry(.03, .002, .025)), M0.dark, B, 0, 0, .06); fn.rotation.z = j * PI / 4 } }
+  // ---- Support, on the back: a spinning halo generator, a turning salvage dish, a nanite canister, or drone clamps
+  const back = onHull(0, .24, true, .002);
+  if (back && k.u === 'barrier') { cyl(.004, .006, .03, M0.metal, 0, .015, 0, 8, back).rotation.x = 0; const H = new THREE.Group(); put(H, 0, .036, 0, back); glow(ring(.03, .004, M0.glow, 0, 0, 0, H)); glow(ring(.022, .002, M0.glowS, 0, 0, 0, H)).rotation.y = PI / 2; spin(H, 'y', 1.2) }
+  if (back && k.u === 'magnet') { const D = new THREE.Group(); put(D, 0, .016, 0, back); const d = mesh(kgeo('dish', () => new THREE.ConeGeometry(.03, .014, 18, 1, true)), M0.metal, D); d.rotation.x = PI; glow(ball(.005, M0.glow, 0, .012, 0, D)); spin(D, 'y', .9) }
+  if (back && k.u === 'nanites') { mesh(kgeo('can', () => new THREE.CapsuleGeometry(.012, .035, 4, 10).rotateX(PI / 2)), M0.glass, back, 0, .014, 0); for (const z of [-.025, .025]) cyl(.014, .014, .006, M0.plate, 0, .014, z, 10, back); J.anim.push({ k: 'pulse', mat: M0.glass, ph: 0, base: .9 }) }
+  if (k.u === 'drones') for (const s of [-1, 1]) { const G0 = onHull(s * tw * .5, J.alien ? .12 : tz + .05, true, .002); if (G0) { mesh(plateGeo(.02, .04, .006), M0.dark, G0); glow(ball(.004, M0.glow, 0, .01, -.016, G0)) } }
   m.add(g);
 }
+// module animation: spinning rings and rotors (faster while firing), pulsing reactor cells
+function kitAnim(J, dt, firing) {
+  if (!J.anim) return; const t = (J.at = (J.at || 0) + dt);
+  for (const a of J.anim) {
+    if (a.k === 'spin') a.o.rotation[a.ax] += a.sp * dt * (firing && a.fire ? a.fire : 1);
+    else a.mat.emissiveIntensity = a.base * (.55 + .45 * (.5 + .5 * M.sin(t * 5 - a.ph)));
+  }
+}
+
+// ================= the look: paint, finish, glow, trim, trail =================
+// Paint is mixed into the model's own textures in the shader (texture detail and panel lines survive), finish sets
+// roughness and metalness, glow recolours every light on the ship (engines, its own emissive parts, the modules, the
+// pulse bolts), trim colours the module plates, and the trail is drawn behind the engines in flight.
+function lookOf(k) { const d = { paint: 'stock', fin: 'stock', glow: 'ship', trim: 'gun', trail: 'none' }; return Object.assign(d, (S.look && S.look[k]) || {}, { ship: k }) }
+function lookItem(cat, key) { return (LOOKS[cat] || []).find(i => i.k === key) || LOOKS[cat][0] }
+function lookCol(cat, key, L) {
+  const it = lookItem(cat, key);
+  if (cat === 'glow' && it.k === 'ship') { const J = JETS[L.ship], A = J && ALIEN[J.spr]; return A ? A.glow : 0x46c8ff }
+  if (cat === 'trim' && it.k === 'hull') { const p = lookItem('paint', L.paint); return p.c ?? 0x3b434b }
+  return it.c;
+}
+function lookSig(L) { return [L.paint, L.fin, L.glow, L.trim, L.trail].join(',') }
+function applyLook(inner, L) {
+  const J = inner.userData.jet; if (!J || !J.alien) return; J.look = L;
+  const paint = lookItem('paint', L.paint), fin = lookItem('fin', L.fin), gc = new THREE.Color(lookCol('glow', L.glow, L));
+  inner.children[0].traverse(o => {
+    if (!o.isMesh || o.userData.noFlash || (J.kit && isKid(J.kit, o))) return;
+    if (!o.userData.m0) o.userData.m0 = o.material;
+    const src = [].concat(o.userData.m0), out = src.map(m0 => {
+      const m = m0.clone();
+      if (m.color && m.opacity > .95 && paint.c != null) {
+        const pc = new THREE.Color(paint.c), mx = paint.mix ?? .72;
+        if (m.map) m.map = paintedMap(m.map, pc, mx, paint.k);
+        if ('metalness' in m && fin.r == null) { m.metalness = M.min(m.metalness, .4); if (m.metalnessMap) m.metalnessMap = null }
+        else { const l = m.color.r * .3 + m.color.g * .59 + m.color.b * .11; m.color.lerp(pc.clone().multiplyScalar(M.min(1.2, .55 + l * .6)), mx); if (m.metalness > .6 && fin.r == null) m.metalness = .45 }
+      }
+      if (fin.r != null && 'roughness' in m) { m.roughness = fin.r; m.metalness = fin.m; m.envMapIntensity = fin.env ?? .45; if (fin.dk && m.color) m.color.multiplyScalar(fin.dk) }
+      if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b > .15 || m.emissiveMap)) { m.emissive.copy(gc) }
+      return m });
+    o.material = Array.isArray(o.userData.m0) ? out : out[0];
+  });
+  const FM = flameMatFor(gc.getHex()); for (const f of J.flames) f.material = FM;
+  J.glowCol = gc;
+}
+// paint baked into a copy of the texture: grey-scale detail times the paint colour, mixed over the original, so panel
+// lines and wear survive. Cached per texture and paint.
+const PMAP = {};
+function paintedMap(tex, col, mx, key) {
+  const id = tex.uuid + '|' + key; if (PMAP[id]) return PMAP[id];
+  const img = tex.image; if (!img || !img.width) return tex;
+  const W = M.min(img.width, 1024), H = M.min(img.height, 1024), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H); const d = x.getImageData(0, 0, W, H), a = d.data;
+  const lin = v => (v / 255) ** 2.2, srgb = v => M.round(255 * M.min(1, M.max(0, v)) ** (1 / 2.2)), cr = col.r, cg = col.g, cb = col.b; // col is linear
+  let avg = 0, n = 0; for (let i = 0; i < a.length; i += 64) { avg += lin(a[i]) * .3 + lin(a[i + 1]) * .59 + lin(a[i + 2]) * .11; n++ } avg = M.max(.02, avg / n);
+  // detail is kept relative to the texture's own average brightness, so a light paint also works on a dark hull
+  for (let i = 0; i < a.length; i += 4) { const r = lin(a[i]), g = lin(a[i + 1]), b = lin(a[i + 2]), l = .42 + .38 * M.min(1.8, M.sqrt((r * .3 + g * .59 + b * .11) / avg));
+    a[i] = srgb(r + (cr * l - r) * mx); a[i + 1] = srgb(g + (cg * l - g) * mx); a[i + 2] = srgb(b + (cb * l - b) * mx) }
+  x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = tex.colorSpace; t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.channel = tex.channel; t.anisotropy = tex.anisotropy;
+  return PMAP[id] = t;
+}
+function isKid(par, o) { for (let p = o; p; p = p.parent) if (p === par) return true; return false }
+// the player's ship, wingmen and the hangar all build through here so they always match
+function shipBuild(key, kit, L) { const m = jetMesh(key), lk = L || lookOf(key); applyLook(m, lk); if (kit) addKit(m, kit, lk); return m }
 
 // ================= models =================
 const SHIPMAT = {};
@@ -1951,7 +2117,7 @@ function jetMesh(key) { const j = JETS[key]; return j.spr && J3[j.spr] ? jet3D(j
 function spawnPlayer() {
   if (P.m) scene.remove(P.m);
   P.st = calcStats(); const st = P.st;
-  P.pcol = null; G.wave = null; G.waveCd = 0; dropWingmen(); P.aegis = 0; G.dry = 0; G.hitsTaken = 0; P.m = new THREE.Group(); const body = jetMesh(S.jet); addKit(body, kitOf(S.jet)); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
+  P.pcol = null; G.wave = null; G.waveCd = 0; dropWingmen(); P.aegis = 0; G.dry = 0; G.hitsTaken = 0; P.m = new THREE.Group(); const body = shipBuild(S.jet, kitOf(S.jet)); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
   P.mats = []; body.traverse(o => { if (o.isMesh && !o.userData.noFlash) P.mats.push([o, o.material]) });
   P.x = 0; P.z = FIELD.hz * .55; P.tx = P.x; P.tz = P.z; P.vx = P.vz = 0; P.hpMax = P.hp = st.hp; P.shMax = P.sh = st.sh; P.shT = 0; P.roll = 0; P.rollCd = 0; P.rollMax = st.roll; P.od = 0; P.odT = 0; P.odCue = 0;
   P.bombMax = st.bombs; P.bombs = M.min(S.bombs, st.bombs); P.alive = true; P.inv = 1.5; P.fireT = P.secT = 0; P.pow = 0; P.lowHp = false; document.body.classList.remove('lowhp'); P.pup = 0; P.sc = 1; P.pulse = 0; P.barrier = 0; P.barT = 3; P.bank = 0; P.flashT = 0;
@@ -1973,7 +2139,7 @@ function pShot(x, z, ang, spd, dmg, o = {}) {
 }
 // alien pulse rifle (think the pulse rifles in Aliens): crazy-fast energy rounds in the ship's engine colour,
 // star-shaped muzzle flashes and a hard electric chatter
-function alienCol() { const J = J3[JETS[S.jet].spr], h = J && J.glow ? J.glow : 0x46c8ff, c = new THREE.Color(h); return [M.min(1, c.r * .85 + .15), M.min(1, c.g * .85 + .15), M.min(1, c.b * .85 + .15)] }
+function alienCol() { const h = lookCol('glow', lookOf(S.jet).glow, lookOf(S.jet)), c = new THREE.Color(h); return [M.min(1, c.r * .85 + .15), M.min(1, c.g * .85 + .15), M.min(1, c.b * .85 + .15)] }
 function pulseFlash(x, y, z, c, hv) {
   // barrel end: a forked tongue of plasma thrown forward, a hard glint, and a small arc that jumps sideways off the gun
   const k = hv ? 1.5 : 1;
@@ -1981,7 +2147,7 @@ function pulseFlash(x, y, z, c, hv) {
   FXA.add({ x, y: y + .02, z: z - .1, life: .045, s0: 1.9 * k, s1: .8, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: 1, a1: 0 });
   if (M.random() < .4) FXA.add({ x: x + rnd(-.5, .5), y, z: z - .2, life: .06, s0: rnd(1.2, 2), s1: rnd(1.6, 2.4), f0: pick(PX.spark), rot: rnd(TAU), r: c[0], g: c[1], b: c[2], a0: .9, a1: 0 });
   // an overcharged round kicks a shock ring off the nose and leaves a streak of light down its lane
-  if (hv) { FXA.add({ x, y, z: z - .6, life: .16, s0: 1.2, s1: 5.5, sx: 1, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: .8, a1: 0 });
+  if (hv) { if (M.random() < .2) FXA.add({ x, y, z: z - 1.4, life: .1, s0: .8, s1: 2.6, sx: 1.6, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: .35, a1: 0 });
     FXA.add({ x, y, z: z - 9, life: .12, s0: 18, s1: 22, sx: .035, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: .5, a1: 0 }) }
 }
 // a pulse round landing: a splash of the ship's own colour, so hits read as alien energy and not as cannon shells
@@ -2058,6 +2224,18 @@ function fireWeapons(dt) {
   // drones
   for (const d of P.drones) { d.t -= dt; if (d.t <= 0) { d.t = .28 / st.rof; pShot(d.x, d.z - 1, 0, 150, (2.4 + st.ul * .8) * st.pdmg, { w: 'drone', len: 2.8, f: SH.drone, life: .55, fast: 1 }) } }
 }
+// engine trails, from the Trail customisation. Laid down per distance flown and per time, in the ship's glow colour
+const TRV = new THREE.Vector3();
+function shipTrail(dt) {
+  const tr = lookOf(S.jet).trail; if (tr === 'none' || !P.alive) return; const J = P.body.userData.jet; if (!J) return;
+  const c = P.pcol || (P.pcol = alienCol()); P.trT = (P.trT || 0) + dt;
+  for (const n of J.nozzles) { TRV.copy(n.p); TRV.z += .06; J.flames[0].parent.localToWorld(TRV); const x = TRV.x, z = TRV.z, y = AIR - .1;
+    if (tr === 'ion') { FXA.add({ x, y, z, vz: 26, life: .32, s0: 2.4, s1: .4, sx: .1, f0: PX.soft, r: c[0], g: c[1], b: c[2], a0: .9, a1: 0 }) }
+    else if (tr === 'comet') { FXA.add({ x: x + rnd(-.15, .15), y, z, vz: 18, vx: rnd(-1, 1), life: .5, s0: 1.8, s1: .2, f0: PX.soft, r: c[0], g: c[1], b: c[2], a0: .7, a1: 0 }); if (M.random() < .4) FXA.add({ x, y, z, vz: 22, life: .25, s0: 1, s1: .2, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: .9, a1: 0 }) }
+    else if (tr === 'embers') { if (M.random() < dt * 40) FXA.add({ x: x + rnd(-.3, .3), y, z, vz: rnd(10, 18), vx: rnd(-3, 3), life: rnd(.4, .8), s0: rnd(.4, .8), s1: 0, f0: pick(PX.star), rot: rnd(TAU), vr: rnd(-6, 6), r: 1, g: rnd(.45, .7), b: .2, a0: 1, a1: 0, drag: 1.5 }) }
+    else if (tr === 'prism') { const h = new THREE.Color().setHSL((P.trT * .6 + n.p.x) % 1, 1, .6); FXA.add({ x, y, z, vz: 24, life: .45, s0: 2.2, s1: .5, sx: .18, f0: PX.soft, r: h.r, g: h.g, b: h.b, a0: .9, a1: 0 }) }
+  }
+}
 function updatePlayer(dt) {
   const st = P.st; if (!P.alive) return;
   // movement: finger delta (relative) or keys/stick
@@ -2118,6 +2296,7 @@ function updatePlayer(dt) {
   const od = P.odT > 0, pz = (P.z - (P.pz ?? P.z)) / M.max(dt, 1e-3); P.pz = P.z;
   P.pitch = lerp(P.pitch || 0, clamp(-pz / 40, -.35, .35), M.min(1, dt * 8));
   P.body.rotation.x = -P.pitch * .5; P.recoil = M.max(0, (P.recoil || 0) - dt * 2); P.body.position.z = P.recoil * (M.random() * .6 + .4); // cannon kick
+  kitAnim(P.body.userData.jet, dt, P.firing); shipTrail(dt);
   animJet(P.body, dt, clamp(-P.vx / 25, -1, 1), clamp(-pz / 30, -1, 1), clamp(-P.vx / 40, -1, 1), od ? 1.6 : pz < -4 ? 1.25 : .75);
   jetVapour(P.body, P.x, AIR, P.z, M.max(0, M.abs(P.bank) - .35) * 2.2 + (od ? .5 : 0));
   if (od && M.random() < .5) FXA.add({ x: P.x + rnd(-1, 1), y: AIR, z: P.z + 1, vz: 16, life: .35, s0: 1.4, s1: .2, f0: 0, r: 1, g: .55, b: .25, a0: .5, a1: 0 });
@@ -2607,14 +2786,17 @@ function updatePicks(dt) {
   for (let i = PICKS.length - 1; i >= 0; i--) {
     const k = PICKS[i]; k.t += dt; const dx = P.x - k.x, dz = P.z - k.z, d = M.hypot(dx, dz);
     if (P.alive && (d < mr || G.ending)) { const sp = 28 + k.t * 6; k.vx = dx / d * sp; k.vz = dz / d * sp }
-    else { k.vx *= M.max(0, 1 - 2.5 * dt); k.vz = lerp(k.vz, k.type === 'cr' ? W.spd * .8 : W.spd * .35, M.min(1, dt * 2)); if (k.type !== 'cr') { k.vx += M.sin(k.t * 1.3 + k.seed) * 3 * dt; if (M.abs(k.x) > FIELD.hx - 3) k.vx -= M.sign(k.x) * 12 * dt } }
+    else if (k.type === 'cr') { k.vx *= M.max(0, 1 - 2.5 * dt); k.vz = lerp(k.vz, W.spd * .8, M.min(1, dt * 2)) }
+    else { // power-ups glide down the screen toward the ship with a gentle sway, never rushing past it
+      const tx = P.alive ? P.x : 0, sway = M.sin(k.t * 1.6 + k.seed) * 2.2, wantX = clamp((tx - k.x) * .55 + sway, -6, 6), wantZ = k.z < P.z - 2 ? 5.5 : 2;
+      k.vx = lerp(k.vx, wantX, M.min(1, dt * 1.6)); k.vz = lerp(k.vz, wantZ, M.min(1, dt * 1.6)) }
     k.x += k.vx * dt; k.z += k.vz * dt;
     if (P.alive && d < 1.6) { collect(k); dropCrate(k); PICKS.splice(i, 1); continue }
-    if (k.z > FIELD.hz + 3 || k.t > 16) { dropCrate(k); PICKS.splice(i, 1); continue }
+    if (k.z > FIELD.hz + 3 || k.t > 22) { dropCrate(k); PICKS.splice(i, 1); continue }
     // energy core: a glowing crystal in its colour inside a spinning ring, with a halo, a beam of light above it,
     // sparks orbiting it, a marker on the ground below, and a streak behind it when it's being pulled in
     if (!k.m) k.m = crateMesh(k.type);
-    const bc = CRATECOL[k.type] || [1, 1, 1], pul = .5 + .5 * M.sin(k.t * 6), fade = k.t > 13 ? (M.sin(k.t * 22) > 0 ? 1 : .25) : 1, X = k.x, Z = k.z, Yc = AIR + 1.2 + M.sin(k.t * 2.2) * .2;
+    const bc = CRATECOL[k.type] || [1, 1, 1], pul = .5 + .5 * M.sin(k.t * 6), fade = k.t > 19 ? (M.sin(k.t * 22) > 0 ? 1 : .25) : 1, X = k.x, Z = k.z, Yc = AIR + 1.2 + M.sin(k.t * 2.2) * .2;
     k.m.visible = fade > .5; k.m.position.set(X, Yc, Z); k.m.children[0].rotation.set(k.t * 1.6, k.t * 2.1, 0); k.m.children[1].rotation.set(PI / 2 + M.sin(k.t * 1.7) * .5, k.t * 2.6, 0); k.m.scale.setScalar(1 + pul * .12 + M.max(0, .5 - k.t) * 1.2);
     FXA.once({ x: X, y: Yc - .4, z: Z, s: 8 + pul * 2, f: PX.soft, r: bc[0] * .8, g: bc[1] * .8, b: bc[2] * .8, a: (.3 + pul * .15) * fade });
     FXA.once({ x: X, y: Yc - .1, z: Z, s: 6, f: PX.ring, rot: k.t * 2, r: bc[0], g: bc[1], b: bc[2], a: .85 * fade });
@@ -2642,7 +2824,7 @@ function pickMsg(t, col) { hint(t); const e = $('hint'); e.style.color = col; cl
 // wingmen: small copies of your own ship that hold formation, aim with your lock and peel away when their time is up
 function callWingmen(t) {
   P.wingT = t; if (P.wing && P.wing.length) return; P.wing = [];
-  for (const s of [-1, 1]) { const m = jetMesh(S.jet); m.rotation.y = PI; m.scale.multiplyScalar(.5); scene.add(m); P.wing.push({ m, s, x: P.x + s * 14, z: P.z + 12, t: rnd(.1) }) }
+  for (const s of [-1, 1]) { const m = shipBuild(S.jet, null); m.rotation.y = PI; m.scale.multiplyScalar(.5); scene.add(m); P.wing.push({ m, s, x: P.x + s * 14, z: P.z + 12, t: rnd(.1) }) }
 }
 function dropWingmen() { for (const d of P.wing || []) scene.remove(d.m); P.wing = []; P.wingT = 0 }
 function updateBuffs(dt) {
@@ -3135,8 +3317,8 @@ async function launch(mode, sec, idx) {
 }
 
 // ================= hangar =================
-let hgTab = 'jets', hgJet = S.jet, hgArm = S.eq.p;
-$('hgTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; hgTab = b.dataset.t; for (const t of $('hgTabs').children) t.classList.toggle('on', t === b); renderHangar(); sfx('click', .3) });
+let hgTab = 'jets', hgJet = S.jet, hgArm = S.eq.p, hgLookCat = 'paint', hgLookTry = null;
+$('hgTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; hgTab = b.dataset.t; hgLookTry = null; for (const t of $('hgTabs').children) t.classList.toggle('on', t === b); renderHangar(); sfx('click', .3) });
 const pips = (n, m = 5) => '<div class="pips">' + Array.from({ length: m }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('') + '</div>';
 const costTag = c => `<span class="cost${S.cr < c ? ' no' : ''}"><span class="cr" style="display:inline-flex"></span>${fmt(c)}</span>`;
 function statRows(rows) { return rows.map(([n, v, max, nv, txt]) => `<div class="stat"><span>${n}</span><div class="sb"><i style="width:${clamp(v / max * 100, 2, 100)}%"></i>${nv > v ? `<u style="left:${v / max * 100}%;width:${(nv - v) / max * 100}%"></u>` : ''}</div><em>${txt ?? M.round(v)}</em></div>`).join('') }
@@ -3174,6 +3356,23 @@ function renderHangar() {
     const bmax = JETS[S.jet].bombs + perk('pay');
     h += `<div class="sec" style="margin-top:16px">Mega Bombs</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>${S.bombs} / ${bmax}</b><div class="mu" style="font-size:12px">A wave that clears shots and hits everything ahead.</div></div>${S.bombs >= bmax ? '<span class="mu" style="font:400 12px Audiowide">FULL</span>' : `<button class="btn sm${S.cr < BOMB_COST ? ' dis' : ''}" data-cost="${BOMB_COST}" data-bomb>${costTag(BOMB_COST)}</button>`}</div>`;
     R.innerHTML = h; setHangarJet(S.jet);
+  } else if (hgTab === 'look') {
+    // the paint shop: pick a category, tap a swatch to try it on the ship, buy once, then wear it on any ship
+    const LK = lookOf(S.jet), items = LOOKS[hgLookCat], cur = LK[hgLookCat], sel = hgLookTry || cur;
+    const sw = it => { if (hgLookCat === 'fin') return `<span class="ic sw" style="background:radial-gradient(circle at 35% 30%,#fff ${it.k === 'chrome' ? 30 : it.k === 'gloss' ? 18 : 4}%,${it.k === 'stealth' ? '#1a1c20' : '#7d8790'} 60%,#2a2f35)"></span>`;
+      if (hgLookCat === 'trail') return `<span class="ic sw" style="background:${it.k === 'prism' ? 'conic-gradient(#ff4b4b,#ffd24a,#5cff8a,#46c8ff,#b07bff,#ff4b4b)' : it.k === 'embers' ? 'radial-gradient(#ffd27a,#d0461c)' : it.k === 'none' ? '#20252b' : 'linear-gradient(0deg,#46c8ff00,#46c8ff)'}"></span>`;
+      const c = hgLookCat === 'glow' ? lookCol('glow', it.k, LK) : hgLookCat === 'trim' && it.k === 'hull' ? lookCol('trim', 'hull', LK) : it.c, hex = c == null ? null : '#' + new THREE.Color(c).getHexString();
+      return `<span class="ic sw${hgLookCat === 'glow' ? ' gl' : ''}" style="background:${hex || 'linear-gradient(135deg,#9aa3ab 50%,#4a5158 50%)'};--g:${hex || '#fff'}"></span>` };
+    L.innerHTML = `<div class="seg lookseg">${LOOK_CATS.map(([c, n]) => `<button data-lcat="${c}" class="${c === hgLookCat ? 'on' : ''}">${n}</button>`).join('')}</div><div class="strip">` + items.map(it => { const own = !it.price || S.lookOwn[hgLookCat + ':' + it.k], lock = !own && S.lv < (it.lv || 0);
+      return `<button class="item${sel === it.k ? ' on' : ''}${hgLookTry === it.k && it.k !== cur ? ' try' : ''}${lock ? ' lock' : ''}" data-look="${it.k}">${sw(it)}<span class="t"><b>${it.n}</b><span>${cur === it.k ? 'Equipped' : own ? 'Owned' : lock ? 'Level ' + it.lv : fmt(it.price)}</span></span></button>` }).join('') + '</div>';
+    const it = items.find(i => i.k === sel) || items[0], own = !it.price || S.lookOwn[hgLookCat + ':' + it.k], lock = !own && S.lv < (it.lv || 0);
+    let h = `<div class="sec">${LOOK_CATS.find(c => c[0] === hgLookCat)[1]}</div><h3 style="font-size:20px">${it.n}</h3><div class="lookbar">${LOOK_CATS.map(([c, n]) => `<span>${n} <b>${lookItem(c, LK[c]).n}</b></span>`).join('')}</div>`;
+    if (it.k === cur) h += '<div class="mu" style="text-align:center;margin-top:10px">Equipped</div>';
+    else if (lock) h += `<div class="mu" style="text-align:center;margin-top:10px">Unlocks at Pilot Level ${it.lv}</div>`;
+    else if (own) h += `<button class="btn pri" style="width:100%;margin-top:10px" data-wearlook="${it.k}">Equip</button>`;
+    else h += `<button class="btn pri${S.cr < it.price ? ' dis' : ''}" data-cost="${it.price}" style="width:100%;margin-top:10px" data-buylook="${it.k}">Buy · ${costTag(it.price)}</button>`;
+    h += `<button class="btn sm" style="width:100%;margin-top:8px" id="lookRand">Randomise</button>`;
+    R.innerHTML = h; hgSetJet(S.jet);
   } else {
     const need = xpNeed(S.lv);
     L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:12px;margin-top:4px">${S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP'}</div><div class="sec">Perk Points</div><div style="font:400 28px Audiowide;color:var(--am)">${S.pts}</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks</button><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / 45 · Gauntlet Best ${fmt(S.gauntlet || 0)}</div>`;
@@ -3208,6 +3407,11 @@ $('hangar').addEventListener('click', e => {
   else if (d.fly) { S.jet = d.fly; S.bombs = M.min(S.bombs, JETS[S.jet].bombs + perk('pay')); save(); sfx('boost', .4); renderHangar() }
   else if (d.buyjet) { const j = JETS[d.buyjet]; if (S.cr >= j.price) { S.cr -= j.price; S.jets[d.buyjet] = { a: 0, s: 0, e: 0, r: 0 }; S.jet = d.buyjet; save(); sfx('pickup', .7, .7); toast(j.name + ' Unlocked'); renderHangar() } }
   else if (d.arm) { hgArm = d.arm; renderHangar(); sfx('click', .3); hgPeek() }
+  else if (d.lcat) { hgLookCat = d.lcat; hgLookTry = null; renderHangar(); sfx('click', .3, 1.2) }
+  else if (d.look) { const it = lookItem(hgLookCat, d.look); hgLookTry = d.look; renderHangar(); sfx('click', .3, 1.1); hgSpark && HG && HG.ship && hgSpark(HG.ship.position, 14) }
+  else if (d.buylook) { const it = lookItem(hgLookCat, d.buylook); if (S.cr >= it.price) { S.cr -= it.price; S.lookOwn[hgLookCat + ':' + it.k] = 1; wearLook(hgLookCat, it.k); sfx('pickup', .6, 1.1); toast(it.n + ' Equipped') } }
+  else if (d.wearlook) { wearLook(hgLookCat, d.wearlook); sfx('boost', .35, 1.3) }
+  else if (t.id === 'lookRand') { const L0 = lookOf(S.jet); for (const [c] of LOOK_CATS) { const own = LOOKS[c].filter(i => !i.price || S.lookOwn[c + ':' + i.k]); (S.look[S.jet] || (S.look[S.jet] = {}))[c] = pick(own).k } save(); hgLookTry = null; renderHangar(); sfx('uiswoosh', .3, 1.2) }
   else if (d.slot) { hgArm = S.eq[d.slot] || ARM_ORDER[d.slot][0]; renderHangar(); sfx('click', .3) }
   else if (d.buyarm) { const a = ARMS[d.buyarm]; if (S.cr >= a.price) { S.cr -= a.price; S.arms[d.buyarm] = 1; S.eq[a.slot] = d.buyarm; save(); sfx('pickup', .7, .8); toast(a.name + ' Equipped'); renderHangar() } }
   else if (d.uparm) { const lv = S.arms[d.uparm], c = armUpCost(d.uparm, lv); if (S.cr >= c && lv < 5) { S.cr -= c; S.arms[d.uparm]++; save(); sfx('pickup', .6, .9); renderHangar() } }
@@ -3219,6 +3423,7 @@ $('hangar').addEventListener('click', e => {
 function setHangarJet(k) { hgSetJet(k) }
 let hgOn = false;
 function hangarScene(on) { hgOn = on }
+function wearLook(cat, k) { (S.look[S.jet] || (S.look[S.jet] = {}))[cat] = k; hgLookTry = null; save(); renderHangar() }
 
 // ================= settings =================
 function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
@@ -3256,19 +3461,20 @@ const hudC = {};
 // Drive button pressed before it's charged: it shakes and tells you how far along it is
 // ---- story comms: types out one short line, holds, closes. Lines queue so nothing talks over anything ----
 const CQ = []; let cBusy = 0, cT = null, cLast = 0;
-function comms(who, line, pri) {
+const SPK = { HIVE: ['HIVE', 'hive', '#c46bff'], gen: ['GEN. HANK', 'gen', '#ffb347'], sgt: ['SGT. DUSTY', 'sgt', '#ffb347'] };
+function comms(who, line, pri, spk) {
   if (S.set.story === 0 || SHOWCASE || !G.on) return;
   if (!pri && (cBusy || G.t - cLast < 9)) return; // chatter waits its turn; story beats queue
-  if (cBusy) { if (CQ.length < 2) CQ.push([who, line]); return }
+  if (cBusy) { if (CQ.length < 2) CQ.push([who, line, spk]); return }
   cBusy = 1; cLast = G.t; const e = $('comms'), hive = who === 'HIVE';
   e.className = hive ? 'hive' : 'earth'; e.style.setProperty('--cc', hive ? '#c46bff' : '#ffb347');
-  e.querySelector('b').textContent = hive ? 'HIVE' : 'EARTH · INTERCEPT'; const tx = e.querySelector('.tx'); tx.textContent = '';
+  const sp = SPK[hive ? 'HIVE' : spk || 'sgt']; e.querySelector('b').textContent = sp[0]; e.querySelector('img').src = 'fx/p_' + sp[1] + '.webp'; const tx = e.querySelector('.tx'); tx.textContent = '';
   void e.offsetWidth; e.classList.add('on'); sfx('beep', .22, hive ? .55 : 1.4); if (!hive) sfx('uiswoosh', .08, .6);
-  let i = 0; clearInterval(cT); cT = setInterval(() => { i += 2; tx.textContent = line.slice(0, i); if (i % 6 === 0) sfx('click', .05, hive ? .6 : 1.7, .02); if (i >= line.length) { clearInterval(cT);
-    setTimeout(() => { e.classList.remove('on'); setTimeout(() => { cBusy = 0; const n = CQ.shift(); if (n) comms(n[0], n[1], 1) }, 300) }, 1500 + line.length * 38) } }, 28);
+  let i = 0; clearInterval(cT); cT = setInterval(() => { i += 2; tx.textContent = line.slice(0, i); if (i % 6 === 0) sfx('click', .05, hive ? .6 : 1.7, .02); if (i >= line.length) { clearInterval(cT); e.classList.add('done');
+    setTimeout(() => { e.classList.remove('on'); setTimeout(() => { cBusy = 0; const n = CQ.shift(); if (n) comms(n[0], n[1], 1, n[2]) }, 300) }, 1500 + line.length * 38) } }, 28);
 }
 function commsReset() { CQ.length = 0; clearInterval(cT); cBusy = 0; cLast = -99; $('comms').classList.remove('on') }
-function storyBeat(k) { if (G.mode === 'gauntlet') { if (k === 's') setTimeoutG(() => comms(...CHATTER.gauntlet[0], 1), 2.8); return } const st = STORY[G.sec] && STORY[G.sec][G.idx]; if (st && st[k]) comms(st[k][0], st[k][1], 1) }
+function storyBeat(k) { if (G.mode === 'gauntlet') { if (k === 's') setTimeoutG(() => comms(...CHATTER.gauntlet[0], 1), 2.8); return } const st = STORY[G.sec] && STORY[G.sec][G.idx]; if (st && st[k]) comms(st[k][0], st[k][1], 1, k === 's' || k === 'b' ? 'gen' : 'sgt') }
 function chatter(kind) { const L = CHATTER[kind]; if (L && M.random() < .55) comms(...pick(L)) }
 function objShort() { const o = G.mis.obj; switch (o.k) { case 'ground': return 'Ground ' + G.ground + '/' + o.v; case 'boats': return 'Boats ' + G.boats + '/' + o.v; case 'fuel': return 'Fuel ' + G.fuel + '/' + o.v; case 'air': return 'Air ' + G.air + '/' + o.v; case 'combo': return 'Combo x' + G.best + '/' + o.v; case 'hits': return 'Hits ' + (G.hitsTaken || 0) + '/' + o.v; case 'time': return M.floor(G.t) + '/' + o.v + 's' } return o.t }
 function driveNope() { const b = $('aOd'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('beep', .3, .7); buzz(1) }
@@ -3319,6 +3525,8 @@ if (window.JSSDEV) JSSDEV.setup({
     { label: 'No Damage', toggle: { get: () => !!DBG.god, set: v => { DBG.god = !!v } } },
   ]
 });
+
+for (const n of ['hive', 'gen', 'sgt']) { const im = new Image(); im.src = 'fx/p_' + n + '.webp' }
 
 // ================= hangar bay (ported from Nova Lanes) =================
 let HG = null;
@@ -3462,7 +3670,8 @@ function buildHangar() {
 }
 // the jet on Nova Lanes' turntable pad; it only turns when you drag it
 function hgSetJet(k) {
-  const H0 = buildHangar(), kit = S.jets[k] ? kitOf(k) : null, key = k + '|' + (kit ? kitSig(kit) : '');
+  const H0 = buildHangar(), kit = S.jets[k] ? kitOf(k) : null, L = lookOf(k); if (hgTab === 'look' && hgLookTry && k === S.jet) L[hgLookCat] = hgLookTry;
+  const key = k + '|' + (kit ? kitSig(kit) : '') + '|' + lookSig(L);
   if (H0.shipK === key && H0.ship) return;
   if (H0.ship) H0.turn.remove(H0.ship);
   const j = JETS[k], s = 14 / j.len, g = new THREE.Group(); H0.flames = []; H0.hero = null;
@@ -3473,7 +3682,7 @@ function hgSetJet(k) {
     const t = J.heroTex.clone(); t.needsUpdate = true; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, alphaTest: .05, toneMapped: true }));
     const sz = 14 * J.span * 1.05; sp.scale.set(sz, sz, 1); g.add(sp); H0.hero = t;
   } else {
-    const m = jetMesh(k); if (kit) addKit(m, kit); m.scale.setScalar(s); g.add(m);
+    const m = shipBuild(k, kit, L); m.scale.setScalar(s); g.add(m);
     if (!m.userData.jet) for (const sx of [-1, 1]) { const f = new THREE.Sprite(H0.engMat); f.position.set(sx * 1.6, 0, -7.2); f.scale.setScalar(3); g.add(f); H0.flames.push(f) }
     H0.jetM = m;
   }
@@ -3496,6 +3705,7 @@ function hangarTick(dt) {
   sh.position.y = 7.5 + M.sin(t * 1.1) * .35;
   if (H0.hero) { const n = 24, i = ((M.round(-H0.yaw / TAU * n) + 9) % n + n) % n; H0.hero.offset.set((i % 6) / 6, 1 - (M.floor(i / 6) + 1) / 4); sh.rotation.y = 0 } else sh.rotation.y = H0.yaw;
   for (const f of H0.flames) f.scale.setScalar(2.4 * (1 + M.random() * .1));
+  if (H0.jetM && H0.jetM.userData.jet) kitAnim(H0.jetM.userData.jet, dt, false);
   if (H0.jetM) animJet(H0.jetM, dt, M.sin(t * .9) * .6, M.sin(t * .6) * .5, M.sin(t * .5) * .5, .35); // control-surface check on the pad
   H0.eng.position.copy(sh.localToWorld(V3(0, 0, -7.8))); H0.eng.intensity = 12;
   for (const d of H0.drones) {
@@ -3702,7 +3912,7 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) P.z = FIELD.hz * .62 };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
+window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });
 
 </script>
