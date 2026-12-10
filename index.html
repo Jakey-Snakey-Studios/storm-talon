@@ -1297,7 +1297,8 @@ function updateFx(dt) {
     if (sun.castShadow) SOFT.once({ x: gX(p.x + 1.1), y: .25, z: gZ(p.z + 1.3), s: s * 1.1, sx: p.sx, f: PX.soft, rot: p.rot, r: 0, g: 0, b: 0, a: .22 }) }
   // cannon rounds: a hot gold head at the front of each tracer, so they read as rounds in flight, not lines
   for (const p of PSH.list) { if (!p.hd || p.t < 0 || p.dead) continue; const v = M.hypot(p.vx, p.vz) || 1, L = p.s0 * .42;
-    FXA.once({ x: p.x + p.vx / v * L, y: p.y + .02, z: p.z + p.vz / v * L, s: .85, f: PX.glow, r: 1, g: .78, b: .38, a: .85 }) }
+    FXA.once({ x: p.x + p.vx / v * L, y: p.y + .02, z: p.z + p.vz / v * L, s: p.fast ? 1.05 : .85, f: PX.glow, r: 1, g: .82, b: .45, a: .95 });
+    if (p.fast) FXA.once({ x: p.x - p.vx / v * L * 1.6, y: p.y, z: p.z - p.vz / v * L * 1.6, s: p.s0 * 1.2, sx: .05, rot: p.rot, f: PX.glow, r: 1, g: .6, b: .25, a: .35 }) }
   if (G.chainT > 0) { G.chainT -= dt; if (G.chainT <= 0) G.chainN = 0 }
   SOFT.update(dt); BOOMS.update(dt); FXA.update(dt); FXT.update(dt); PSH.update(dt); EGL.update(dt);
 }
@@ -1766,12 +1767,12 @@ function playerFlash(on) { if (!P.mats) return; for (const [o, m] of P.mats) o.m
 // ================= shots =================
 // player fire: gold tracers (Sky Force / Raptor cannon streams), violet-white beams, plasma bolts; never pink or cyan
 const PCOL = { round: [1, .85, .6], vulcan: [1, .82, .48], laser: [.7, .85, 1], scatter: [1, .7, .35], plasma: [.55, .8, 1], drone: [1, .82, .48], rocket: [1, .85, .55], homing: [1, .9, .65] };
-const PVIS = { round: [0, .8, .11], vulcan: [0, 1.25, .13], laser: [3, 1.1, .22], scatter: [0, 1, .16], plasma: [1, .8, .55], drone: [0, 1.25, .12], rocket: [2, .55, .5], homing: [2, .5, .5] }; // [bullet cell, length k, width]; missiles are 3D, see MISS
+const PVIS = { round: [0, .8, .11], vulcan: [0, 1.25, .1], laser: [3, 1.1, .22], scatter: [0, 1, .16], plasma: [1, .8, .55], drone: [0, 1.25, .08], rocket: [2, .55, .5], homing: [2, .5, .5] }; // [bullet cell, length k, width]; missiles are 3D, see MISS
 function pShot(x, z, ang, spd, dmg, o = {}) {
   const c = PCOL[o.w] || PCOL.vulcan, s = o.s || 1;
   const vx = M.sin(ang) * spd, vz = -M.cos(ang) * spd;
   const v = PVIS[o.w] || PVIS.vulcan, hd = !o.w || o.w === 'vulcan' || o.w === 'round' || o.w === 'drone';
-  return PSH.add({ hd, x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s * v[1], s1: (o.len || 1.6) * s * v[1], sx: v[2], f0: o.kind === 'bomb' ? 0 : v[0], r: c[0], g: c[1], b: c[2], a0: o.w === 'round' ? .4 : .85, a1: o.w === 'round' ? .4 : .85, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0 });
+  return PSH.add({ hd, x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s * v[1], s1: (o.len || 1.6) * s * v[1], sx: v[2], f0: o.kind === 'bomb' ? 0 : v[0], r: c[0], g: c[1], b: c[2], a0: o.w === 'round' ? .4 : .85, a1: o.w === 'round' ? .4 : .85, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0, fast: o.fast || 0 });
 }
 function fireWeapons(dt) {
   const st = P.st, od = P.odT > 0, rofK = st.rof * (od ? 2 : 1), dK = st.pdmg * (od ? 1.3 : 1);
@@ -1780,12 +1781,15 @@ function fireWeapons(dt) {
   if (P.fireT <= 0) {
     let snd = 'laser';
     if (st.p === 'vulcan') {
-      P.fireT += .085 / rofK; snd = 'cannon';
-      const lanes = [[[-.45, 0], [.45, 0]], [[-.6, 0], [0, 0], [.6, 0]], [[-.4, 0], [.4, 0], [-1, -.04], [1, .04]], [[-.4, 0], [.4, 0], [0, 0], [-1.1, -.07], [1.1, .07]], [[-.4, 0], [.4, 0], [-1, -.04], [1, .04], [-1.4, -.13], [1.4, .13]], [[-.4, 0], [.4, 0], [0, 0], [-1, -.04], [1, .04], [-1.4, -.13], [1.4, .13]]][L - 1];
-      P.rnd = (P.rnd || 0) + 1; const tracer = P.rnd % 4 === 0;
-      for (const [ox, a] of lanes) pShot(x + ox, z, a + rnd(-.012, .012), 80, 3.4 * dK, { w: tracer ? 'vulcan' : 'round', len: tracer ? 1.6 : .7, f: SH.vulcan }); snd = 'gun';
-      for (const [ox] of lanes.slice(0, 2)) muzzleBurst(x + ox * .6, AIR + .6, z - .7, 1.7); P.recoil = .16;
-    } else if (st.p === 'laser') {
+      // high-velocity cannon: long thin tracer streaks at about twice the old speed, barrels firing in turn so the
+      // fire reads as solid streams, not rows of dots. Same damage per second as before.
+      P.fireT += .0425 / rofK; snd = 'cannon';
+      const lanes = [[[-.45, 0], [.45, 0]], [[-.6, 0], [0, 0], [.6, 0]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02]], [[-.4, 0], [.4, 0], [0, 0], [-1.1, -.035], [1.1, .035]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]], [[-.4, 0], [.4, 0], [0, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]]][L - 1];
+      P.rnd = (P.rnd || 0) + 1; const half = P.rnd % 2;
+      lanes.forEach(([ox, a], i) => { if (i % 2 !== half && lanes.length > 1) return;
+        pShot(x + ox, z - rnd(0, 1.2), a + rnd(-.006, .006), 170, 3.4 * dK, { w: 'vulcan', len: 3.4, f: SH.vulcan, life: .5, fast: 1 });
+        muzzleBurst(x + ox * .6, AIR + .6, z - .7, 1.2) });
+      snd = 'gun'; P.recoil = .16;    } else if (st.p === 'laser') {
       P.fireT += .3 / rofK;
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1, w = .32 + L * .05;
       for (let i = 0; i < n; i++) pShot(x + (i - (n - 1) / 2) * .9, z, 0, 90, (12 + L * 2.5) * dK, { w: 'laser', len: 4 + w * 2, f: SH.laser, pierce: 1 + M.floor(L / 2), hr: 1 });
@@ -1812,7 +1816,7 @@ function fireWeapons(dt) {
     }
   }
   // drones
-  for (const d of P.drones) { d.t -= dt; if (d.t <= 0) { d.t = .28 / st.rof; pShot(d.x, d.z - 1, 0, 70, (2.4 + st.ul * .8) * st.pdmg, { w: 'drone', len: 1.6, f: SH.drone }) } }
+  for (const d of P.drones) { d.t -= dt; if (d.t <= 0) { d.t = .28 / st.rof; pShot(d.x, d.z - 1, 0, 150, (2.4 + st.ul * .8) * st.pdmg, { w: 'drone', len: 2.8, f: SH.drone, life: .55, fast: 1 }) } }
 }
 function updatePlayer(dt) {
   const st = P.st; if (!P.alive) return;
@@ -2150,6 +2154,8 @@ function missMesh() {
 }
 function dropMiss(p) { if (p.mesh) { scene.remove(p.mesh); p.mesh.material = MISS.mat; MISS.pool.push(p.mesh); p.mesh = null } }
 // a player shot hits anything it touches: air units at the air plane, ground units where the camera sees them
+// fast rounds travel ~3 units a frame: test the whole stretch they covered, not just where they ended up
+function segD2(cx, cz, p) { const h = 1 / 50, ax = p.x - p.vx * h, az = p.z - p.vz * h, dx = p.x - ax, dz = p.z - az, L = dx * dx + dz * dz || 1, k = M.max(0, M.min(1, ((cx - ax) * dx + (cz - az) * dz) / L)), qx = ax + dx * k - cx, qz = az + dz * k - cz; return qx * qx + qz * qz }
 function shotsVsEnemies() {
   for (const p of PSH.list) {
     if ((p.kind === 'mis' || p.kind === 'rkt') && !p.mesh && !p.dead) { p.mesh = missMesh(); p.a0 = p.a1 = 0 }
@@ -2160,12 +2166,12 @@ function shotsVsEnemies() {
     if (p.z < -FIELD.hz - 4 || p.z > FIELD.hz + 4 || M.abs(p.x) > FIELD.vw / 2) { p.dead = true; dropMiss(p); continue }
     for (const e of ENEMIES) {
       if (!e.alive || (p.hit && p.hit.includes(e))) continue;
-      const r = e.r + p.hr; if ((e.sx - p.x) ** 2 + (e.sz - p.z) ** 2 > r * r) continue;
+      const r = e.r + p.hr; if ((p.fast ? segD2(e.sx, e.sz, p) : (e.sx - p.x) ** 2 + (e.sz - p.z) ** 2) > r * r) continue;
       hitEnemy(e, p.dmg, p.x, p.z); G.hits++;
       if (p.splash) splash(p.x, p.z, p.splash, p.sdmg, e);
       if (p.pierce > 0) { p.pierce--; (p.hit || (p.hit = [])).push(e) } else { p.dead = true; dropMiss(p); break }
     }
-    if (!p.dead && G.boss) bossShotTest(p);
+    if (!p.dead && G.boss) { bossShotTest(p); if (p.fast && !p.dead) { const x0 = p.x, z0 = p.z; p.x -= p.vx * .01; p.z -= p.vz * .01; bossShotTest(p); if (!p.dead) { p.x = x0; p.z = z0 } } }
   }
   // bombs land where they fall
   for (const p of PSH.list) if (p.kind === 'bomb' && !p.dead && p.t > p.life - .04) { p.dead = true; groundBlast(p.x, p.z, p.splash, p.sdmg) }
