@@ -67,13 +67,13 @@ const SC_SCRIPT = [
   [12, () => { IN.roll = true; scCap('Roll', 'Nothing Can Hit You Mid-Roll') }],
   [15, () => { scLoad('hornet', 'scatter', 'rockets', 'barrier'); scCap('Scatter Gun', 'Hornet Interceptor · Cluster Rockets · Phase Barrier'); scWave('swoop') }],
   [18, () => scWave('darts')],
-  [20.5, () => { P.od = 100; IN.od = true; scCap('Drive', 'Double Fire Rate for Six Seconds'); scWave('vline'); scWave('sine') }],
+  [20.5, () => { P.od = 100; IN.od = true; scCap('Rampage', 'Double Fire Rate for Six Seconds'); scWave('vline'); scWave('sine') }],
   [26.5, () => { scLoad('rhino', 'laser', 'bombs', 'nanites'); scCap('Pulse Laser', 'Rhino Destroyer · Ground Bombs · Repair Nanites'); scWave('bomber') }],
   [31, () => { scWave('sine'); scWave('vline'); scWave('swoop') }],
   [33.5, () => { P.bombs = M.max(P.bombs, 1); megaBomb(); scCap('Mega Bomb', 'A Wave That Wrecks Everything Ahead') }],
   [36, () => { scLoad('wraith', 'plasma', 'homing', 'magnet'); scCap('Plasma Lance', 'Wraith Phantom · Salvage Magnet'); scWave('gunships') }],
   [40, () => { msg('WARNING', 'The Black Talon', 3); sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3); scCap('Boss Fight', 'The Black Talon'); MUS.play('destiny'); setTimeoutG(() => { if (!G.boss) spawnBoss('vex') }, 3) }],
-  [47, () => { P.od = 100; IN.od = true; scCap('Drive', 'Unload on the Boss') }],
+  [47, () => { P.od = 100; IN.od = true; scCap('Rampage', 'Unload on the Boss') }],
   [52, () => { P.bombs = M.max(P.bombs, 1); megaBomb(); scCap('Mega Bomb', 'Tears Chunks off the Boss') }],
 ];
 function showcasePilot(dt) {

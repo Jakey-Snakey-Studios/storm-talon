@@ -14,7 +14,7 @@ const RAR = [
 const SALV_SLOTS = [['core', 'Core'], ['plate', 'Plating'], ['emit', 'Emitter']];
 const SALV_NAMES = { core: ['Reactor Core', 'Fusion Heart', 'Singularity Cell', 'Void Battery'], plate: ['Hull Plating', 'Bio-Carapace', 'Phase Armour', 'Shard Mail'], emit: ['Beam Emitter', 'Pulse Coil', 'Lattice Focus', 'Nova Lens'] };
 // stat rolls: [key, label, base %]
-const SALV_STATS = { core: [['dmg', 'Damage', 4], ['rof', 'Fire Rate', 4], ['drv', 'Drive Charge', 8]], plate: [['hp', 'Hull', 6], ['heal', 'Repair', 10], ['cr', 'Credits', 5]], emit: [['dmg', 'Damage', 3], ['crit', 'Crit', 2], ['mag', 'Pickup Range', 15]] };
+const SALV_STATS = { core: [['dmg', 'Damage', 4], ['rof', 'Fire Rate', 4], ['drv', 'Rampage Charge', 8]], plate: [['hp', 'Hull', 6], ['heal', 'Repair', 10], ['cr', 'Credits', 5]], emit: [['dmg', 'Damage', 3], ['crit', 'Crit', 2], ['mag', 'Pickup Range', 15]] };
 const TRAITS = [
   { k: 'chain', n: 'Arc Chain', d: 'Hits can arc to a nearby enemy' },
   { k: 'leech', n: 'Siphon', d: 'Kills repair your hull' },
@@ -26,14 +26,14 @@ const BOONS = [
   { k: 'dmg', n: 'Fury', d: '+30% damage', ic: '✦' }, { k: 'rof', n: 'Frenzy', d: '+30% fire rate', ic: '⚡' },
   { k: 'pierce', n: 'Lancer', d: 'Bolts pierce one target', ic: '➶' }, { k: 'blast', n: 'Volatile', d: 'Kills explode', ic: '✸' },
   { k: 'wing', n: 'Wing Pair', d: 'Wingmen for the rest of the run', ic: '◈' }, { k: 'aegis', n: 'Ward', d: 'Aegis every 15 s', ic: '◎' },
-  { k: 'drive', n: 'Surge', d: 'Drive charges twice as fast', ic: '⟳' }, { k: 'medal', n: 'Midas', d: 'Medals worth double', ic: '◆' },
+  { k: 'drive', n: 'Surge', d: 'Rampage charges twice as fast', ic: '⟳' }, { k: 'medal', n: 'Midas', d: 'Medals worth double', ic: '◆' },
   { k: 'magnet', n: 'Tractor', d: 'Huge pickup range', ic: '⊕' }, { k: 'heal', n: 'Regrowth', d: 'Hull heals while firing', ic: '✚' },
   { k: 'barrel', n: 'Extra Barrel', d: '+1 gun level', ic: '⁞' }, { k: 'chain', n: 'Storm', d: 'Hits arc to nearby enemies', ic: 'ϟ' },
 ];
 // cards: earned the first time you three-star a mission; each is a small permanent bonus
 const CARDS = [
   { k: 'c_dmg', n: 'Old Wounds', d: '+5% damage' }, { k: 'c_rof', n: 'Quick Hands', d: '+5% fire rate' }, { k: 'c_hp', n: 'Thick Shell', d: '+10% hull' },
-  { k: 'c_cr', n: 'Scavenger', d: '+8% credits' }, { k: 'c_drv', n: 'Live Wire', d: '+15% Drive charge' }, { k: 'c_mag', n: 'Long Reach', d: '+25% pickup range' },
+  { k: 'c_cr', n: 'Scavenger', d: '+8% credits' }, { k: 'c_drv', n: 'Live Wire', d: '+15% Rampage charge' }, { k: 'c_mag', n: 'Long Reach', d: '+25% pickup range' },
   { k: 'c_brk', n: 'Edge Runner', d: 'Break fills 25% faster' }, { k: 'c_med', n: 'Collector', d: 'Medals start at 200' }, { k: 'c_crit', n: 'Killer Instinct', d: '+4% crit' },
   { k: 'c_bomb', n: 'Spare Payload', d: 'Start with an extra bomb' }, { k: 'c_heal', n: 'Regenerator', d: 'Hull heals 20% faster' }, { k: 'c_luck', n: 'Lucky Find', d: 'Better salvage' },
   { k: 'c_aegis', n: 'Guardian', d: 'Aegis lasts 3 s longer' }, { k: 'c_wing', n: 'Old Friends', d: 'Wingmen last 6 s longer' }, { k: 'c_elite', n: 'Veteran', d: '+10% Elite rewards' },

@@ -417,7 +417,7 @@ body.brk #hud::after{content:'';position:absolute;inset:0;pointer-events:none;bo
 @keyframes cBlink{0%{opacity:1}100%{opacity:.3}}
 #hud.lefty #comms{left:auto;right:calc(10px + var(--sr))}
 /* ===== Drive button: the charge lives on the button. It fills as you fight, lights up and beats when it's ready,
-   and drains as a countdown while Drive is running ===== */
+   and drains as a countdown while Rampage is running ===== */
 #aOd{width:88px;height:88px;color:#c9a2ff;--od:0}
 #aOd .fill{position:absolute;inset:0;z-index:0;background:linear-gradient(0deg,#7a3cff 0%,#c46bff 70%,#f0b6ff 100%);transform-origin:50% 100%;transform:scaleY(var(--od));opacity:.55;transition:transform .25s ease-out}
 #aOd .fill::after{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:#fff;opacity:.9;box-shadow:0 0 10px #e7c6ff}
@@ -530,7 +530,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
     <!-- no hull or shield numbers: damage shows on screen (red edges) and heals over time, Halo-style -->
     <div class="gauge" style="display:none"><span class="gl">Hull</span><div class="g"><i id="hpI"></i></div><b id="hpN">100</b></div>
     <div class="gauge" style="display:none"><span class="gl">Shield</span><div class="g"><i id="shI"></i></div><b id="shN">100</b></div>
-    <div class="gauge" style="display:none"><span class="gl">Drive</span><div class="g"><i id="odI"></i></div><b id="odN">0</b></div>
+    <div class="gauge" style="display:none"><span class="gl">Rampage</span><div class="g"><i id="odI"></i></div><b id="odN">0</b></div>
     <div id="obj"></div>
     <div id="brkW" class="brkw"><i id="brkI"></i></div>
   </div>
@@ -540,7 +540,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
   <div id="boss"><div class="n" id="bossN">BOSS</div><div class="g"><i id="bossI"></i></div></div>
   <div id="side"></div>
   <div id="acts">
-    <button class="act" id="aOd" aria-label="Drive"><span class="fill" id="odFill"></span><span class="pc" id="odPc"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9 22l10-12.5h-6.6z" fill="currentColor"/></svg></span><span class="lb" id="odLb">Drive</span></button>
+    <button class="act" id="aOd" aria-label="Rampage"><span class="fill" id="odFill"></span><span class="pc" id="odPc"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9 22l10-12.5h-6.6z" fill="currentColor"/></svg></span><span class="lb" id="odLb">Rampage</span></button>
     <button class="act" id="aRoll" aria-label="Roll"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14.2-5"/><path d="M18.6 2.8v4.6h-4.6"/><path d="M20 12a8 8 0 0 1-14.2 5"/><path d="M5.4 21.2v-4.6h4.6"/></svg></span><span class="lb">Roll</span></button>
     <button class="act" id="aBomb" aria-label="Mega Bomb"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7" fill="currentColor"/><path d="M15.5 8.5 18 6M18 3v2M21 6h-2M20.2 3.8l-1.4 1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><span class="lb">Bomb</span><span class="n" id="bombN">3</span></button>
   </div>

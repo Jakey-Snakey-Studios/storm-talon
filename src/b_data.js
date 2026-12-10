@@ -4,7 +4,7 @@ const JETS = {
   talon: { name: 'Talon', cls: 'Scout', spr: 'silverwing', model: 'Striker', tex: 'striker_blue', len: 4.6, hp: 100, sh: 60, spd: 1, bombs: 3, price: 0, lv: 1, perk: 'Balanced. Easy to fly.', tier: 1 },
   hornet: { name: 'Hornet', cls: 'Interceptor', spr: 'vtolglider', model: 'Bob', tex: 'bob_orange', len: 4.2, hp: 80, sh: 70, spd: 1.22, bombs: 3, price: 9000, lv: 4, perk: 'Fast. Roll recharges 30% sooner.', tier: 2, rollK: .7 },
   rhino: { name: 'Rhino', cls: 'Destroyer', spr: 'deathrow', model: 'Spitfire', tex: 'spitfire_red', len: 5, hp: 165, sh: 90, spd: .88, bombs: 5, price: 16000, lv: 7, perk: 'Tough. +25% missile and rocket damage.', tier: 2, secK: 1.25 },
-  wraith: { name: 'Wraith', cls: 'Phantom', spr: 'sonicwing', model: 'Zenith', tex: 'zenith_red', len: 4.8, hp: 130, sh: 120, spd: 1.14, bombs: 4, price: 32000, lv: 11, perk: '+15% gun damage. Drive charges 25% faster.', tier: 3, priK: 1.15, odK: 1.25 },
+  wraith: { name: 'Wraith', cls: 'Phantom', spr: 'sonicwing', model: 'Zenith', tex: 'zenith_red', len: 4.8, hp: 130, sh: 120, spd: 1.14, bombs: 4, price: 32000, lv: 11, perk: '+15% gun damage. Rampage charges 25% faster.', tier: 3, priK: 1.15, odK: 1.25 },
   mantis: { name: 'Mantis', cls: 'Tiltrotor', spr: 'helo', model: 'Bob', tex: 'bob_orange', len: 5, hp: 140, sh: 90, spd: .95, bombs: 4, price: 12000, lv: 5, perk: 'Steady. +20% secondary damage.', tier: 2, secK: 1.2 },
   viper: { name: 'Viper', cls: 'Racer', spr: 'maxdelta', model: 'Zenith', tex: 'zenith_red', len: 4.6, hp: 85, sh: 75, spd: 1.32, bombs: 3, price: 20000, lv: 8, perk: 'Fastest. Roll recharges 40% sooner.', tier: 3, rollK: .6 },
   corsair: { name: 'Corsair', cls: 'Gunboat', spr: 'northstar', model: 'Insurgent', tex: 'insurgent_red', len: 5.2, hp: 150, sh: 110, spd: 1.04, bombs: 4, price: 26000, lv: 10, perk: '+10% gun damage.', tier: 3, priK: 1.1 },
@@ -49,7 +49,7 @@ const PERKS = {
   ace: { name: 'Ace', col: '#62d6ff', list: [
     { k: 'eva', name: 'Evasive', d: 'Roll recharges 12% faster per rank', max: 3, req: 0 },
     { k: 'aft', name: 'Afterburner', d: '+5% flight speed per rank', max: 2, req: 0 },
-    { k: 'graze', name: 'Graze', d: 'Near misses charge Drive', max: 2, req: 2 },
+    { k: 'graze', name: 'Graze', d: 'Near misses charge Rampage', max: 2, req: 2 },
     { k: 'ghost', name: 'Ghost', d: 'Rolling clears nearby shots', max: 1, req: 4 },
   ] },
   eng: { name: 'Engineer', col: '#74f29b', list: [
@@ -203,7 +203,7 @@ const TIPS = [
   'Double tap or press Roll to dodge. Nothing can hit you mid-roll.',
   'Line a target up ahead and your guns lock on and converge.',
   'Quick kills build a combo. Bigger combos pay more.',
-  'Drive charges as you fight. Hit it for double fire rate.',
+  'Rampage charges as you fight. Hit it for double fire rate.',
   'The Mega Bomb is a wave. It clears shots and hits everything ahead.',
   'Hull heals a few seconds after the last hit. Break off when the screen goes red.',
   'Orange crate: Overcharge. Blue: Aegis. Green: Wingmen. Red: Mega Bomb.',

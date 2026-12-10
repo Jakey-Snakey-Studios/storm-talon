@@ -184,7 +184,7 @@ function renderHangar() {
     let h = `<div class="sec">${j.name} · ${j.cls}</div><div class="mu" style="font-size:13px;margin-bottom:6px">${j.perk}</div>` + statRows([['Hull', hp, 300], ['Shield', sh, 250], ['Speed', sp, 1.8, 0, M.round(sp * 100) + '%'], ['Fire Rate', rf, 1.5, 0, M.round(rf * 100) + '%'], ['Mega Bombs', j.bombs + perk('pay'), 6]]);
     if (own) {
       h += '<div class="sec">Upgrades</div>' + TRACKS.map(t => { const lv = up[t.k], max = lv >= 5, c = max ? 0 : trackCost(hgJet, lv + 1); return `<div class="up"><span class="ic" style="font-size:18px">${t.ic}</span><div class="t"><b>${t.name}</b><div class="mu" style="font-size:12px">${t.d}</div>${pips(lv)}</div>${max ? '<span class="mu" style="font:400 12px Audiowide">MAX</span>' : `<button class="btn sm${S.cr < c ? ' dis' : ''}" data-cost="${c}" data-up="${t.k}">${costTag(c)}</button>`}</div>` }).join('');
-      { const sp = SPECIALS[hgJet]; h += `<div class="sec">Drive Special</div><div class="statl"><b>${sp.n}</b> · ${sp.d}</div>`;
+      { const sp = SPECIALS[hgJet]; h += `<div class="sec">Rampage Special</div><div class="statl"><b>${sp.n}</b> · ${sp.d}</div>`;
         if (S.asc[hgJet]) h += '<div class="trait"><b>Ascended</b> · +15% damage and hull, +5% crit</div>'; else if (TRACKS.every(t => up[t.k] >= 5)) h += `<button class="btn pri" style="width:100%;margin-top:8px" data-ascend="1">Ascend · ${costTag(20000)}</button>`; else h += '<div class="mu" style="font-size:12px">Max all four upgrades to Ascend.</div>' }
       h += S.jet === hgJet ? '<div class="mu" style="text-align:center;margin-top:8px">Flying Now</div>' : `<button class="btn pri" style="width:100%;margin-top:8px" data-fly="${hgJet}">Fly This Ship</button>`;
     } else if (S.lv < j.lv) h += `<div class="mu" style="text-align:center;margin-top:12px">Unlocks at Pilot Level ${j.lv}</div>`;
@@ -370,7 +370,7 @@ function updateHud() {
   hudSet('shN', M.max(0, M.ceil(P.sh / P.shMax * 100)), (e, v) => e.textContent = v);
   hudSet('odN', M.floor(P.od), (e, v) => e.textContent = v);
   hudSet('bombN', P.bombs, (e, v) => { e.textContent = v; $('aBomb').classList.toggle('dim', v <= 0) });
-  hudSet('aOd', P.odT > 0 ? 2 : P.od >= 100 ? 1 : 0, (e, v) => { e.classList.toggle('rdy', v === 1); e.classList.toggle('live', v === 2); $('odLb').textContent = v === 1 ? 'Ready' : 'Drive' });
+  hudSet('aOd', P.odT > 0 ? 2 : P.od >= 100 ? 1 : 0, (e, v) => { e.classList.toggle('rdy', v === 1); e.classList.toggle('live', v === 2); $('odLb').textContent = v === 1 ? 'Ready' : 'Rampage' });
   hudSet('odFill', P.odT > 0 ? M.round(P.odT / 6 * 50) / 50 : M.round(M.min(100, P.od)) / 100, (e, v) => $('aOd').style.setProperty('--od', v));
   hudSet('odPc', P.odT > 0 ? M.ceil(P.odT) + 's' : P.od >= 100 ? '' : M.floor(P.od) + '%', (e, v) => e.textContent = v);
   hudSet('rollcd', M.round(P.rollCd / P.rollMax * 40), (e, v) => $('aRoll').style.setProperty('--cd', v / 40));
