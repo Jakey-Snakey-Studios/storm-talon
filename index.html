@@ -2529,32 +2529,46 @@ const PICKS = [];
 function dropPick(type, x, z, v = 0) {
   if (PICKS.length > 90) return;
   const a = rnd(TAU), s = type === 'cr' ? rnd(4, 9) : 3;
-  PICKS.push({ type, x, z, vx: M.sin(a) * s, vz: M.cos(a) * s - 4, v, t: 0 });
+  PICKS.push({ type, x, z, vx: M.sin(a) * s, vz: M.cos(a) * s - 6, v, t: 0, seed: rnd(TAU) });
+  if (type !== 'cr') { const c = CRATECOL[type] || [1, 1, 1];
+    FXA.add({ x, y: AIR + 1, z, life: .45, s0: 1, s1: 9, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
+    FXA.add({ x, y: AIR + 1, z, life: .25, s0: 6, s1: 2, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: 1, a1: 0 });
+    sfx('pickup', .25, 1.8, .1) }
 }
 function updatePicks(dt) {
   const mr = P.st && P.st.u === 'magnet' ? 12 + P.st.ul * 2.5 : 7.5;
   for (let i = PICKS.length - 1; i >= 0; i--) {
     const k = PICKS[i]; k.t += dt; const dx = P.x - k.x, dz = P.z - k.z, d = M.hypot(dx, dz);
     if (P.alive && (d < mr || G.ending)) { const sp = 28 + k.t * 6; k.vx = dx / d * sp; k.vz = dz / d * sp }
-    else { k.vx *= M.max(0, 1 - 2.5 * dt); k.vz = lerp(k.vz, W.spd * .8, M.min(1, dt * 2)) }
+    else { k.vx *= M.max(0, 1 - 2.5 * dt); k.vz = lerp(k.vz, k.type === 'cr' ? W.spd * .8 : W.spd * .35, M.min(1, dt * 2)); if (k.type !== 'cr') { k.vx += M.sin(k.t * 1.3 + k.seed) * 3 * dt; if (M.abs(k.x) > FIELD.hx - 3) k.vx -= M.sign(k.x) * 12 * dt } }
     k.x += k.vx * dt; k.z += k.vz * dt;
     if (P.alive && d < 1.6) { collect(k); dropCrate(k); PICKS.splice(i, 1); continue }
-    if (k.z > FIELD.hz + 3 || k.t > 14) { dropCrate(k); PICKS.splice(i, 1); continue }
-    // supply crate: an olive case with a coloured band, tumbling slowly, beacon blinking
+    if (k.z > FIELD.hz + 3 || k.t > 16) { dropCrate(k); PICKS.splice(i, 1); continue }
+    // energy core: a glowing crystal in its colour inside a spinning ring, with a halo, a beam of light above it,
+    // sparks orbiting it, a marker on the ground below, and a streak behind it when it's being pulled in
     if (!k.m) k.m = crateMesh(k.type);
-    k.m.position.set(k.x, AIR + .9 + M.sin(k.t * 2.2) * .15, k.z); k.m.rotation.set(.35, k.t * 1.3, .2);
-    const bc = CRATECOL[k.type] || [1, 1, 1];
-    if ((k.t * 2.5 | 0) % 2 === 0) FXA.once({ x: k.x, y: AIR + 1.7, z: k.z, s: 1.4, f: PX.glow, r: bc[0], g: bc[1], b: bc[2], a: .9 });
+    const bc = CRATECOL[k.type] || [1, 1, 1], pul = .5 + .5 * M.sin(k.t * 6), fade = k.t > 13 ? (M.sin(k.t * 22) > 0 ? 1 : .25) : 1, X = k.x, Z = k.z, Yc = AIR + 1.2 + M.sin(k.t * 2.2) * .2;
+    k.m.visible = fade > .5; k.m.position.set(X, Yc, Z); k.m.children[0].rotation.set(k.t * 1.6, k.t * 2.1, 0); k.m.children[1].rotation.set(PI / 2 + M.sin(k.t * 1.7) * .5, k.t * 2.6, 0); k.m.scale.setScalar(1 + pul * .12 + M.max(0, .5 - k.t) * 1.2);
+    FXA.once({ x: X, y: Yc - .4, z: Z, s: 8 + pul * 2, f: PX.soft, r: bc[0] * .8, g: bc[1] * .8, b: bc[2] * .8, a: (.3 + pul * .15) * fade });
+    FXA.once({ x: X, y: Yc - .1, z: Z, s: 6, f: PX.ring, rot: k.t * 2, r: bc[0], g: bc[1], b: bc[2], a: .85 * fade });
+    FXA.once({ x: X, y: Yc + .9, z: Z, s: 2.4 + pul * 1.6, f: PX.flare, rot: -k.t * 3, r: bc[0], g: bc[1], b: bc[2], a: (.35 + pul * .4) * fade });
+    FXA.once({ x: X, y: Yc - .3, z: Z - 3.2, s: 7, sx: .09, f: PX.soft, r: bc[0], g: bc[1], b: bc[2], a: .5 * fade });
+    for (let j = 0; j < 3; j++) { const oa = k.t * 3 + j * TAU / 3; FXA.once({ x: X + M.sin(oa) * 2.1, y: Yc, z: Z + M.cos(oa) * 1.4, s: 1.1, f: PX.flare, rot: oa, r: bc[0], g: bc[1], b: bc[2], a: .9 * fade }) }
+    if (((k.t * 1.25) % 1) < dt * 1.25) FXA.add({ x: X, y: Yc - .2, z: Z, life: .6, s0: 2, s1: 8, f0: PX.ring, r: bc[0], g: bc[1], b: bc[2], a0: .7, a1: 0 });
+    SOFT.once({ x: gX(X + .9), y: .3, z: gZ(Z + 1.1), s: 3, f: PX.soft, r: 0, g: 0, b: 0, a: .3 });
+    if (P.alive && d < mr) FXA.once({ x: X - k.vx * .05, y: Yc, z: Z - k.vz * .05, s: M.hypot(k.vx, k.vz) * .12 + 1, sx: .2, rot: M.atan2(k.vx, -k.vz), f: PX.soft, r: bc[0], g: bc[1], b: bc[2], a: .7 });
   }
 }
-const CRATECOL = { shield: [.35, .7, 1], hull: [.5, 1, .6], power: [1, .7, .2], bomb: [1, .3, .2] };
+const CRATECOL = { shield: [.2, .65, 1], hull: [.3, 1, .45], power: [1, .6, .1], bomb: [1, .22, .2] };
 const CRATES = { live: [], geo: null };
 function crateMesh(type) {
-  if (!CRATES.geo) CRATES.geo = new THREE.BoxGeometry(1.5, .9, 1.1);
-  const c = CRATECOL[type] || [1, 1, 1];
-  const g = new THREE.Group(), body = new THREE.Mesh(CRATES.geo, new THREE.MeshStandardMaterial({ color: 0x4d5236, roughness: .8, metalness: .1 }));
-  const band = new THREE.Mesh(new THREE.BoxGeometry(1.54, .22, 1.14), new THREE.MeshStandardMaterial({ color: new THREE.Color(c[0], c[1], c[2]), emissive: new THREE.Color(c[0] * .35, c[1] * .35, c[2] * .35), roughness: .5 }));
-  body.castShadow = true; g.add(body, band); scene.add(g); return g;
+  const c = new THREE.Color(...(CRATECOL[type] || [1, 1, 1]));
+  const geo = CRATES[type] || (CRATES[type] = type === 'power' ? new THREE.OctahedronGeometry(1.25) : type === 'shield' ? new THREE.IcosahedronGeometry(1.1) : type === 'bomb' ? new THREE.DodecahedronGeometry(1.05) : new THREE.TetrahedronGeometry(1.35));
+  if (!CRATES.ring) CRATES.ring = new THREE.TorusGeometry(1.35, .07, 6, 28);
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .9, roughness: .3, metalness: .2, flatShading: true }));
+  const ring = new THREE.Mesh(CRATES.ring, new THREE.MeshBasicMaterial({ color: c.clone().lerp(new THREE.Color(1, 1, 1), .45) }));
+  g.add(core, ring); scene.add(g); return g;
 }
 function dropCrate(k) { if (k.m) { scene.remove(k.m); k.m = null } }
 function pickMsg(t, col) { hint(t); const e = $('hint'); e.style.color = col; clearTimeout(pickMsg.t); pickMsg.t = setTimeout(() => { e.style.color = '' }, 2300) }
@@ -2609,7 +2623,11 @@ function collect(k) {
     pickMsg('Overcharge', '#ffb347'); sfx('boost', .5, 1.2) }
   else if (k.type === 'bomb') { // a full rack doesn't waste it: the spare goes off on the spot
     if (P.bombs < P.bombMax) { P.bombs++; S.bombs = P.bombs; pickMsg('+1 Bomb', '#ff6a5a') } else { P.bombs++; G.waveCd = 0; megaBomb(); pickMsg('Mega Wave', '#ff6a5a') } sfx('pickup', .6, 1) }
-  FXA.add({ x: k.x, y: AIR + 1, z: k.z, life: .25, s0: 1, s1: 3, f0: 2, r: 1, g: .9, b: .5, a0: 1, a1: 0 });
+  if (k.type === 'cr') FXA.add({ x: k.x, y: AIR + 1, z: k.z, life: .25, s0: 1, s1: 3, f0: 2, r: 1, g: .9, b: .5, a0: 1, a1: 0 });
+  else { const c = CRATECOL[k.type] || [1, 1, 1]; screenFlash(.12, '#' + new THREE.Color(...c).getHexString()); buzz(2);
+    FXA.add({ x: P.x, y: AIR + 1, z: P.z, life: .5, s0: 2, s1: 16, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
+    FXA.add({ x: P.x, y: AIR + 1, z: P.z, life: .3, s0: 9, s1: 3, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: 1, a1: 0 });
+    for (let i = 0; i < 10; i++) { const a = rnd(TAU), v = rnd(10, 24); FXA.add({ x: P.x, y: AIR + 1, z: P.z, vx: M.sin(a) * v, vz: M.cos(a) * v, rot: M.atan2(M.sin(a), -M.cos(a)), life: rnd(.2, .4), s0: rnd(1.5, 2.5), s1: .2, sx: .15, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0, drag: 4 }) } }
 }
 
 // ================= mission state =================
