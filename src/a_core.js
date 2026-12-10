@@ -210,6 +210,7 @@ const sfxBus = AC.createGain(); sfxBus.connect(AC.destination);
 const SFX = {};
 let audioOn = false;
 function unlockAudio() {
+  voxLoadST();
   if (audioOn && AC.state === 'running') return;
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) { }
   AC.resume(); const b = AC.createBuffer(1, 1, 22050), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(0);
@@ -218,6 +219,18 @@ function unlockAudio() {
 window.addEventListener('touchend', unlockAudio, { passive: true }); window.addEventListener('click', unlockAudio); window.addEventListener('keydown', unlockAudio);
 async function loadSfx(n) { try { const ab = await (await fetch('sfx/' + n + '.mp3')).arrayBuffer(); SFX[n] = await AC.decodeAudioData(ab) } catch (e) { } }
 const sfxLast = {};
+// radio voices, rendered with the studio character-design skill: the Hive (Kokoro af_nicole, alien treatment),
+// Gen. Hank (am_adam) and Sgt. Dusty (am_eric) on Earth's radio. Lines are the on-screen comms text, one clip each.
+const VOXST = /*VOXST*/{}; const VBUF = {}; let vSrc = null;
+let voxReq = 0; function voxLoadST() { if (voxReq) return; voxReq = 1; for (const k of ['hive', 'gen', 'sgt']) fetch('voice/' + k + '.mp3').then(r => r.arrayBuffer()).then(ab => AC.decodeAudioData(ab)).then(b => VBUF[k] = b).catch(() => { }) }
+function voxSay(spk, line) {
+  if (!(VOXST[spk] && VOXST[spk].i[line])) for (const k in VOXST) if (VOXST[k].i[line]) { spk = k; break } /* a line voices as whoever recorded it */
+  const I = VOXST[spk], b = VBUF[spk]; if (!I || !b || S.set.voice === 0 || !audioOn) return 0;
+  const v = I.i[line]; if (!v) return 0; const [off, dur] = v[0];
+  try { if (vSrc) vSrc.stop() } catch (e) { }
+  const s = AC.createBufferSource(); s.buffer = b; const g = AC.createGain(); g.gain.value = M.max(.35, S.set.sfx) * 1.1; s.connect(g); g.connect(sfxBus); s.start(0, off, dur); vSrc = s;
+  if (MUS.duck) { MUS.duck(true); setTimeout(() => MUS.duck(false), dur * 1000 + 300) } return dur;
+}
 function sfx(n, vol = 1, rate = 1, gap = 0.035) {
   const b = SFX[n]; if (!b || !audioOn || S.set.sfx <= 0) return;
   const t = AC.currentTime; if (sfxLast[n] && t - sfxLast[n] < gap) return; sfxLast[n] = t;
