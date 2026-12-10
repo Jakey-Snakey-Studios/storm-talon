@@ -87,36 +87,68 @@ function hitVignette() { const v = $('hitV'); v.style.transition = 'none'; v.sty
 // ================= operations =================
 let opsSec = 0, opsSel = null;
 function unlockedSec(s) { return s === 0 || (S.prog[s - 1] || 0) >= 5 }
+let opsElite = false;
 function renderOps() {
-  refreshTop();
-  const tabs = SECTORS.map((s, i) => `<button class="tab${opsSec === i ? ' on' : ''}" data-sec="${i}" ${unlockedSec(i) ? '' : 'disabled style="opacity:.35"'}>${s.name}</button>`).join('') + `<button class="tab${opsSec === 3 ? ' on' : ''}" data-sec="3" ${unlockedSec(1) ? '' : 'disabled style="opacity:.35"'}>Gauntlet</button>`;
-  $('secTabs').innerHTML = tabs;
+  refreshTop(); metaSave();
+  const tabs = SECTORS.map((s, i) => `<button class="tab${opsSec === i ? ' on' : ''}" data-sec="${i}" ${unlockedSec(i) ? '' : 'disabled style="opacity:.35"'}>${s.name}</button>`).join('') + `<button class="tab${opsSec === 3 ? ' on' : ''}" data-sec="3" ${unlockedSec(1) ? '' : 'disabled style="opacity:.35"'}>Gauntlet</button><button class="tab${opsSec === 4 ? ' on' : ''}" data-sec="4">Daily</button>`;
+  $('secTabs').innerHTML = tabs; $('opsMap').style.display = opsSec < 3 ? '' : 'none';
   if (opsSec === 3) {
     $('mList').innerHTML = `<button class="mcard boss sel" data-mi="g"><span class="tag">ENDLESS</span><h3>Gauntlet</h3><div class="ds">Endless waves · Best ${fmt(S.gauntlet || 0)}</div></button>`;
     opsSel = 'g';
+  } else if (opsSec === 4) {
+    const D = dailyPlan(), m = MISSIONS[D.sec][D.idx], best = S.daily[dayKey()] || 0, days = Object.entries(S.daily).slice(-5).reverse();
+    $('mList').innerHTML = `<button class="mcard boss sel" data-mi="d"><span class="tag">TODAY</span><h3>${m.n}</h3><div class="ds">${D.mod.n} · ${D.mod.d}</div><div class="mu" style="font-size:13px">Best Today ${fmt(best)}</div></button>` +
+      (days.length ? `<div class="mcard" style="pointer-events:none"><h3>Recent</h3><div class="achl">${days.map(([d, v]) => `<span class="mu">${d}</span><span>${fmt(v)}</span>`).join('')}</div></div>` : '');
+    opsSel = 'd';
   } else {
     const prog = S.prog[opsSec] || 0;
-    $('mList').innerHTML = MISSIONS[opsSec].map((m, i) => { const st = S.stars[opsSec + '-' + i] || 0, lock = i > prog; return `<button class="mcard${m.boss ? ' boss' : ''}${lock ? ' lock' : ''}${opsSel === i ? ' sel' : ''}" data-mi="${i}">${m.boss ? '<span class="tag">BOSS</span>' : ''}<h3>${i + 1}. ${m.n}</h3>${lock ? '<div class="ds">🔒 Locked</div>' : ''}<div class="st">${[0, 1, 2].map(k => k < st ? '★' : '<i>★</i>').join('')}</div></button>` }).join('');
-    if (opsSel === null || opsSel === 'g' || opsSel > prog) opsSel = M.min(prog, 4);
+    $('mList').innerHTML = MISSIONS[opsSec].map((m, i) => { const key = opsSec + '-' + i, st = S.stars[key] || 0, lock = i > prog, tr = S.terr[key];
+      const tag = tr === 'contest' ? '<span class="tag def">DEFEND</span>' : tr === 'lost' ? '<span class="tag def">LOST</span>' : m.boss ? '<span class="tag">BOSS</span>' : S.elite[key] ? '<span class="tag eli">ELITE ✔</span>' : '';
+      return `<button class="mcard${m.boss ? ' boss' : ''}${lock ? ' lock' : ''}${opsSel === i ? ' sel' : ''}" data-mi="${i}">${tag}<h3>${i + 1}. ${m.n}</h3>${lock ? '<div class="ds">🔒 Locked</div>' : ''}<div class="st">${[0, 1, 2].map(k => k < st ? '★' : '<i>★</i>').join('')}</div></button>` }).join('');
+    if (opsSel === null || opsSel === 'g' || opsSel === 'd' || opsSel > prog) opsSel = M.min(prog, 4);
     for (const b of $('mList').children) b.classList.toggle('sel', +b.dataset.mi === opsSel);
+    renderMap();
   }
   renderBrief();
 }
+// the invasion map: the sector's five regions on a line of conquest. Purple = yours, red pulse = Earth counter-attack,
+// grey = theirs. The figure in the corner is how much of Earth still stands against you.
+function renderMap() {
+  const n = MISSIONS[opsSec].length, prog = S.prog[opsSec] || 0, pts = [[.1, .62], [.3, .38], [.5, .66], [.7, .36], [.9, .55]];
+  let all = 0, held = 0; for (let s = 0; s < 3; s++) for (let i = 0; i < 5; i++) { all++; const t = S.terr[s + '-' + i]; if (t === 'held' || t === 'contest' || (!t && S.stars[s + '-' + i])) held++ }
+  const W = 400, H = 118, P0 = pts.map(([x, y]) => [x * W, y * H]);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><pattern id="hx" width="14" height="12" patternUnits="userSpaceOnUse"><path d="M7 0 L14 3.5 L14 8.5 L7 12 L0 8.5 L0 3.5Z" fill="none" stroke="#ffffff0c"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#hx)"/>`;
+  svg += `<polyline points="${P0.map(p => p.join(',')).join(' ')}" fill="none" stroke="#ffffff22" stroke-width="2" stroke-dasharray="4 4"/>`;
+  for (let i = 0; i < n; i++) { const key = opsSec + '-' + i, t = S.terr[key] || (S.stars[key] ? 'held' : i <= prog ? 'open' : 'lock'), [x, y] = P0[i];
+    const col = t === 'held' ? '#b07bff' : t === 'contest' ? '#ff4f4a' : t === 'lost' ? '#8a5a5a' : t === 'open' ? '#ffb347' : '#3a4450', sel = opsSel === i;
+    svg += `<g class="mapnode ${t}" data-mi="${i}"><circle class="o" cx="${x}" cy="${y}" r="${sel ? 16 : 12}" fill="${col}22" stroke="${col}" stroke-width="${sel ? 2.5 : 1.5}"/><circle cx="${x}" cy="${y}" r="5" fill="${col}"/>${MISSIONS[opsSec][i].boss ? `<path d="M${x - 6} ${y - 18} l6 -6 l6 6" fill="none" stroke="${col}" stroke-width="2"/>` : ''}</g>` }
+  $('opsMap').innerHTML = svg + `</svg><div class="ctl">EARTH CONTROL <b>${M.round(100 - held / all * 100)}%</b></div>`;
+}
+$('opsMap').addEventListener('click', e => { const g = e.target.closest('[data-mi]'); if (!g) return; const i = +g.dataset.mi; if (i > (S.prog[opsSec] || 0)) return; opsSel = i; renderOps(); sfx('click', .3, 1.2) });
 function loadoutLine() { const j = JETS[S.jet]; return `<b>${j.name}</b> · ${ARMS[S.eq.p].name}${S.eq.s ? ' · ' + ARMS[S.eq.s].name : ''}${S.eq.u ? ' · ' + ARMS[S.eq.u].name : ''} · ${S.bombs} Bomb${S.bombs === 1 ? '' : 's'}` }
 function renderBrief() {
-  let h;
+  let h, extra = '';
   if (opsSel === 'g') h = `<div class="tx"><b>Gauntlet</b><div class="mu">Survive 3 minutes for a bonus.</div><div style="font-size:13px;margin-top:6px">${loadoutLine()}</div></div>`;
-  else { const m = MISSIONS[opsSec][opsSel]; h = `<div class="tx"><b>${m.n}</b><div class="mu">${m.boss ? 'Boss · ' + SECTORS[opsSec].boss : m.d}</div><div style="font-size:13px;margin-top:6px">⭐ ${m.obj.t}</div><div style="font-size:13px;margin-top:4px">${loadoutLine()}</div></div>` }
-  $('brief').innerHTML = h + `<button class="btn" data-go="hangar">Hangar</button><button class="btn pri" id="launch">Launch ▶</button>`;
+  else if (opsSel === 'd') { const D = dailyPlan(); h = `<div class="tx"><b>Daily Run</b><div class="mu">${D.mod.n} · ${D.mod.d}</div><div style="font-size:13px;margin-top:6px">${loadoutLine()}</div></div>` }
+  else { const m = MISSIONS[opsSec][opsSel], key = opsSec + '-' + opsSel, tr = S.terr[key], canElite = (S.stars[key] || 0) > 0 && tr !== 'contest';
+    if (!canElite) opsElite = false;
+    h = `<div class="tx"><b>${m.n}</b><div class="mu">${tr === 'contest' ? 'Earth is retaking this region' : tr === 'lost' ? 'Earth took this back' : m.boss ? 'Boss · ' + SECTORS[opsSec].boss : m.d}</div><div style="font-size:13px;margin-top:6px">⭐ ${m.obj.t}</div><div style="font-size:13px;margin-top:4px">${loadoutLine()}</div></div>`;
+    if (canElite) extra = `<div class="seg" data-k="elite" style="flex:1 1 100%"><button data-el="0" class="${opsElite ? '' : 'on'}">Normal</button><button data-el="1" class="${opsElite ? 'on' : ''}">Elite · Harder, Better Loot</button></div>` }
+  $('brief').innerHTML = h + extra + `<button class="btn" data-go="hangar">Hangar</button><button class="btn pri" id="launch">Launch ▶</button>`;
 }
 $('secTabs').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b || b.disabled) return; opsSec = +b.dataset.sec; opsSel = null; renderOps(); sfx('click', .3, 1.25); stagger('ops', ['#mList > *', '#brief']) });
-$('mList').addEventListener('click', e => { const b = e.target.closest('[data-mi]'); if (!b) return; opsSel = b.dataset.mi === 'g' ? 'g' : +b.dataset.mi; for (const c of $('mList').children) c.classList.toggle('sel', c === b); renderBrief(); sfx('click', .3) });
-$('brief').addEventListener('click', e => { if (e.target.id === 'launch') launch(opsSel === 'g' ? 'gauntlet' : 'mission', opsSec === 3 ? 0 : opsSec, opsSel === 'g' ? 0 : opsSel) });
+$('mList').addEventListener('click', e => { const b = e.target.closest('[data-mi]'); if (!b) return; opsSel = b.dataset.mi === 'g' || b.dataset.mi === 'd' ? b.dataset.mi : +b.dataset.mi; for (const c of $('mList').children) c.classList.toggle('sel', c === b); if (opsSec < 3) renderMap(); renderBrief(); sfx('click', .3) });
+$('brief').addEventListener('click', e => {
+  const el = e.target.closest('[data-el]'); if (el) { opsElite = el.dataset.el === '1'; renderBrief(); sfx('click', .3, opsElite ? .8 : 1.2); return }
+  if (e.target.id !== 'launch') return;
+  if (opsSel === 'd') { const D = dailyPlan(); NEXT_RUN = { mod: D.mod.k }; launch('daily', D.sec, D.idx); return }
+  if (opsSel !== 'g') { const key = opsSec + '-' + opsSel; NEXT_RUN = { elite: opsElite, defend: S.terr[key] === 'contest' } }
+  launch(opsSel === 'g' ? 'gauntlet' : 'mission', opsSec === 3 ? 0 : opsSec, opsSel === 'g' ? 0 : opsSel) });
 function unveil(ld) { const v = $('veil'); v.classList.add('on'); ld.style.transition = 'opacity .35s'; ld.classList.add('off'); setTimeout(() => { ld.classList.remove('on'); ld.style.display = ''; ld.style.transition = ''; requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))) }, 360) }
 async function launch(mode, sec, idx) {
   const m = mode === 'gauntlet' ? null : MISSIONS[sec][idx];
   const ld = $('load'); ld.classList.remove('off'); ld.classList.add('on'); ld.style.display = 'flex';
-  $('ldMode').style.display = 'block'; $('ldMode').textContent = mode === 'gauntlet' ? 'GAUNTLET' : SECTORS[sec].name.toUpperCase() + ' · ' + m.n.toUpperCase();
+  $('ldMode').style.display = 'block'; $('ldMode').textContent = mode === 'gauntlet' ? 'GAUNTLET' : mode === 'daily' ? 'DAILY RUN · ' + m.n.toUpperCase() : SECTORS[sec].name.toUpperCase() + ' · ' + m.n.toUpperCase();
   $('ldTip').textContent = pick(TIPS); $('ldBar').style.width = '30%'; $('ldPic').style.display = 'none';
   $('result').classList.remove('on'); $('pause').classList.remove('on');
   await new Promise(r => setTimeout(r, 320));
@@ -132,7 +164,8 @@ async function launch(mode, sec, idx) {
 }
 
 // ================= hangar =================
-let hgTab = 'jets', hgJet = S.jet, hgArm = S.eq.p, hgLookCat = 'paint', hgLookTry = null;
+let hgTab = 'jets', hgJet = S.jet, hgArm = S.eq.p, hgLookCat = 'paint', hgLookTry = null, hgSalvSlot = 'core', hgSalvSel = null;
+const SCRAPV = { c: 150, u: 350, r: 800, l: 2000, x: 5000 };
 $('hgTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; hgTab = b.dataset.t; hgLookTry = null; for (const t of $('hgTabs').children) t.classList.toggle('on', t === b); renderHangar(); sfx('click', .3) });
 const pips = (n, m = 5) => '<div class="pips">' + Array.from({ length: m }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('') + '</div>';
 const costTag = c => `<span class="cost${S.cr < c ? ' no' : ''}"><span class="cr" style="display:inline-flex"></span>${fmt(c)}</span>`;
@@ -151,6 +184,8 @@ function renderHangar() {
     let h = `<div class="sec">${j.name} · ${j.cls}</div><div class="mu" style="font-size:13px;margin-bottom:6px">${j.perk}</div>` + statRows([['Hull', hp, 300], ['Shield', sh, 250], ['Speed', sp, 1.8, 0, M.round(sp * 100) + '%'], ['Fire Rate', rf, 1.5, 0, M.round(rf * 100) + '%'], ['Mega Bombs', j.bombs + perk('pay'), 6]]);
     if (own) {
       h += '<div class="sec">Upgrades</div>' + TRACKS.map(t => { const lv = up[t.k], max = lv >= 5, c = max ? 0 : trackCost(hgJet, lv + 1); return `<div class="up"><span class="ic" style="font-size:18px">${t.ic}</span><div class="t"><b>${t.name}</b><div class="mu" style="font-size:12px">${t.d}</div>${pips(lv)}</div>${max ? '<span class="mu" style="font:400 12px Audiowide">MAX</span>' : `<button class="btn sm${S.cr < c ? ' dis' : ''}" data-cost="${c}" data-up="${t.k}">${costTag(c)}</button>`}</div>` }).join('');
+      { const sp = SPECIALS[hgJet]; h += `<div class="sec">Drive Special</div><div class="statl"><b>${sp.n}</b> · ${sp.d}</div>`;
+        if (S.asc[hgJet]) h += '<div class="trait"><b>Ascended</b> · +15% damage and hull, +5% crit</div>'; else if (TRACKS.every(t => up[t.k] >= 5)) h += `<button class="btn pri" style="width:100%;margin-top:8px" data-ascend="1">Ascend · ${costTag(20000)}</button>`; else h += '<div class="mu" style="font-size:12px">Max all four upgrades to Ascend.</div>' }
       h += S.jet === hgJet ? '<div class="mu" style="text-align:center;margin-top:8px">Flying Now</div>' : `<button class="btn pri" style="width:100%;margin-top:8px" data-fly="${hgJet}">Fly This Ship</button>`;
     } else if (S.lv < j.lv) h += `<div class="mu" style="text-align:center;margin-top:12px">Unlocks at Pilot Level ${j.lv}</div>`;
     else h += `<button class="btn pri${S.cr < j.price ? ' dis' : ''}" data-cost="${j.price}" style="width:100%;margin-top:12px" data-buyjet="${hgJet}">Buy · ${costTag(j.price)}</button>`;
@@ -171,6 +206,18 @@ function renderHangar() {
     const bmax = JETS[S.jet].bombs + perk('pay');
     h += `<div class="sec" style="margin-top:16px">Mega Bombs</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>${S.bombs} / ${bmax}</b><div class="mu" style="font-size:12px">A wave that clears shots and hits everything ahead.</div></div>${S.bombs >= bmax ? '<span class="mu" style="font:400 12px Audiowide">FULL</span>' : `<button class="btn sm${S.cr < BOMB_COST ? ' dis' : ''}" data-cost="${BOMB_COST}" data-bomb>${costTag(BOMB_COST)}</button>`}</div>`;
     R.innerHTML = h; setHangarJet(S.jet);
+  } else if (hgTab === 'salv') {
+    // salvage: parts torn from Earth's machines. Three slots; each part has a rarity, rolled stats and, if Exotic, a trait
+    metaSave(); const list = S.salv.filter(i => i.slot === hgSalvSlot).sort((a, b) => 'xlruc'.indexOf(a.r) - 'xlruc'.indexOf(b.r)), eq = S.salvEq[hgSalvSlot];
+    L.innerHTML = `<div class="seg lookseg">${SALV_SLOTS.map(([k, n]) => `<button data-sslot="${k}" class="${k === hgSalvSlot ? 'on' : ''}">${n}</button>`).join('')}</div><div class="strip">` +
+      (list.length ? list.map(it => `<button class="item salv rar-${it.r}${hgSalvSel === it.id ? ' on' : ''}" data-salv="${it.id}"><span class="ic"></span><span class="t"><b>${it.n}</b><span>${eq === it.id ? 'Equipped' : RAR.find(r => r.k === it.r).n}</span></span></button>`).join('') : '<div class="mu" style="padding:10px">Destroy big targets and bosses to find parts.</div>') + '</div>';
+    const it = list.find(i => i.id === hgSalvSel) || list.find(i => i.id === eq) || list[0]; let h = `<div class="sec">${SALV_SLOTS.find(s => s[0] === hgSalvSlot)[1]}</div>`;
+    if (it) { const R = RAR.find(r => r.k === it.r); hgSalvSel = it.id;
+      h += `<h3 style="font-size:20px;color:${R.col}">${it.n}</h3><div class="mu" style="margin-bottom:6px">${R.n}</div>` + it.st.map(([k, v]) => `<div class="statl"><b>+${v}%</b> ${SALV_STATS[it.slot].find(x => x[0] === k)[1]}</div>`).join('');
+      if (it.trait) { const T = TRAITS.find(t => t.k === it.trait); h += `<div class="trait"><b>${T.n}</b> · ${T.d}</div>` }
+      h += eq === it.id ? `<button class="btn" style="width:100%;margin-top:10px" data-unsalv="1">Unequip</button>` : `<button class="btn pri" style="width:100%;margin-top:10px" data-eqsalv="${it.id}">Equip</button>`;
+      h += `<button class="btn sm" style="width:100%;margin-top:8px" data-scrap="${it.id}">Scrap · +${fmt(SCRAPV[it.r])}</button>` }
+    R.innerHTML = h; setHangarJet(S.jet);
   } else if (hgTab === 'look') {
     // the paint shop: pick a category, tap a swatch to try it on the ship, buy once, then wear it on any ship
     const LK = lookOf(S.jet), items = LOOKS[hgLookCat], cur = LK[hgLookCat], sel = hgLookTry || cur;
@@ -179,19 +226,19 @@ function renderHangar() {
       if (hgLookCat === 'trail') return `<span class="ic sw" style="background:${it.k === 'prism' ? 'conic-gradient(#ff4b4b,#ffd24a,#5cff8a,#46c8ff,#b07bff,#ff4b4b)' : it.k === 'embers' ? 'radial-gradient(#ffd27a,#d0461c)' : it.k === 'none' ? '#20252b' : 'linear-gradient(0deg,#46c8ff00,#46c8ff)'}"></span>`;
       const c = hgLookCat === 'glow' ? lookCol('glow', it.k, LK) : hgLookCat === 'trim' && it.k === 'hull' ? lookCol('trim', 'hull', LK) : it.c, hex = c == null ? null : '#' + new THREE.Color(c).getHexString();
       return `<span class="ic sw${hgLookCat === 'glow' ? ' gl' : ''}" style="background:${hex || 'linear-gradient(135deg,#9aa3ab 50%,#4a5158 50%)'};--g:${hex || '#fff'}"></span>` };
-    L.innerHTML = `<div class="seg lookseg">${LOOK_CATS.map(([c, n]) => `<button data-lcat="${c}" class="${c === hgLookCat ? 'on' : ''}">${n}</button>`).join('')}</div><div class="strip">` + items.map(it => { const own = !it.price || S.lookOwn[hgLookCat + ':' + it.k], lock = !own && S.lv < (it.lv || 0);
-      return `<button class="item${sel === it.k ? ' on' : ''}${hgLookTry === it.k && it.k !== cur ? ' try' : ''}${lock ? ' lock' : ''}" data-look="${it.k}">${sw(it)}<span class="t"><b>${it.n}</b><span>${cur === it.k ? 'Equipped' : own ? 'Owned' : lock ? 'Level ' + it.lv : fmt(it.price)}</span></span></button>` }).join('') + '</div>';
-    const it = items.find(i => i.k === sel) || items[0], own = !it.price || S.lookOwn[hgLookCat + ':' + it.k], lock = !own && S.lv < (it.lv || 0);
+    L.innerHTML = `<div class="seg lookseg">${LOOK_CATS.map(([c, n]) => `<button data-lcat="${c}" class="${c === hgLookCat ? 'on' : ''}">${n}</button>`).join('')}</div><div class="strip">` + items.map(it => { const own = it.ach ? !!S.lookOwn[hgLookCat + ':' + it.k] : !it.price || S.lookOwn[hgLookCat + ':' + it.k], lock = !own && (it.ach || S.lv < (it.lv || 0));
+      return `<button class="item${sel === it.k ? ' on' : ''}${hgLookTry === it.k && it.k !== cur ? ' try' : ''}${lock ? ' lock' : ''}" data-look="${it.k}">${sw(it)}<span class="t"><b>${it.n}</b><span>${cur === it.k ? 'Equipped' : own ? 'Owned' : it.ach ? 'Feat' : lock ? 'Level ' + it.lv : fmt(it.price)}</span></span></button>` }).join('') + '</div>';
+    const it = items.find(i => i.k === sel) || items[0], own = it.ach ? !!S.lookOwn[hgLookCat + ':' + it.k] : !it.price || S.lookOwn[hgLookCat + ':' + it.k], lock = !own && (it.ach || S.lv < (it.lv || 0));
     let h = `<div class="sec">${LOOK_CATS.find(c => c[0] === hgLookCat)[1]}</div><h3 style="font-size:20px">${it.n}</h3><div class="lookbar">${LOOK_CATS.map(([c, n]) => `<span>${n} <b>${lookItem(c, LK[c]).n}</b></span>`).join('')}</div>`;
     if (it.k === cur) h += '<div class="mu" style="text-align:center;margin-top:10px">Equipped</div>';
-    else if (lock) h += `<div class="mu" style="text-align:center;margin-top:10px">Unlocks at Pilot Level ${it.lv}</div>`;
+    else if (lock) h += `<div class="mu" style="text-align:center;margin-top:10px">${it.ach ? 'Earn It · ' + ACH.find(a => a.k === it.ach).d : 'Unlocks at Pilot Level ' + it.lv}</div>`;
     else if (own) h += `<button class="btn pri" style="width:100%;margin-top:10px" data-wearlook="${it.k}">Equip</button>`;
     else h += `<button class="btn pri${S.cr < it.price ? ' dis' : ''}" data-cost="${it.price}" style="width:100%;margin-top:10px" data-buylook="${it.k}">Buy · ${costTag(it.price)}</button>`;
     h += `<button class="btn sm" style="width:100%;margin-top:8px" id="lookRand">Randomise</button>`;
     R.innerHTML = h; hgSetJet(S.jet);
   } else {
     const need = xpNeed(S.lv);
-    L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:12px;margin-top:4px">${S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP'}</div><div class="sec">Perk Points</div><div style="font:400 28px Audiowide;color:var(--am)">${S.pts}</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks</button><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / 45 · Gauntlet Best ${fmt(S.gauntlet || 0)}</div>`;
+    L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:12px;margin-top:4px">${S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP'}</div><div class="sec">Perk Points</div><div style="font:400 28px Audiowide;color:var(--am)">${S.pts}</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks</button><div class="sec">Cards · ${Object.keys(S.cards || {}).length} / ${CARDS.length}</div><div class="achl">${CARDS.filter(c => S.cards && S.cards[c.k]).map(c => `<span class="ok">◆</span><span>${c.n} · ${c.d}</span>`).join('')}<span class="no">◇</span><span class="no">${CARDS.length - Object.keys(S.cards || {}).length} hidden with downed scouts</span></div><div class="sec">Feats</div><div class="achl">${ACH.map(a => `<span class="${S.ach && S.ach[a.k] ? 'ok' : 'no'}">${S.ach && S.ach[a.k] ? '✔' : '·'}</span><span>${a.n} · ${a.d}</span>`).join('')}</div><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / 45 · Gauntlet Best ${fmt(S.gauntlet || 0)}</div>`;
     $('pName').addEventListener('change', e => { S.name = e.target.value.trim().slice(0, 14) || 'Pilot'; save(); refreshTop() });
     $('respec').addEventListener('click', () => { let n = 0; for (const k in S.perks) n += S.perks[k]; S.perks = {}; S.pts += n; save(); renderHangar(); toast(n ? n + ' Points Returned' : 'No Perks to Reset') });
     R.innerHTML = '<div class="perkgrid">' + Object.entries(PERKS).map(([b, br]) => `<div class="pcol"><h4 style="color:${br.col}">${br.name} · ${branchPts(b)}</h4>` + br.list.map(p => { const r = perk(p.k), max = r >= p.max, lock = branchPts(b) < p.req, can = !max && !lock && S.pts > 0; return `<button class="perk${max ? ' max' : ''}${lock ? ' lock' : ''}${can ? ' can' : ''}" data-perk="${b}:${p.k}"><b>${p.name} ${r}/${p.max}</b><span>${p.d}${lock ? '<br>Needs ' + p.req + ' Points in ' + br.name : ''}</span></button>` }).join('') + '</div>').join('') + '</div>';
@@ -223,11 +270,17 @@ $('hangar').addEventListener('click', e => {
   else if (d.fly) { S.jet = d.fly; S.bombs = M.min(S.bombs, JETS[S.jet].bombs + perk('pay')); save(); sfx('boost', .4); renderHangar() }
   else if (d.buyjet) { const j = JETS[d.buyjet]; if (S.cr >= j.price) { S.cr -= j.price; S.jets[d.buyjet] = { a: 0, s: 0, e: 0, r: 0 }; S.jet = d.buyjet; save(); sfx('pickup', .7, .7); toast(j.name + ' Unlocked'); renderHangar() } }
   else if (d.arm) { hgArm = d.arm; renderHangar(); sfx('click', .3); hgPeek() }
+  else if (d.sslot) { hgSalvSlot = d.sslot; hgSalvSel = null; renderHangar(); sfx('click', .3, 1.2) }
+  else if (d.salv) { hgSalvSel = d.salv; renderHangar(); sfx('click', .3, 1.1) }
+  else if (d.eqsalv) { S.salvEq[hgSalvSlot] = d.eqsalv; save(); renderHangar(); sfx('boost', .4, 1.2) }
+  else if (d.unsalv) { delete S.salvEq[hgSalvSlot]; save(); renderHangar() }
+  else if (d.scrap) { const it = S.salv.find(i => i.id === d.scrap); if (it) { S.cr += SCRAPV[it.r]; S.salv = S.salv.filter(i => i !== it); for (const k in S.salvEq) if (S.salvEq[k] === it.id) delete S.salvEq[k]; hgSalvSel = null; save(); sfx('pickup', .4, .9); renderHangar() } }
+  else if (d.ascend) { const c = 20000; if (S.cr >= c) { S.cr -= c; S.asc[hgJet] = 1; save(); sfx('nuke', .5, 1.2); sfx('boost', .6, .8); toast(JETS[hgJet].name + ' Ascended'); renderHangar() } else deny(t, 'Need ' + fmt(c - S.cr) + ' more credits') }
   else if (d.lcat) { hgLookCat = d.lcat; hgLookTry = null; renderHangar(); sfx('click', .3, 1.2) }
   else if (d.look) { const it = lookItem(hgLookCat, d.look); hgLookTry = d.look; renderHangar(); sfx('click', .3, 1.1); hgSpark && HG && HG.ship && hgSpark(HG.ship.position, 14) }
   else if (d.buylook) { const it = lookItem(hgLookCat, d.buylook); if (S.cr >= it.price) { S.cr -= it.price; S.lookOwn[hgLookCat + ':' + it.k] = 1; wearLook(hgLookCat, it.k); sfx('pickup', .6, 1.1); toast(it.n + ' Equipped') } }
   else if (d.wearlook) { wearLook(hgLookCat, d.wearlook); sfx('boost', .35, 1.3) }
-  else if (t.id === 'lookRand') { const L0 = lookOf(S.jet); for (const [c] of LOOK_CATS) { const own = LOOKS[c].filter(i => !i.price || S.lookOwn[c + ':' + i.k]); (S.look[S.jet] || (S.look[S.jet] = {}))[c] = pick(own).k } save(); hgLookTry = null; renderHangar(); sfx('uiswoosh', .3, 1.2) }
+  else if (t.id === 'lookRand') { const L0 = lookOf(S.jet); for (const [c] of LOOK_CATS) { const own = LOOKS[c].filter(i => i.ach ? S.lookOwn[c + ':' + i.k] : !i.price || S.lookOwn[c + ':' + i.k]); (S.look[S.jet] || (S.look[S.jet] = {}))[c] = pick(own).k } save(); hgLookTry = null; renderHangar(); sfx('uiswoosh', .3, 1.2) }
   else if (d.slot) { hgArm = S.eq[d.slot] || ARM_ORDER[d.slot][0]; renderHangar(); sfx('click', .3) }
   else if (d.buyarm) { const a = ARMS[d.buyarm]; if (S.cr >= a.price) { S.cr -= a.price; S.arms[d.buyarm] = 1; S.eq[a.slot] = d.buyarm; save(); sfx('pickup', .7, .8); toast(a.name + ' Equipped'); renderHangar() } }
   else if (d.uparm) { const lv = S.arms[d.uparm], c = armUpCost(d.uparm, lv); if (S.cr >= c && lv < 5) { S.cr -= c; S.arms[d.uparm]++; save(); sfx('pickup', .6, .9); renderHangar() } }
@@ -245,8 +298,8 @@ function wearLook(cat, k) { (S.look[S.jet] || (S.look[S.jet] = {}))[cat] = k; hg
 function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
-  const s = S.set; if (s.lock === undefined) s.lock = 1; if (s.story === undefined) s.story = 1; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  const s = S.set; if (s.lock === undefined) s.lock = 1; if (s.story === undefined) s.story = 1; if (s.arc === undefined) s.arc = 0; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Arcade Mode</span>${seg('arc', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
@@ -266,7 +319,7 @@ $('pauseB').addEventListener('click', () => pauseGame(true));
 $('pRes').addEventListener('click', () => pauseGame(false));
 $('pSet').addEventListener('click', openSettings);
 $('pQuit').addEventListener('click', () => { pauseGame(false); G.failT = 0; P.alive = false; showResult(false) });
-$('rRetry').addEventListener('click', () => launch(G.mode, G.sec, G.idx));
+$('rRetry').addEventListener('click', () => { NEXT_RUN = { elite: G.elite, defend: G.defend, mod: G.mod }; launch(G.mode, G.sec, G.idx) });
 $('rHangar').addEventListener('click', () => { $('result').classList.remove('on'); show('hangar') });
 $('rNext').addEventListener('click', () => { let s = G.sec, i = G.idx + 1; if (i > 4) { s++; i = 0 } opsSec = s; opsSel = i; launch('mission', s, i) });
 // touch buttons fire on press (no tap delay); the canvas drag keeps working under other fingers
@@ -343,3 +396,5 @@ if (window.JSSDEV) JSSDEV.setup({
 });
 
 for (const n of ['hive', 'gen', 'sgt']) { const im = new Image(); im.src = 'fx/p_' + n + '.webp' }
+
+$('boonBox').addEventListener('click', e => { const b = e.target.closest('[data-boon]'); if (b) takeBoon(b.dataset.boon) });

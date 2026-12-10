@@ -114,7 +114,7 @@ function step(dt) {
   else { if (SHOWCASE) showcasePilot(dt); updatePlayer(dt) }
   for (const e of ENEMIES) if (e.alive) { e.air ? updateAir(e, dt) : updateGround(e, dt); unflash(e, dt) }
   let j = 0; for (let i = 0; i < ENEMIES.length; i++) if (ENEMIES[i].alive) ENEMIES[j++] = ENEMIES[i]; ENEMIES.length = j;
-  updateBoss(dt); updateWave(dt); updatePicks(dt); updateCombo(dt); updateWrecks(dt);
+  updateBoss(dt); updateWave(dt); updatePicks(dt); metaStep(dt); updateCombo(dt); updateWrecks(dt);
   updateFx(dt);
   shotsVsEnemies(); shotsVsPlayer();
   updateHud();

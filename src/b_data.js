@@ -132,6 +132,8 @@ const LOOKS = {
     { k: 'tiger', n: 'Tiger', price: 900, lv: 2 }, { k: 'fade', n: 'Two-Tone Fade', price: 700, lv: 2 }, { k: 'chevron', n: 'Chevron', price: 900, lv: 3 },
     { k: 'carbon', n: 'Carbon Weave', price: 1200, lv: 4, met: .55 }, { k: 'hex', n: 'Hex Plate', price: 1200, lv: 4 }, { k: 'worn', n: 'Battle Worn', price: 1000, lv: 3, met: .6 },
     { k: 'marble', n: 'Marble', price: 2000, lv: 6 }, { k: 'circuit', n: 'Live Circuit', price: 2500, lv: 7, glow: 1 }, { k: 'runes', n: 'Alien Runes', price: 3500, lv: 9, glow: 1 },
+    { k: 'untouched', n: 'Untouched', ach: 'untouched', glow: 1 }, { k: 'overload', n: 'Overload', ach: 'overload', glow: 1 }, { k: 'sovereign', n: 'Sovereign', ach: 'sovereign', glow: 1 },
+    { k: 'shepherd', n: 'Shepherd', ach: 'rescuer', glow: 1 }, { k: 'fracture', n: 'Fracture', ach: 'breaker', glow: 1 }, { k: 'gilded', n: 'Gilded', ach: 'goldchain' },
   ],
   fin: [
     { k: 'stock', n: 'Factory', price: 0 }, { k: 'matte', n: 'Matte', r: .85, m: .12, price: 400 }, { k: 'gloss', n: 'Gloss', r: .34, m: .2, env: .5, price: 600 },

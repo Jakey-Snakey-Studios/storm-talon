@@ -149,7 +149,8 @@ function buildGround(type) {
 }
 // ================= player =================
 const P = { m: null, x: 0, z: 18, vx: 0, vz: 0, hp: 100, hpMax: 100, sh: 60, shMax: 60, shT: 0, roll: 0, rollCd: 0, rollMax: 3, rollDir: 0, od: 0, odT: 0, bombs: 3, bombMax: 3, alive: true, inv: 0, fireT: 0, secT: 0, supT: 0, drones: [], barrier: 0, barT: 0, pow: 0, st: null, bank: 0, flashT: 0, mats: null };
-function calcStats() {
+function calcStats() { return metaStats(calcStats0()) }
+function calcStats0() {
   const j = JETS[S.jet], up = S.jets[S.jet] || { a: 0, s: 0, e: 0, r: 0 };
   const lvOf = k => S.arms[k] || 0;
   return {
@@ -210,7 +211,7 @@ function pulseHit(x, z, p, hv) {
 // ---- auto lock-on: a narrow window straight ahead. The nearest target inside it gets a bracket and every barrel
 // toes in on it, so the fire converges into one focused stream. Outside the window the guns fire straight.
 const LOCK = { win: .15, keep: .22, max: .2 };
-function lockList() { const a = []; for (const e of ENEMIES) if (e.alive) a.push(e); const B = G.boss; if (B) { for (const pt of B.parts || []) if (pt.alive && pt.on !== false && pt.sx !== undefined) a.push(pt); if (B.core && B.core.alive && B.core.on !== false && B.core.sx !== undefined) a.push(B.core) } return a }
+function lockList() { const a = []; for (const e of ENEMIES) if (e.alive && !e.dis) a.push(e); const B = G.boss; if (B) { for (const pt of B.parts || []) if (pt.alive && pt.on !== false && pt.sx !== undefined) a.push(pt); if (B.core && B.core.alive && B.core.on !== false && B.core.sx !== undefined) a.push(B.core) } return a }
 function lockScan(dt) {
   if (S.set.lock === 0) { P.lock = null; return }
   const x = P.x, z = P.z - 1.8, top = -FIELD.hz - 1; let best = null, bs = 1e9;
@@ -228,7 +229,7 @@ function lockScan(dt) {
 }
 function lockAim(ox, z) { const e = P.lock; if (!e || !e.alive) return 0; const dz = z - e.sz; if (dz < 2) return 0; return clamp(M.atan2(e.sx - ox, dz), -LOCK.max, LOCK.max) }
 function fireWeapons(dt) {
-  const st = P.st, od = P.odT > 0, pw = P.pow > 0, rofK = st.rof * (od ? 2 : 1) * (pw ? 1.35 : 1), dK = st.pdmg * (od ? 1.3 : 1) * (pw ? 1.5 : 1);
+  const st = P.st, od = P.odT > 0 && (P.dsp === 'over' || !P.dsp), pw = P.pow > 0 || G.brkT > 0, rofK = st.rof * (od ? 2 : 1) * (pw ? 1.35 : 1), dK = st.pdmg * (od ? 1.3 : 1) * (pw ? 1.5 : 1);
   const L = M.min(6, st.pl + (P.pup || 0) + (P.pow > 0 ? 1 : 0)), x = P.x, z = P.z - 1.8;
   P.fireT -= dt;
   if (P.fireT <= 0) {
@@ -337,9 +338,9 @@ function updatePlayer(dt) {
   // barrier bubble
   if (st.u === 'barrier') { if (P.barrier <= 0) { P.barT -= dt; if (P.barT <= 0) { P.barrier = 1 + M.floor(st.ul / 2); P.barT = 11 - st.ul } } else FXA.once({ x: P.x, y: AIR + .5, z: P.z, s: 6.5, f: 6, r: .4, g: .8, b: 1, a: .7 }) }
   // overdrive
-  if (P.odT > 0) { P.odT -= dt; if (P.odT <= 0) { P.od = 0; P.odCue = 0; MUS.duck(false) } }
+  if (P.odT > 0) { P.odT -= dt; if (P.odT <= 0) { P.od = 0; P.odCue = 0; MUS.duck(false); endPhantom() } }
   if (P.od >= 100 && P.odT <= 0 && !P.odCue) { P.odCue = 1; sfx('pickup', .5, 1.5); buzz(2) }
-  if (IN.od) { IN.od = false; if (P.odT <= 0 && P.od < 100) driveNope(); if (P.od >= 100 && P.odT <= 0) { P.odT = 6; sfx('boost', .6); buzz(2); shockwave(P.x, AIR, P.z, 14, .8, .4, 1); shockwave(P.x, AIR, P.z, 26, 1, .75, .3); screenFlash(.3, '#ffd27a'); camPunch(.55); slowMo(.45, .3); sparks(P.x, AIR, P.z, 18, 26, 1, .8, .4) } }
+  if (IN.od) { IN.od = false; if (P.odT <= 0 && P.od < 100) driveNope(); if (P.od >= 100 && P.odT <= 0) { P.odT = 6; driveSpecial(); sfx('boost', .6); buzz(2); shockwave(P.x, AIR, P.z, 14, .8, .4, 1); shockwave(P.x, AIR, P.z, 26, 1, .75, .3); screenFlash(.3, '#ffd27a'); camPunch(.55); slowMo(.45, .3); sparks(P.x, AIR, P.z, 18, 26, 1, .8, .4) } }
   if (IN.bomb) { IN.bomb = false; megaBomb() }
   if (P.pow > 0) P.pow -= dt;
   // flight controls: surfaces follow the stick, burner lights up when pushing forward or in Drive
@@ -362,7 +363,8 @@ function updatePlayer(dt) {
 function shadowOf(x, z, s) { if (sun.castShadow) return; const k = 1 / FIELD.k; SOFT.once({ x: gX(x + SUN_OFF.x * 3), y: .2, z: gZ(z + SUN_OFF.z * 3), s: s * 1.15, sx: .8, f: 0, r: 0, g: 0, b: 0, a: .38 }) }
 
 function damagePlayer(d, x, z) {
-  if (!P.alive || P.inv > 0 || P.roll > 0 || DBG.god) return false;
+  if (!P.alive || P.inv > 0 || P.roll > 0 || DBG.god || P.cloak) return false;
+  if (S.set.arc) d *= .5; if (G.mod === 'glass') d *= 2;
   if (P.barrier > 0) { P.barrier--; shockwave(P.x, AIR, P.z, 7, .4, .8, 1); sfx('shield', .5, 1.3); if (P.barrier <= 0) P.barT = 11 - P.st.ul; return true }
   d *= [0, .6, 1, 1.45][S.set.diff] || 1;
   P.shT = 2.6;
@@ -665,7 +667,7 @@ function updateAir(e, dt) {
   animJet(e.m, dt, clamp(e.vx / 20, -1, 1), clamp((evz - 10) / 20, -1, 1), 0, evz > 16 ? 1.3 : .8);
   shadowOf(e.x, e.z, e.r * 1.6);
   // shooting: only while on screen and not too close to the bottom
-  if (e.z > -FIELD.hz - 1 && e.z < FIELD.hz * .55 && P.alive) {
+  if (e.z > -FIELD.hz - 1 && e.z < FIELD.hz * .55 && P.alive && !e.dis) {
     e.pewT = (e.pewT ?? rnd(0, .3)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(4, 7)); e.pewT = rnd(.45, .95) / M.sqrt(dK) }
     e.fireT -= dt * (.65 + dK * .35);
     if (e.fireT <= 0) {
@@ -729,11 +731,11 @@ function updateTimers(dt) { for (let i = TIMERS.length - 1; i >= 0; i--) { TIMER
 function flashEnemy(e) { if (e.flashT > 0) return; e.flashT = .05; const J = e.m.userData.jet; if (J) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(.55, .3, .12) } else for (const [o] of e.mats) o.material = o.userData.flashMat || FLASHMAT }
 function unflash(e, dt) { if (e.flashT > 0) { e.flashT -= dt; if (e.flashT <= 0) { const J = e.m.userData.jet; if (J) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(0, 0, 0) } else for (const [o, m] of e.mats) o.material = m } } }
 function hitEnemy(e, d, x, z, noFx) {
-  if (!e.alive) return;
-  if (P.st.crit && M.random() < P.st.crit) d *= 2;
+  if (!e.alive || e.dis) return;
+  if (P.st.crit && M.random() < P.st.crit) d *= P.cloak ? 3 : 2;
   e.hp -= d; flashEnemy(e);
   if (!noFx) { if (e.air) { hitFx(x, AIR + .6, z, d > 8 ? 1.4 : 1); e.z -= .08 * M.min(4, d / 3) } else hitFx(gX(x), e.y + 1, gZ(z), d > 8 ? 1.4 : 1, 1); sfx('hit', .16, rnd(.9, 1.2), .07) }
-  if (e.hp <= 0) killEnemy(e);
+  if (e.hp <= 0 && !metaPreKill(e)) killEnemy(e);
 }
 function chainKill(n, o) {
   G.chainN = M.max(G.chainN || 1, n + 1); G.chainT = 1.2; const b = 100 * G.chainN; G.score += b;
@@ -776,9 +778,9 @@ function shotsVsEnemies() {
     if (p.acc) { const sp = M.hypot(p.vx, p.vz), ns = M.min(sp + p.acc * (1 / 60), 60); p.vx *= ns / sp; p.vz *= ns / sp; if (p.kind !== 'gun') { const bx = -p.vx / ns, bz = -p.vz / ns; FXA.once({ x: p.x + bx * 1.1, y: AIR + .2, z: p.z + bz * 1.1, s: 1.05, sx: .5, f: pick(PX.flame), rot: p.rot + PI, r: 1, g: .82, b: .4, a: .9 }); SOFT.add({ x: p.x + bx * 1.4, y: AIR, z: p.z + bz * 1.4, life: .7, s0: .6, s1: 1.8, f0: pick(PX.smoke), rot: rnd(TAU), r: .8, g: .8, b: .8, a0: .5, a1: 0 }) } }
     if (p.z < -FIELD.hz - 4 || p.z > FIELD.hz + 4 || M.abs(p.x) > FIELD.vw / 2) { p.dead = true; dropMiss(p); continue }
     for (const e of ENEMIES) {
-      if (!e.alive || (p.hit && p.hit.includes(e))) continue;
+      if (!e.alive || e.dis || (p.hit && p.hit.includes(e))) continue;
       const r = e.r + p.hr; if ((p.fast ? segD2(e.sx, e.sz, p) : (e.sx - p.x) ** 2 + (e.sz - p.z) ** 2) > r * r) continue;
-      hitEnemy(e, p.dmg, p.x, p.z); G.hits++;
+      hitEnemy(e, p.dmg, p.x, p.z); G.hits++; metaHit(e, p);
       if (p.fast) pulseHit(e.sx + rnd(-.5, .5) * e.r, e.sz + rnd(.2, .9) * e.r, p, p.hv);
       if (p.splash) splash(p.x, p.z, p.splash, p.sdmg, e);
       if (p.pierce > 0) { p.pierce--; (p.hit || (p.hit = [])).push(e) } else { p.dead = true; dropMiss(p); break }
@@ -813,7 +815,7 @@ function shotsVsPlayer() {
     if (p.z > FIELD.hz + 3 || p.z < -FIELD.hz - 6 || M.abs(p.x) > FIELD.vw / 2 + 3) { p.dead = true; continue }
     const d2 = segD2(P.x, P.z, p), hr = .55 + p.hr; // fast rounds: test the stretch they covered this frame
     if (d2 < hr * hr) { if (p.fake) continue; if (damagePlayer(p.dmg * (G.dmgK || 1))) { p.dead = true; boom(p.x, AIR + .6, p.z, .35) } continue }
-    if (gz && !p.gr && d2 < 6.5 && P.roll <= 0) { p.gr = 1; P.od = M.min(100, P.od + (p.fake ? .5 : 1.4) * gz); FXA.add({ x: p.x, y: AIR + 1, z: p.z, life: .25, s0: .9, s1: .1, f0: 4, r: .8, g: .5, b: 1, a0: 1, a1: 0 }) }
+    if (!p.gr && d2 < 6.5 && P.roll <= 0) { p.gr = 1; metaGraze(p.fake); if (gz) P.od = M.min(100, P.od + (p.fake ? .5 : 1.4) * gz); FXA.add({ x: p.x, y: AIR + 1, z: p.z, life: .25, s0: .9, s1: .1, f0: 4, r: .8, g: .5, b: 1, a0: 1, a1: 0 }) }
   }
   // ramming air units hurts
   for (const e of ENEMIES) if (e.alive && e.air && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < (e.r * .8 + .8) ** 2) { if (damagePlayer(22)) hitEnemy(e, 40, e.x, e.z) }
@@ -845,8 +847,8 @@ function updatePicks(dt) {
     if (k.z > FIELD.hz + 3 || k.t > 22) { dropCrate(k); PICKS.splice(i, 1); continue }
     // energy core: a glowing crystal in its colour inside a spinning ring, with a halo, a beam of light above it,
     // sparks orbiting it, a marker on the ground below, and a streak behind it when it's being pulled in
-    if (!k.m) k.m = crateMesh(k.type);
-    const bc = CRATECOL[k.type] || [1, 1, 1], pul = .5 + .5 * M.sin(k.t * 6), fade = k.t > 19 ? (M.sin(k.t * 22) > 0 ? 1 : .25) : 1, X = k.x, Z = k.z, Yc = AIR + 1.2 + M.sin(k.t * 2.2) * .2;
+    if (!k.m) k.m = crateMesh(k.type, k);
+    const bc = k.item ? (k.bc || (k.bc = new THREE.Color(RAR.find(r => r.k === k.item.r).col).toArray())) : CRATECOL[k.type] || [1, 1, 1], pul = .5 + .5 * M.sin(k.t * 6), fade = k.t > 19 ? (M.sin(k.t * 22) > 0 ? 1 : .25) : 1, X = k.x, Z = k.z, Yc = AIR + 1.2 + M.sin(k.t * 2.2) * .2;
     k.m.visible = fade > .5; k.m.position.set(X, Yc, Z); k.m.children[0].rotation.set(k.t * 1.6, k.t * 2.1, 0); k.m.children[1].rotation.set(PI / 2 + M.sin(k.t * 1.7) * .5, k.t * 2.6, 0); k.m.scale.setScalar(1 + pul * .12 + M.max(0, .5 - k.t) * 1.2);
     FXA.once({ x: X, y: Yc - .4, z: Z, s: 8 + pul * 2, f: PX.soft, r: bc[0] * .8, g: bc[1] * .8, b: bc[2] * .8, a: (.3 + pul * .15) * fade });
     FXA.once({ x: X, y: Yc - .1, z: Z, s: 6, f: PX.ring, rot: k.t * 2, r: bc[0], g: bc[1], b: bc[2], a: .85 * fade });
@@ -860,9 +862,9 @@ function updatePicks(dt) {
 }
 const CRATECOL = { shield: [.2, .65, 1], hull: [.3, 1, .45], power: [1, .6, .1], bomb: [1, .22, .2] };
 const CRATES = { live: [], geo: null };
-function crateMesh(type) {
-  const c = new THREE.Color(...(CRATECOL[type] || [1, 1, 1]));
-  const geo = CRATES[type] || (CRATES[type] = type === 'power' ? new THREE.OctahedronGeometry(1.25) : type === 'shield' ? new THREE.IcosahedronGeometry(1.1) : type === 'bomb' ? new THREE.DodecahedronGeometry(1.05) : new THREE.TetrahedronGeometry(1.35));
+function crateMesh(type, k) {
+  const c = k && k.item ? new THREE.Color(RAR.find(r => r.k === k.item.r).col) : new THREE.Color(...(CRATECOL[type] || [1, 1, 1]));
+  const geo = CRATES[type] || (CRATES[type] = type === 'power' ? new THREE.OctahedronGeometry(1.25) : type === 'shield' ? new THREE.IcosahedronGeometry(1.1) : type === 'bomb' ? new THREE.DodecahedronGeometry(1.05) : type === 'loot' ? new THREE.TorusKnotGeometry(.65, .22, 48, 8) : new THREE.TetrahedronGeometry(1.35));
   if (!CRATES.ring) CRATES.ring = new THREE.TorusGeometry(1.35, .07, 6, 28);
   const g = new THREE.Group();
   const core = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .9, roughness: .3, metalness: .2, flatShading: true }));
@@ -911,6 +913,7 @@ function updateBuffs(dt) {
     if (M.random() < dt * 30) FXA.add({ x: P.x + rnd(-1.6, 1.6), y: AIR + .4, z: P.z + rnd(-1, 1.5), vz: 14, life: .3, s0: rnd(1.4, 2.4), s1: .3, sx: .14, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: .9, a1: 0 }) }
 }
 function collect(k) {
+  if (k.type === 'loot') { collectLoot(k); return }
   if (k.type === 'cr') { G.cr += k.v; sfx('pickup', .25, 1.6, .04) }
   // every crate changes the fight the moment you touch it, and you can see it working
   else if (k.type === 'shield') { // Aegis: a bubble that eats every shot that touches it and turns it into Drive

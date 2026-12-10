@@ -300,6 +300,7 @@ function addKit(inner, k, lk) {
   if (back && k.u === 'barrier') { cyl(.004, .006, .03, M0.metal, 0, .015, 0, 8, back).rotation.x = 0; const H = new THREE.Group(); put(H, 0, .036, 0, back); glow(ring(.03, .004, M0.glow, 0, 0, 0, H)); glow(ring(.022, .002, M0.glowS, 0, 0, 0, H)).rotation.y = PI / 2; spin(H, 'y', 1.2) }
   if (back && k.u === 'magnet') { const D = new THREE.Group(); put(D, 0, .016, 0, back); const d = mesh(kgeo('dish', () => new THREE.ConeGeometry(.03, .014, 18, 1, true)), M0.metal, D); d.rotation.x = PI; glow(ball(.005, M0.glow, 0, .012, 0, D)); spin(D, 'y', .9) }
   if (back && k.u === 'nanites') { mesh(kgeo('can', () => new THREE.CapsuleGeometry(.012, .035, 4, 10).rotateX(PI / 2)), M0.glass, back, 0, .014, 0); for (const z of [-.025, .025]) cyl(.014, .014, .006, M0.plate, 0, .014, z, 10, back); J.anim.push({ k: 'pulse', mat: M0.glass, ph: 0, base: .9 }) }
+  if (lk && S.asc && S.asc[lk.ship]) { const A = new THREE.Group(); put(A, 0, top + .06, .05); for (let i = 0; i < 4; i++) { const a = i * PI / 2, sh = glow(mesh(kgeo('shard', () => new THREE.OctahedronGeometry(.012).scale(1, 2.2, 1)), M0.glow, A, M.cos(a) * .07, 0, M.sin(a) * .07)) } glow(ring(.075, .0025, M0.glowS, 0, 0, 0, A)).rotation.x = PI / 2; spin(A, 'y', .8) }
   if (k.u === 'drones') for (const s of [-1, 1]) { const G0 = onHull(s * tw * .5, J.alien ? .12 : tz + .05, true, .002); if (G0) { mesh(plateGeo(.02, .04, .006), M0.dark, G0); glow(ball(.004, M0.glow, 0, .01, -.016, G0)) } }
   m.add(g);
 }
@@ -369,6 +370,13 @@ const PAT = {
   fade: (u, v) => [M.min(1, M.max(0, (v - .25) * 2 + (pfbm(u * 5, v * 5) - .5) * .4)), 0, 0],
   circuit: (u, v) => { const g = 90, x = u * g, y = v * g, cx = M.floor(x), cy = M.floor(y), h = hsh(cx, cy), fx = x - cx, fy = y - cy;
     const lineH = h < .35 && M.abs(fy - .5) < .1, lineV = h > .65 && M.abs(fx - .5) < .1, node = h > .93 && (fx - .5) ** 2 + (fy - .5) ** 2 < .06; return [0, lineH || lineV || node ? .4 : 0, lineH || lineV || node ? 1 : 0] },
+  // achievement shaders
+  untouched: (u, v) => { const t = M.abs(((u + v * .3) * 40) % 1 - .5); return [0, .15, t < .03 ? 1 : 0] },
+  overload: (u, v) => { const n = pfbm(u * 9, v * 9), t = M.abs(n - .5); return [0, .45, t < .025 ? 1 : 0] },
+  sovereign: (u, v) => { const a = M.abs(((u + v) * 24) % 1 - .5), b = M.abs(((u - v) * 24 + 10) % 1 - .5), l = M.min(a, b); return [l < .06 ? 1 : 0, l < .1 ? .2 : 0, l < .02 ? 1 : 0] },
+  shepherd: (u, v) => { const t = M.sin(v * 70 + pfbm(u * 4, v * 4) * 12); return [t > .8 ? .7 : 0, 0, t > .97 ? 1 : 0] },
+  fracture: (u, v) => { const g = 14, x = u * g, y = v * g, cx = M.floor(x), cy = M.floor(y); let d1 = 9, d2 = 9; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const px = cx + i + hsh(cx + i, cy + j), py = cy + j + hsh(cy + j + 7, cx + i), d = (x - px) ** 2 + (y - py) ** 2; if (d < d1) { d2 = d1; d1 = d } else if (d < d2) d2 = d } const e = M.sqrt(d2) - M.sqrt(d1); return [e < .06 ? 1 : 0, .3, e < .03 ? 1 : 0] },
+  gilded: (u, v) => { const n = pnoise(u * 160, v * 160); return [n > .82 ? 1 : 0, 0, 0] },
   runes: (u, v) => { const g = 36, x = u * g, y = v * g, cx = M.floor(x), cy = M.floor(y), fx = x - cx - .5, fy = y - cy - .5, h = hsh(cx, cy); if (h < .6) return [0, 0, 0];
     const k = (h * 97 | 0) % 4, r = M.hypot(fx, fy), on = k === 0 ? M.abs(r - .3) < .04 : k === 1 ? M.abs(fx) < .04 && M.abs(fy) < .32 || M.abs(fy - .2) < .04 && M.abs(fx) < .25 : k === 2 ? M.abs(fy - fx * .8) < .05 && r < .35 : M.abs(r - .22) < .035 || M.abs(fy) < .03 && M.abs(fx) < .32; return [0, on ? .3 : 0, on ? 1 : 0] },
 };

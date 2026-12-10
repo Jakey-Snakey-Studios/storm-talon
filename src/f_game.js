@@ -14,7 +14,7 @@ function startMission(sec, idx, mode = 'mission') {
   resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), 0);
   for (const ch of W.chunks) populate(ch.t0);
   spawnPlayer();
-  G.on = true; G.paused = false;
+  G.on = true; G.paused = false; metaStart();
   MUS.play(idx % 2 ? 'retribution' : 'assault');
   msg(m.n.toUpperCase(), (mode === 'gauntlet' ? 'Endless' : SECTORS[sec].name + ' · Mission ' + (idx + 1)), 2.4);
   commsReset(); G.midSaid = 0; setTimeoutG(() => storyBeat('s'), 2.8);
@@ -113,7 +113,7 @@ function waveDirector(dt) {
     case 'aces': { for (let i = 0; i < 2; i++) spawnAir('ace', 0, top - i * 4, 'strafe', { ph: i * PI, stay: 8 }); break }
     case 'heavy': spawnAir('heavy', 0, top - 4, 'hover', { x0: 0, stay: 14, stop: -FIELD.hz * .5, amp: 8 }); break;
   }
-  G.nextWave = M.max(1.5, rnd(3.4, 5) - dK * .45);
+  G.nextWave = M.max(1.5, rnd(3.4, 5) - dK * .45) * (G.swarm ? .5 : 1);
 }
 // ================= kills, combo, credits =================
 function onKill(e) {
@@ -127,7 +127,7 @@ function onKill(e) {
   if (q < .045 * rare) drop = 'power'; else if (q < .075 * rare) drop = 'shield'; else if (q < .1 * rare) drop = 'hull'; else if (q < .12 * rare) drop = 'bomb';
   else if (G.dry >= 10) drop = ['power', 'hull', 'shield', 'power', 'bomb'][(G.dropN = (G.dropN || 0) + 1) % 5];
   if (drop) { G.dry = 0; dropPick(drop, e.sx, e.sz) }
-  P.od = M.min(100, P.od + (2 + e.val / 60) * P.st.odK);
+  P.od = M.min(100, P.od + (2 + e.val / 60) * P.st.odK * (P.st.drvK || 1)); metaKill(e);
   if (e.mini) { G.cr += 400; G.score += 5000 }
 }
 function updateCombo(dt) { if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0 } }
@@ -169,7 +169,7 @@ function spawnBoss(kind) {
   // bosses fill the screen: the whole build is scaled up, and every gun mount, hit circle and height moves with it
   const BK = B.k = { levi: 1.65, vex: 1.6, crown: 1.32 }[kind] || 1.4; root.scale.setScalar(BK);
   for (const pt of [...B.parts, B.core]) { pt.lx *= BK; pt.lz *= BK; pt.r *= BK; if (pt.y !== undefined) pt.y *= BK }
-  B.hpMax = B.parts.reduce((a, p) => a + p.hpMax, 0) + B.core.hpMax;
+  B.hpMax = B.parts.reduce((a, p) => a + p.hpMax, 0) + B.core.hpMax; metaBossSpawn(B, root);
   G.boss = B; G.bossDue = false;
   $('boss').style.display = 'block'; $('bossN').textContent = B.name;
 }
@@ -225,6 +225,7 @@ function bossShotTest(p) {
 }
 function hitPart(B, pt, d) {
   if (!pt.alive || B.dead) return; if (pt === B.core && !pt.on) return;
+  if (pt === B.core && B.gen && B.gen.alive) d *= .25;
   pt.hp -= d; if (pt.flashT <= 0) { pt.flashT = .05; for (const [o] of pt.mats) o.material = FLASHMAT }
   if (pt.hp <= 0) {
     pt.alive = false; pt.hp = 0;
@@ -264,7 +265,7 @@ function objProgress() {
 }
 function showResult(won) {
   G.on = false; document.body.classList.remove('lowhp'); commsReset();
-  const key = G.sec + '-' + G.idx, gauntlet = G.mode === 'gauntlet';
+  const key = G.sec + '-' + G.idx, gauntlet = G.mode === 'gauntlet' || G.mode === 'daily';
   let stars = 0;
   if (won) { stars = 1 + (objDone() ? 1 : 0) + (G.kills >= M.max(10, G.spawned * .7) || !G.tookDmg ? 1 : 0) }
   else if (gauntlet && objDone()) stars = 1;
@@ -288,6 +289,7 @@ function showResult(won) {
   if (!won && !gauntlet) rows.push(['Salvage Kept', '50%']);
   rows.push(['Credits Earned', '<span class="cost"><span class="cr chip" style="padding:2px 8px">+<span id="rCr">0</span></span></span>'], ['XP', '+' + fmt(xpGot)]);
   $('rRes').innerHTML = rows.map((r, i) => '<span style="--r:' + i + '">' + r[0] + '</span><b style="--r:' + i + '">' + r[1] + '</b>').join('');
+  metaResult(won);
   if (S.set.rmo) countUp($('rCr'), crGot); else setTimeout(() => countUp($('rCr'), crGot), 500 + (rows.length - 2) * 70);
   $('rLv').textContent = 'Level ' + S.lv; $('rXp').textContent = S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(xpNeed(S.lv)) + ' XP';
   { const bar = $('rXpI'), to = (S.lv >= MAX_LV ? 100 : S.xp / xpNeed(S.lv) * 100) + '%';
