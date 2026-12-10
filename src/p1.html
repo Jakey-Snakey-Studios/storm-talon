@@ -340,6 +340,44 @@ body.col{width:min(100vw,62vh);margin:0 auto;transform:translateZ(0);box-shadow:
 body.turn #turn{display:flex}
 body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transition:none!important}
 
+/* ===== Operations on a phone: sector tabs on one row, slim mission cards, the brief sits under the list ===== */
+#ops .body{display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden;padding:0 calc(12px + var(--sr)) calc(10px + var(--sb)) calc(12px + var(--sl))}
+#ops .mlist{flex:1;min-height:0;overflow:auto;align-content:start;width:100%;touch-action:pan-y}
+#ops #brief{position:static;flex:none;width:100%;margin-top:10px}
+#secTabs{flex-wrap:nowrap}
+#secTabs .tab{flex:1 1 0;min-width:0;padding:9px 4px;font-size:clamp(11px,3vw,14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){
+  .mlist{grid-template-columns:1fr;gap:7px}
+  .mcard{min-height:0;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+  .mcard h3{font-size:15px;grid-column:1;grid-row:1}.mcard h3::before{display:none}
+  .mcard .st{grid-column:2;grid-row:1;font-size:15px}
+  .mcard .ds{grid-column:1/-1;grid-row:2;font-size:13px}
+  .mcard .tag{position:static;grid-column:2;grid-row:1;justify-self:end}
+  .mcard.boss .st{grid-row:2}.mcard.boss .ds{grid-column:1}
+  #brief{padding:11px 12px;gap:8px 10px}
+  #brief .tx{min-width:0;flex:1 1 100%}
+  #brief .btn{flex:1}
+}
+#hud .tl{width:auto!important;min-width:0;max-width:46vw;padding:7px 12px 7px 10px}
+#obj{margin-top:0}
+/* ===== Drive button: the charge lives on the button. It fills as you fight, lights up and beats when it's ready,
+   and drains as a countdown while Drive is running ===== */
+#aOd{width:88px;height:88px;color:#c9a2ff;--od:0}
+#aOd .fill{position:absolute;inset:0;z-index:0;background:linear-gradient(0deg,#7a3cff 0%,#c46bff 70%,#f0b6ff 100%);transform-origin:50% 100%;transform:scaleY(var(--od));opacity:.55;transition:transform .25s ease-out}
+#aOd .fill::after{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:#fff;opacity:.9;box-shadow:0 0 10px #e7c6ff}
+#aOd .ic{width:34px;height:34px}
+#aOd .lb{font-size:14px;letter-spacing:.08em}
+#aOd .pc{position:absolute;top:6px;left:0;right:0;text-align:center;font:700 13px 'Rajdhani';color:#fff;z-index:2;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}
+#aOd.rdy{color:#fff;box-shadow:inset 0 0 0 3px #f0b6ff,inset 0 0 22px #c46bffcc;animation:odBeat .7s ease-in-out infinite}
+#aOd.rdy .fill{opacity:.95}
+#aOd.rdy .lb{color:#fff;font-size:15px}
+#aOd.rdy::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(105deg,#fff0 40%,#fffc 50%,#fff0 60%);background-size:240% 100%;background-repeat:no-repeat;animation:sheen 1.4s ease-in-out infinite}
+#aOd.live{color:#fff;box-shadow:inset 0 0 0 3px #fff,inset 0 0 26px #ffd27a}
+#aOd.live .fill{background:linear-gradient(0deg,#ff8a00,#ffd27a 70%,#fff);opacity:.9;transition:none}
+#aOd.live .pc{font-size:20px;top:4px}
+@keyframes odBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@media (max-width:500px){#aOd{width:78px;height:78px}}
+@media (max-height:520px) and (min-width:700px){#aOd{width:74px;height:74px}}
 /* ===== menu feel: every screen arrives in order, every press answers, the eye is led to the next step ===== */
 @keyframes mIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes mDn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
@@ -392,23 +430,23 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
 
 <div id="veil"></div>
 <div id="load" class="scr on">
-  <div class="logo">STORM TALON<small>Air Strike Command</small></div>
+  <div class="logo">STORM TALON<small>Earth Invasion</small></div>
   <div id="ldMode"></div>
   <div id="ldPic"></div>
   <div class="bar"><i id="ldBar"></i></div>
-  <div id="ldTip">Loading jets and terrain…</div>
+  <div id="ldTip">Loading…</div>
 </div>
 
 <div id="title" class="scr">
   <div class="who"><span class="chip" id="tPilot">Pilot</span><span class="chip cr" id="tCred">0</span></div>
-  <div class="logo">STORM TALON<small>Air Strike Command</small></div>
+  <div class="logo">STORM TALON<small>Earth Invasion</small></div>
   <div class="menu">
     <button class="btn pri" data-go="ops">Operations</button>
     <button class="btn" data-go="hangar">Hangar</button>
     <button class="btn" data-go="settings">Settings</button>
     <button class="btn sm" data-go="credits" style="opacity:.8">Credits</button>
   </div>
-  <div class="ver">v1.2 · Touch and drag to fly and fire · lift off to hold fire</div>
+  <div class="ver">v1.3</div>
 </div>
 
 <div id="ops" class="scr full">
@@ -422,7 +460,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
 
 <div id="hangar" class="scr">
   <div class="hdr"><button class="btn sm back" data-go="back">◀ Back</button><h2>Hangar</h2><span class="chip cr" id="hCred">0</span></div>
-  <div class="tabs" id="hgTabs"><button class="tab on" data-t="jets">Jets</button><button class="tab" data-t="arms">Weapons</button><button class="tab" data-t="pilot">Pilot</button></div>
+  <div class="tabs" id="hgTabs"><button class="tab on" data-t="jets">Ships</button><button class="tab" data-t="arms">Weapons</button><button class="tab" data-t="pilot">Pilot</button></div>
   <div id="hgWrap">
     <div class="pane" id="hgL"></div>
     <div id="hgView"><div class="drag">Drag to turn</div><div class="nm"><h3 id="hgName"></h3><div id="hgCls"></div></div></div>
@@ -435,7 +473,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
     <!-- no hull or shield numbers: damage shows on screen (red edges) and heals over time, Halo-style -->
     <div class="gauge" style="display:none"><span class="gl">Hull</span><div class="g"><i id="hpI"></i></div><b id="hpN">100</b></div>
     <div class="gauge" style="display:none"><span class="gl">Shield</span><div class="g"><i id="shI"></i></div><b id="shN">100</b></div>
-    <div class="gauge"><span class="gl">Drive</span><div class="g"><i id="odI"></i></div><b id="odN">0</b></div>
+    <div class="gauge" style="display:none"><span class="gl">Drive</span><div class="g"><i id="odI"></i></div><b id="odN">0</b></div>
     <div id="obj"></div>
   </div>
   <div class="tr"><div id="score">0</div><div class="crd chip cr" id="hudCr">0</div><div id="combo"><span id="comboT">x1</span><i><u id="comboBar"></u></i></div></div>
@@ -444,7 +482,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
   <div id="boss"><div class="n" id="bossN">BOSS</div><div class="g"><i id="bossI"></i></div></div>
   <div id="side"></div>
   <div id="acts">
-    <button class="act" id="aOd" aria-label="Drive"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9 22l10-12.5h-6.6z" fill="currentColor"/></svg></span><span class="lb">Drive</span></button>
+    <button class="act" id="aOd" aria-label="Drive"><span class="fill" id="odFill"></span><span class="pc" id="odPc"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9 22l10-12.5h-6.6z" fill="currentColor"/></svg></span><span class="lb" id="odLb">Drive</span></button>
     <button class="act" id="aRoll" aria-label="Roll"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14.2-5"/><path d="M18.6 2.8v4.6h-4.6"/><path d="M20 12a8 8 0 0 1-14.2 5"/><path d="M5.4 21.2v-4.6h4.6"/></svg></span><span class="lb">Roll</span></button>
     <button class="act" id="aBomb" aria-label="Mega Bomb"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7" fill="currentColor"/><path d="M15.5 8.5 18 6M18 3v2M21 6h-2M20.2 3.8l-1.4 1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><span class="lb">Bomb</span><span class="n" id="bombN">3</span></button>
   </div>
@@ -461,7 +499,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
   <div class="btns" style="flex-direction:column">
     <button class="btn pri" id="pRes">Resume</button>
     <button class="btn" id="pSet">Settings</button>
-    <button class="btn" id="pQuit">Abandon Mission</button>
+    <button class="btn" id="pQuit">Quit Mission</button>
   </div>
 </div></div>
 
@@ -471,7 +509,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
   <div class="res" id="rRes"></div>
   <div class="row" style="justify-content:space-between;font-size:13px"><span id="rLv">Level 1</span><span class="mu" id="rXp"></span></div>
   <div class="xpbar"><i id="rXpI"></i></div>
-  <div class="lvup" id="rLvUp">Level Up! Perk Point Earned</div>
+  <div class="lvup" id="rLvUp">Level Up · Perk Point Earned</div>
   <div class="btns">
     <button class="btn" id="rRetry">Retry</button>
     <button class="btn" id="rHangar">Hangar</button>
@@ -486,15 +524,15 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
 </div></div>
 
 <div id="namer" class="ov"><div class="card">
-  <h2>Pilot Call Sign</h2>
-  <div class="mu" style="text-align:center">This is the name on your flight suit. You can change it in the Hangar.</div>
+  <h2>Call Sign</h2>
   <input type="text" id="nameIn" maxlength="14" placeholder="Maverick" autocomplete="off">
   <div class="btns"><button class="btn pri" id="nameOk">Start Flying</button></div>
 </div></div>
 
 <div id="credits" class="ov"><div class="card" style="font-size:14px;line-height:1.45">
   <h2>Credits</h2>
-  <div>Storm Talon is an original game. Inspired by the classic 90s vertical shooters, with upgrade and progression ideas taken from modern games.</div>
+  <div>An original game, inspired by the vertical shooters of the 90s.</div>
+  <div><b>Player ships:</b> Silver Wing, Vtol Glider and The Sonic Wing by VertaScan; Death Row Spaceship by BlackniboGamestudio (Sketchfab, CC BY 4.0, adapted).</div>
   <div><b>Aircraft:</b> Zuujis aircraft pack (CC0), cleaned up in Blender.</div>
   <div><b>Trees and rocks:</b> Quaternius Stylized Nature MegaKit (CC0). <b>Vehicles, boats and bases:</b> Quaternius, KayKit and Kenney (CC0).</div>
   <div><b>Explosions and smoke:</b> Kenney (Explosion Pack, Smoke Particles), CC0.</div>

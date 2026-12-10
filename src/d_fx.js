@@ -79,7 +79,7 @@ function initFx() {
   const pt = sheet('particles'), bt = sheet('boom'), bl = sheet('bullets'), it = sheet('items');
   SOFT = new Layer(600, pt, 8, 8, THREE.NormalBlending, 3, false);        // shadows, smoke, scorch
   BOOMS = new Layer(300, bt, 9, 4, THREE.NormalBlending, 60, false, 1.6);      // explosion and flash flipbooks
-  FXA = new Layer(1600, pt, 8, 8, THREE.AdditiveBlending, 65, false, 2.2);     // muzzle flashes, sparks, glows, tracers
+  FXA = new Layer(2600, pt, 8, 8, THREE.AdditiveBlending, 65, false, 2.2);     // muzzle flashes, sparks, glows, tracers
   FXT = new Layer(200, it, 4, 2, THREE.NormalBlending, 88, false);        // pickups
   // projectiles (modern VFX build: white particle textures tinted per weapon, stretched along their flight, a glow halo and a ground shadow)
   PSH = new Layer(700, bl, 4, 1, THREE.AdditiveBlending, 66, false, 1.3, 1);      // player tracers, beams, plasma, missile heads

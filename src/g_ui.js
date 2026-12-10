@@ -89,24 +89,24 @@ let opsSec = 0, opsSel = null;
 function unlockedSec(s) { return s === 0 || (S.prog[s - 1] || 0) >= 5 }
 function renderOps() {
   refreshTop();
-  const tabs = SECTORS.map((s, i) => `<button class="tab${opsSec === i ? ' on' : ''}" data-sec="${i}" ${unlockedSec(i) ? '' : 'disabled style="opacity:.35"'}>${unlockedSec(i) ? '' : '🔒 '}${s.name}</button>`).join('') + `<button class="tab${opsSec === 3 ? ' on' : ''}" data-sec="3" ${unlockedSec(1) ? '' : 'disabled style="opacity:.35"'}>${unlockedSec(1) ? '' : '🔒 '}Gauntlet</button>`;
+  const tabs = SECTORS.map((s, i) => `<button class="tab${opsSec === i ? ' on' : ''}" data-sec="${i}" ${unlockedSec(i) ? '' : 'disabled style="opacity:.35"'}>${s.name}</button>`).join('') + `<button class="tab${opsSec === 3 ? ' on' : ''}" data-sec="3" ${unlockedSec(1) ? '' : 'disabled style="opacity:.35"'}>Gauntlet</button>`;
   $('secTabs').innerHTML = tabs;
   if (opsSec === 3) {
-    $('mList').innerHTML = `<button class="mcard boss sel" data-mi="g"><span class="tag">ENDLESS</span><h3>Gauntlet</h3><div class="ds">Waves that never stop and keep getting harder. You keep everything you earn.</div><div class="mu" style="font-size:13px">Best score: ${fmt(S.gauntlet || 0)}</div></button>`;
+    $('mList').innerHTML = `<button class="mcard boss sel" data-mi="g"><span class="tag">ENDLESS</span><h3>Gauntlet</h3><div class="ds">Endless waves · Best ${fmt(S.gauntlet || 0)}</div></button>`;
     opsSel = 'g';
   } else {
     const prog = S.prog[opsSec] || 0;
-    $('mList').innerHTML = MISSIONS[opsSec].map((m, i) => { const st = S.stars[opsSec + '-' + i] || 0, lock = i > prog; return `<button class="mcard${m.boss ? ' boss' : ''}${lock ? ' lock' : ''}${opsSel === i ? ' sel' : ''}" data-mi="${i}">${m.boss ? '<span class="tag">BOSS</span>' : ''}<h3>${i + 1}. ${m.n}</h3><div class="ds">${lock ? 'Locked. Finish the mission before it.' : m.d}</div><div class="st">${[0, 1, 2].map(k => k < st ? '★' : '<i>★</i>').join('')}</div></button>` }).join('');
+    $('mList').innerHTML = MISSIONS[opsSec].map((m, i) => { const st = S.stars[opsSec + '-' + i] || 0, lock = i > prog; return `<button class="mcard${m.boss ? ' boss' : ''}${lock ? ' lock' : ''}${opsSel === i ? ' sel' : ''}" data-mi="${i}">${m.boss ? '<span class="tag">BOSS</span>' : ''}<h3>${i + 1}. ${m.n}</h3>${lock ? '<div class="ds">🔒 Locked</div>' : ''}<div class="st">${[0, 1, 2].map(k => k < st ? '★' : '<i>★</i>').join('')}</div></button>` }).join('');
     if (opsSel === null || opsSel === 'g' || opsSel > prog) opsSel = M.min(prog, 4);
     for (const b of $('mList').children) b.classList.toggle('sel', +b.dataset.mi === opsSel);
   }
   renderBrief();
 }
-function loadoutLine() { const j = JETS[S.jet]; return `<b>${j.name}</b> · ${ARMS[S.eq.p].name} ${S.arms[S.eq.p]}${S.eq.s ? ' · ' + ARMS[S.eq.s].name + ' ' + S.arms[S.eq.s] : ''}${S.eq.u ? ' · ' + ARMS[S.eq.u].name + ' ' + S.arms[S.eq.u] : ''} · ${S.bombs} bombs` }
+function loadoutLine() { const j = JETS[S.jet]; return `<b>${j.name}</b> · ${ARMS[S.eq.p].name}${S.eq.s ? ' · ' + ARMS[S.eq.s].name : ''}${S.eq.u ? ' · ' + ARMS[S.eq.u].name : ''} · ${S.bombs} Bomb${S.bombs === 1 ? '' : 's'}` }
 function renderBrief() {
   let h;
-  if (opsSel === 'g') h = `<div class="tx"><b>Gauntlet</b><div class="mu">Endless waves on a random front. Survive 3 minutes for a bonus.</div><div style="font-size:13px;margin-top:6px">${loadoutLine()}</div></div>`;
-  else { const m = MISSIONS[opsSec][opsSel]; h = `<div class="tx"><b>${m.n}</b><div class="mu">${SECTORS[opsSec].name} · ${m.d}${m.boss ? ' Boss: ' + SECTORS[opsSec].boss + '.' : ''}</div><div style="font-size:13px;margin-top:6px">⭐ Bonus: ${m.obj.t}</div><div style="font-size:13px;margin-top:4px">${loadoutLine()}</div></div>` }
+  if (opsSel === 'g') h = `<div class="tx"><b>Gauntlet</b><div class="mu">Survive 3 minutes for a bonus.</div><div style="font-size:13px;margin-top:6px">${loadoutLine()}</div></div>`;
+  else { const m = MISSIONS[opsSec][opsSel]; h = `<div class="tx"><b>${m.n}</b><div class="mu">${m.boss ? 'Boss · ' + SECTORS[opsSec].boss : m.d}</div><div style="font-size:13px;margin-top:6px">⭐ ${m.obj.t}</div><div style="font-size:13px;margin-top:4px">${loadoutLine()}</div></div>` }
   $('brief').innerHTML = h + `<button class="btn" data-go="hangar">Hangar</button><button class="btn pri" id="launch">Launch ▶</button>`;
 }
 $('secTabs').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b || b.disabled) return; opsSec = +b.dataset.sec; opsSel = null; renderOps(); sfx('click', .3, 1.25); stagger('ops', ['#mList > *', '#brief']) });
@@ -145,38 +145,38 @@ function renderHangar() {
   refreshTop(); $('hgWrap').dataset.t = hgTab;
   const L = $('hgL'), R = $('hgR');
   if (hgTab === 'jets') {
-    L.innerHTML = '<div class="sec">Jets</div><div class="strip">' + JET_ORDER.map(k => { const j = JETS[k], own = !!S.jets[k], lock = S.lv < j.lv; return `<button class="item${hgJet === k ? ' on' : ''}${lock && !own ? ' lock' : ''}" data-jet="${k}"><span class="ic jthumb"${lock && !own ? '' : ` style="background-image:url(fx/jets/${j.spr}.webp)"`}>${lock && !own ? '🔒' : ''}</span><span class="t"><b>${j.name}</b><span>${j.cls}${own ? (S.jet === k ? ' · Flying' : ' · Owned') : lock ? ' · Pilot level ' + j.lv : ' · ' + fmt(j.price) + ' cr'}</span></span></button>` }).join('') + '</div>';
+    L.innerHTML = '<div class="sec">Ships</div><div class="strip">' + JET_ORDER.map(k => { const j = JETS[k], own = !!S.jets[k], lock = S.lv < j.lv; return `<button class="item${hgJet === k ? ' on' : ''}${lock && !own ? ' lock' : ''}" data-jet="${k}"><span class="ic jthumb"${lock && !own ? '' : ` style="background-image:url(fx/jets/${j.spr}.webp)"`}>${lock && !own ? '🔒' : ''}</span><span class="t"><b>${j.name}</b><span>${j.cls}${own ? (S.jet === k ? ' · Flying' : ' · Owned') : lock ? ' · Level ' + j.lv : ' · ' + fmt(j.price)}</span></span></button>` }).join('') + '</div>';
     const j = JETS[hgJet], own = S.jets[hgJet], up = own || { a: 0, s: 0, e: 0, r: 0 };
     const hp = j.hp * (1 + .15 * up.a), sh = j.sh * (1 + .18 * up.s), sp = j.spd * (1 + .06 * up.e), rf = 1 + .06 * up.r;
     let h = `<div class="sec">${j.name} · ${j.cls}</div><div class="mu" style="font-size:13px;margin-bottom:6px">${j.perk}</div>` + statRows([['Hull', hp, 300], ['Shield', sh, 250], ['Speed', sp, 1.8, 0, M.round(sp * 100) + '%'], ['Fire Rate', rf, 1.5, 0, M.round(rf * 100) + '%'], ['Mega Bombs', j.bombs + perk('pay'), 6]]);
     if (own) {
-      h += '<div class="sec">Upgrades</div>' + TRACKS.map(t => { const lv = up[t.k], max = lv >= 5, c = max ? 0 : trackCost(hgJet, lv + 1); return `<div class="up"><span class="ic" style="font-size:18px">${t.ic}</span><div class="t"><b>${t.name}</b><div class="mu" style="font-size:12px">${t.d}</div>${pips(lv)}</div>${max ? '<span class="mu" style="font:400 12px Russo One">MAX</span>' : `<button class="btn sm${S.cr < c ? ' dis' : ''}" data-cost="${c}" data-up="${t.k}">${costTag(c)}</button>`}</div>` }).join('');
-      h += S.jet === hgJet ? '<div class="mu" style="text-align:center;margin-top:8px">You are flying this jet</div>' : `<button class="btn pri" style="width:100%;margin-top:8px" data-fly="${hgJet}">Fly This Jet</button>`;
-    } else if (S.lv < j.lv) h += `<div class="mu" style="text-align:center;margin-top:12px">Unlocks at pilot level ${j.lv}</div>`;
+      h += '<div class="sec">Upgrades</div>' + TRACKS.map(t => { const lv = up[t.k], max = lv >= 5, c = max ? 0 : trackCost(hgJet, lv + 1); return `<div class="up"><span class="ic" style="font-size:18px">${t.ic}</span><div class="t"><b>${t.name}</b><div class="mu" style="font-size:12px">${t.d}</div>${pips(lv)}</div>${max ? '<span class="mu" style="font:400 12px Audiowide">MAX</span>' : `<button class="btn sm${S.cr < c ? ' dis' : ''}" data-cost="${c}" data-up="${t.k}">${costTag(c)}</button>`}</div>` }).join('');
+      h += S.jet === hgJet ? '<div class="mu" style="text-align:center;margin-top:8px">Flying Now</div>' : `<button class="btn pri" style="width:100%;margin-top:8px" data-fly="${hgJet}">Fly This Ship</button>`;
+    } else if (S.lv < j.lv) h += `<div class="mu" style="text-align:center;margin-top:12px">Unlocks at Pilot Level ${j.lv}</div>`;
     else h += `<button class="btn pri${S.cr < j.price ? ' dis' : ''}" data-cost="${j.price}" style="width:100%;margin-top:12px" data-buyjet="${hgJet}">Buy · ${costTag(j.price)}</button>`;
     R.innerHTML = h; setHangarJet(hgJet);
   } else if (hgTab === 'arms') {
     // no scrolling: one slot at a time, picked with a segmented control (Primary / Secondary / Support)
     const slotNow = ARMS[hgArm].slot;
-    L.innerHTML = `<div class="seg armseg">${['p', 's', 'u'].map(sl => `<button data-slot="${sl}" class="${sl === slotNow ? 'on' : ''}">${SLOT_NAME[sl]}</button>`).join('')}</div><div class="strip">` + [slotNow].map(sl => ARM_ORDER[sl].map(k => { const a = ARMS[k], lv = S.arms[k] || 0, lock = !lv && S.lv < a.lv, eq = S.eq[sl] === k; return `<button class="item${hgArm === k ? ' on' : ''}${lock ? ' lock' : ''}" data-arm="${k}"><span class="ic">${a.ic}</span><span class="t"><b>${a.name}</b><span>${eq ? 'Equipped' : lv ? 'Owned' : lock ? 'Pilot level ' + a.lv : fmt(a.price) + ' cr'}</span>${lv ? pips(lv) : ''}</span></button>` }).join('')).join('') + '</div>';
+    L.innerHTML = `<div class="seg armseg">${['p', 's', 'u'].map(sl => `<button data-slot="${sl}" class="${sl === slotNow ? 'on' : ''}">${SLOT_NAME[sl]}</button>`).join('')}</div><div class="strip">` + [slotNow].map(sl => ARM_ORDER[sl].map(k => { const a = ARMS[k], lv = S.arms[k] || 0, lock = !lv && S.lv < a.lv, eq = S.eq[sl] === k; return `<button class="item${hgArm === k ? ' on' : ''}${lock ? ' lock' : ''}" data-arm="${k}"><span class="ic">${a.ic}</span><span class="t"><b>${a.name}</b><span>${eq ? 'Equipped' : lv ? 'Owned' : lock ? 'Level ' + a.lv : fmt(a.price)}</span>${lv ? pips(lv) : ''}</span></button>` }).join('')).join('') + '</div>';
     const a = ARMS[hgArm], lv = S.arms[hgArm] || 0, eq = S.eq[a.slot] === hgArm, lock = !lv && S.lv < a.lv;
     let h = `<div class="sec">${SLOT_NAME[a.slot]}</div><h3 style="font-size:20px">${a.ic} ${a.name}</h3><div class="mu" style="margin:6px 0 8px">${a.d}</div>` + armStats(hgArm, lv);
-    if (lock) h += `<div class="mu" style="text-align:center;margin-top:10px">Unlocks at pilot level ${a.lv}</div>`;
+    if (lock) h += `<div class="mu" style="text-align:center;margin-top:10px">Unlocks at Pilot Level ${a.lv}</div>`;
     else if (!lv) h += `<button class="btn pri${S.cr < a.price ? ' dis' : ''}" data-cost="${a.price}" style="width:100%;margin-top:10px" data-buyarm="${hgArm}">Buy · ${costTag(a.price)}</button>`;
     else {
       h += `<div class="row" style="justify-content:space-between;margin-top:8px"><span>Level ${lv}${lv >= 5 ? ' (Max)' : ''}</span>${pips(lv)}</div>`;
-      if (lv < 5) { const c = armUpCost(hgArm, lv); h += `<button class="btn${S.cr < c ? ' dis' : ''}" data-cost="${c}" style="width:100%;margin-top:8px" data-uparm="${hgArm}">Upgrade to ${lv + 1} · ${costTag(c)}</button>` }
+      if (lv < 5) { const c = armUpCost(hgArm, lv); h += `<button class="btn${S.cr < c ? ' dis' : ''}" data-cost="${c}" style="width:100%;margin-top:8px" data-uparm="${hgArm}">Upgrade to Level ${lv + 1} · ${costTag(c)}</button>` }
       h += eq ? (a.slot !== 'p' ? `<button class="btn" style="width:100%;margin-top:8px" data-uneq="${a.slot}">Unequip</button>` : '<div class="mu" style="text-align:center;margin-top:8px">Equipped</div>') : `<button class="btn pri" style="width:100%;margin-top:8px" data-eq="${hgArm}">Equip</button>`;
     }
     const bmax = JETS[S.jet].bombs + perk('pay');
-    h += `<div class="sec" style="margin-top:16px">Mega Bombs</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>${S.bombs} / ${bmax}</b><div class="mu" style="font-size:12px">Clears every enemy shot and hits all enemies on screen.</div></div>${S.bombs >= bmax ? '<span class="mu" style="font:400 12px Russo One">FULL</span>' : `<button class="btn sm${S.cr < BOMB_COST ? ' dis' : ''}" data-cost="${BOMB_COST}" data-bomb>${costTag(BOMB_COST)}</button>`}</div>`;
+    h += `<div class="sec" style="margin-top:16px">Mega Bombs</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>${S.bombs} / ${bmax}</b><div class="mu" style="font-size:12px">A wave that clears shots and hits everything ahead.</div></div>${S.bombs >= bmax ? '<span class="mu" style="font:400 12px Audiowide">FULL</span>' : `<button class="btn sm${S.cr < BOMB_COST ? ' dis' : ''}" data-cost="${BOMB_COST}" data-bomb>${costTag(BOMB_COST)}</button>`}</div>`;
     R.innerHTML = h; setHangarJet(S.jet);
   } else {
     const need = xpNeed(S.lv);
-    L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:12px;margin-top:4px">${S.lv >= MAX_LV ? 'Max level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP to level ' + (S.lv + 1)}</div><div class="sec">Perk Points</div><div style="font:400 28px Russo One;color:var(--am)">${S.pts}</div><div class="mu" style="font-size:12px">One point per level. Tap a perk to learn it. Higher perks need points spent in their branch first.</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks (Free)</button><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars: ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / 45 · Gauntlet best: ${fmt(S.gauntlet || 0)}</div>`;
+    L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:12px;margin-top:4px">${S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP'}</div><div class="sec">Perk Points</div><div style="font:400 28px Audiowide;color:var(--am)">${S.pts}</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks</button><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / 45 · Gauntlet Best ${fmt(S.gauntlet || 0)}</div>`;
     $('pName').addEventListener('change', e => { S.name = e.target.value.trim().slice(0, 14) || 'Pilot'; save(); refreshTop() });
-    $('respec').addEventListener('click', () => { let n = 0; for (const k in S.perks) n += S.perks[k]; S.perks = {}; S.pts += n; save(); renderHangar(); toast(n ? n + ' points returned' : 'No perks to reset') });
-    R.innerHTML = '<div class="perkgrid">' + Object.entries(PERKS).map(([b, br]) => `<div class="pcol"><h4 style="color:${br.col}">${br.name} · ${branchPts(b)}</h4>` + br.list.map(p => { const r = perk(p.k), max = r >= p.max, lock = branchPts(b) < p.req, can = !max && !lock && S.pts > 0; return `<button class="perk${max ? ' max' : ''}${lock ? ' lock' : ''}${can ? ' can' : ''}" data-perk="${b}:${p.k}"><b>${p.name} ${r}/${p.max}</b><span>${p.d}${lock ? '<br>Needs ' + p.req + ' points in ' + br.name : ''}</span></button>` }).join('') + '</div>').join('') + '</div>';
+    $('respec').addEventListener('click', () => { let n = 0; for (const k in S.perks) n += S.perks[k]; S.perks = {}; S.pts += n; save(); renderHangar(); toast(n ? n + ' Points Returned' : 'No Perks to Reset') });
+    R.innerHTML = '<div class="perkgrid">' + Object.entries(PERKS).map(([b, br]) => `<div class="pcol"><h4 style="color:${br.col}">${br.name} · ${branchPts(b)}</h4>` + br.list.map(p => { const r = perk(p.k), max = r >= p.max, lock = branchPts(b) < p.req, can = !max && !lock && S.pts > 0; return `<button class="perk${max ? ' max' : ''}${lock ? ' lock' : ''}${can ? ' can' : ''}" data-perk="${b}:${p.k}"><b>${p.name} ${r}/${p.max}</b><span>${p.d}${lock ? '<br>Needs ' + p.req + ' Points in ' + br.name : ''}</span></button>` }).join('') + '</div>').join('') + '</div>';
     setHangarJet(S.jet);
   }
 }
@@ -201,12 +201,12 @@ $('hangar').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
   if (t.classList.contains('dis')) { const need = +d.cost - S.cr; deny(t, need > 0 ? 'Need ' + fmt(need) + ' more credits' : ''); return }
   if (d.jet) { hgJet = d.jet; renderHangar(); sfx('click', .3); hgPeek() }
-  else if (d.up) { const lv = S.jets[hgJet][d.up], c = trackCost(hgJet, lv + 1); if (S.cr >= c && lv < 5) { S.cr -= c; S.jets[hgJet][d.up]++; save(); sfx('pickup', .6, .9); toast(TRACKS.find(x => x.k === d.up).name + ' upgraded to ' + (lv + 1)); renderHangar() } }
+  else if (d.up) { const lv = S.jets[hgJet][d.up], c = trackCost(hgJet, lv + 1); if (S.cr >= c && lv < 5) { S.cr -= c; S.jets[hgJet][d.up]++; save(); sfx('pickup', .6, .9); toast(TRACKS.find(x => x.k === d.up).name + ' Level ' + (lv + 1)); renderHangar() } }
   else if (d.fly) { S.jet = d.fly; S.bombs = M.min(S.bombs, JETS[S.jet].bombs + perk('pay')); save(); sfx('boost', .4); renderHangar() }
-  else if (d.buyjet) { const j = JETS[d.buyjet]; if (S.cr >= j.price) { S.cr -= j.price; S.jets[d.buyjet] = { a: 0, s: 0, e: 0, r: 0 }; S.jet = d.buyjet; save(); sfx('pickup', .7, .7); toast(j.name + ' added to your hangar'); renderHangar() } }
+  else if (d.buyjet) { const j = JETS[d.buyjet]; if (S.cr >= j.price) { S.cr -= j.price; S.jets[d.buyjet] = { a: 0, s: 0, e: 0, r: 0 }; S.jet = d.buyjet; save(); sfx('pickup', .7, .7); toast(j.name + ' Unlocked'); renderHangar() } }
   else if (d.arm) { hgArm = d.arm; renderHangar(); sfx('click', .3); hgPeek() }
   else if (d.slot) { hgArm = S.eq[d.slot] || ARM_ORDER[d.slot][0]; renderHangar(); sfx('click', .3) }
-  else if (d.buyarm) { const a = ARMS[d.buyarm]; if (S.cr >= a.price) { S.cr -= a.price; S.arms[d.buyarm] = 1; S.eq[a.slot] = d.buyarm; save(); sfx('pickup', .7, .8); toast(a.name + ' bought and equipped'); renderHangar() } }
+  else if (d.buyarm) { const a = ARMS[d.buyarm]; if (S.cr >= a.price) { S.cr -= a.price; S.arms[d.buyarm] = 1; S.eq[a.slot] = d.buyarm; save(); sfx('pickup', .7, .8); toast(a.name + ' Equipped'); renderHangar() } }
   else if (d.uparm) { const lv = S.arms[d.uparm], c = armUpCost(d.uparm, lv); if (S.cr >= c && lv < 5) { S.cr -= c; S.arms[d.uparm]++; save(); sfx('pickup', .6, .9); renderHangar() } }
   else if (d.eq) { S.eq[ARMS[d.eq].slot] = d.eq; save(); sfx('click', .4); renderHangar() }
   else if (d.uneq) { S.eq[d.uneq] = null; save(); renderHangar() }
@@ -222,13 +222,13 @@ function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
   const s = S.set; if (s.lock === undefined) s.lock = 1; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Action Buttons</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span class="mu" style="font-size:12px">Reset all progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
 $('setBox').addEventListener('click', e => {
   const b = e.target.closest('.seg button'); if (b) { const k = b.parentNode.dataset.k, v = b.dataset.v; S.set[k] = isNaN(+v) ? v : +v; for (const c of b.parentNode.children) c.classList.toggle('on', c === b); save(); if (k === 'q') applyQuality(); if (k === 'hand') applyHand(); if (k === 'rmo') applyMotion(); sfx('click', .3) }
-  if (e.target.id === 'wipe') { if (e.target.dataset.sure) { const set = S.set; S = DEF_SAVE(); S.set = set; save(); toast('Progress reset'); $('settings').classList.remove('on'); $('namer').classList.add('on') } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap Again'; e.target.style.background = '#a3302a' } }
+  if (e.target.id === 'wipe') { if (e.target.dataset.sure) { const set = S.set; S = DEF_SAVE(); S.set = set; save(); toast('Progress Reset'); $('settings').classList.remove('on'); $('namer').classList.add('on') } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap Again'; e.target.style.background = '#a3302a' } }
 });
 $('setDone').addEventListener('click', () => { $('settings').classList.remove('on'); refreshTop() });
 $('nameOk').addEventListener('click', () => { S.name = $('nameIn').value.trim().slice(0, 14) || 'Maverick'; save(); $('namer').classList.remove('on'); refreshTop(); sfx('boost', .4) });
@@ -236,7 +236,7 @@ $('nameOk').addEventListener('click', () => { S.name = $('nameIn').value.trim().
 // ================= pause and results =================
 function pauseGame(on) {
   if (!G.on || G.ending && on) return; G.paused = on; $('pause').classList.toggle('on', on);
-  if (on) { $('pInfo').textContent = G.mis.n + ' · ' + M.floor(G.t) + 's · ' + fmt(G.cr) + ' credits so far'; MUS.duck(true) } else { MUS.duck(false); lastT = performance.now() }
+  if (on) { $('pInfo').textContent = G.mis.n + ' · ' + fmt(G.cr) + ' Credits Earned'; MUS.duck(true) } else { MUS.duck(false); lastT = performance.now() }
 }
 $('pauseB').addEventListener('click', () => pauseGame(true));
 $('pRes').addEventListener('click', () => pauseGame(false));
@@ -250,6 +250,9 @@ for (const [id, k] of [['aBomb', 'bomb'], ['aRoll', 'roll'], ['aOd', 'od']]) $(i
 
 // ================= HUD =================
 const hudC = {};
+// Drive button pressed before it's charged: it shakes and tells you how far along it is
+function objShort() { const o = G.mis.obj; switch (o.k) { case 'ground': return 'Ground ' + G.ground + '/' + o.v; case 'boats': return 'Boats ' + G.boats + '/' + o.v; case 'fuel': return 'Fuel ' + G.fuel + '/' + o.v; case 'air': return 'Air ' + G.air + '/' + o.v; case 'combo': return 'Combo x' + G.best + '/' + o.v; case 'hits': return 'Hits ' + (G.hitsTaken || 0) + '/' + o.v; case 'time': return M.floor(G.t) + '/' + o.v + 's' } return o.t }
+function driveNope() { const b = $('aOd'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('beep', .3, .7); buzz(1) }
 function hudSet(id, v, f) { if (hudC[id] === v) return; hudC[id] = v; f($(id), v) }
 // Halo-style damage: the screen edges go red as the hull takes damage and clear as it heals; shield hits flash blue
 let dmgVis = -1, shVis = 0;
@@ -273,12 +276,12 @@ function updateHud() {
   hudSet('shN', M.max(0, M.ceil(P.sh / P.shMax * 100)), (e, v) => e.textContent = v);
   hudSet('odN', M.floor(P.od), (e, v) => e.textContent = v);
   hudSet('bombN', P.bombs, (e, v) => { e.textContent = v; $('aBomb').classList.toggle('dim', v <= 0) });
-  hudSet('aOd', P.od >= 100 && P.odT <= 0 ? 1 : 0, (e, v) => e.classList.toggle('rdy', !!v));
+  hudSet('aOd', P.odT > 0 ? 2 : P.od >= 100 ? 1 : 0, (e, v) => { e.classList.toggle('rdy', v === 1); e.classList.toggle('live', v === 2); $('odLb').textContent = v === 1 ? 'Ready' : 'Drive' });
+  hudSet('odFill', P.odT > 0 ? M.round(P.odT / 6 * 50) / 50 : M.round(M.min(100, P.od)) / 100, (e, v) => $('aOd').style.setProperty('--od', v));
+  hudSet('odPc', P.odT > 0 ? M.ceil(P.odT) + 's' : P.od >= 100 ? '' : M.floor(P.od) + '%', (e, v) => e.textContent = v);
   hudSet('rollcd', M.round(P.rollCd / P.rollMax * 40), (e, v) => $('aRoll').style.setProperty('--cd', v / 40));
-  hudSet('odcd', P.odT > 0 ? M.round(P.odT / 6 * 40) : 0, (e, v) => $('aOd').style.setProperty('--cd', v / 40));
-  hudSet('obj', G.mis.obj.t + ' · ' + objProgress() + (objDone() ? ' ✔' : ''), (e, v) => e.textContent = v);
-  const st = P.st, side = (P.pow > 0 ? 'Overcharge ' + M.ceil(P.pow) + 's  ' : '') + (P.aegis > 0 ? 'Aegis ' + M.ceil(P.aegis) + 's  ' : '') + (P.wingT > 0 ? 'Wingmen ' + M.ceil(P.wingT) + 's' : '') + (st.u === 'barrier' ? (P.barrier > 0 ? '  Barrier Up' : '') : '');
-  hudSet('side', side, (e, v) => e.textContent = v);
+  hudSet('obj', objShort() + (objDone() ? ' ✔' : ''), (e, v) => e.textContent = v);
+  hudSet('side', '', (e, v) => e.textContent = v);
   if (G.boss) { const B = G.boss, hp = B.parts.reduce((a, p) => a + M.max(0, p.hp), 0) + M.max(0, B.core.hp); hudSet('bossI', M.round(hp / B.hpMax * 300) / 300, (e, v) => e.style.transform = `scaleX(${v})`) }
 }
 

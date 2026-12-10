@@ -344,6 +344,44 @@ body.col{width:min(100vw,62vh);margin:0 auto;transform:translateZ(0);box-shadow:
 body.turn #turn{display:flex}
 body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transition:none!important}
 
+/* ===== Operations on a phone: sector tabs on one row, slim mission cards, the brief sits under the list ===== */
+#ops .body{display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden;padding:0 calc(12px + var(--sr)) calc(10px + var(--sb)) calc(12px + var(--sl))}
+#ops .mlist{flex:1;min-height:0;overflow:auto;align-content:start;width:100%;touch-action:pan-y}
+#ops #brief{position:static;flex:none;width:100%;margin-top:10px}
+#secTabs{flex-wrap:nowrap}
+#secTabs .tab{flex:1 1 0;min-width:0;padding:9px 4px;font-size:clamp(11px,3vw,14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){
+  .mlist{grid-template-columns:1fr;gap:7px}
+  .mcard{min-height:0;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+  .mcard h3{font-size:15px;grid-column:1;grid-row:1}.mcard h3::before{display:none}
+  .mcard .st{grid-column:2;grid-row:1;font-size:15px}
+  .mcard .ds{grid-column:1/-1;grid-row:2;font-size:13px}
+  .mcard .tag{position:static;grid-column:2;grid-row:1;justify-self:end}
+  .mcard.boss .st{grid-row:2}.mcard.boss .ds{grid-column:1}
+  #brief{padding:11px 12px;gap:8px 10px}
+  #brief .tx{min-width:0;flex:1 1 100%}
+  #brief .btn{flex:1}
+}
+#hud .tl{width:auto!important;min-width:0;max-width:46vw;padding:7px 12px 7px 10px}
+#obj{margin-top:0}
+/* ===== Drive button: the charge lives on the button. It fills as you fight, lights up and beats when it's ready,
+   and drains as a countdown while Drive is running ===== */
+#aOd{width:88px;height:88px;color:#c9a2ff;--od:0}
+#aOd .fill{position:absolute;inset:0;z-index:0;background:linear-gradient(0deg,#7a3cff 0%,#c46bff 70%,#f0b6ff 100%);transform-origin:50% 100%;transform:scaleY(var(--od));opacity:.55;transition:transform .25s ease-out}
+#aOd .fill::after{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:#fff;opacity:.9;box-shadow:0 0 10px #e7c6ff}
+#aOd .ic{width:34px;height:34px}
+#aOd .lb{font-size:14px;letter-spacing:.08em}
+#aOd .pc{position:absolute;top:6px;left:0;right:0;text-align:center;font:700 13px 'Rajdhani';color:#fff;z-index:2;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}
+#aOd.rdy{color:#fff;box-shadow:inset 0 0 0 3px #f0b6ff,inset 0 0 22px #c46bffcc;animation:odBeat .7s ease-in-out infinite}
+#aOd.rdy .fill{opacity:.95}
+#aOd.rdy .lb{color:#fff;font-size:15px}
+#aOd.rdy::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(105deg,#fff0 40%,#fffc 50%,#fff0 60%);background-size:240% 100%;background-repeat:no-repeat;animation:sheen 1.4s ease-in-out infinite}
+#aOd.live{color:#fff;box-shadow:inset 0 0 0 3px #fff,inset 0 0 26px #ffd27a}
+#aOd.live .fill{background:linear-gradient(0deg,#ff8a00,#ffd27a 70%,#fff);opacity:.9;transition:none}
+#aOd.live .pc{font-size:20px;top:4px}
+@keyframes odBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@media (max-width:500px){#aOd{width:78px;height:78px}}
+@media (max-height:520px) and (min-width:700px){#aOd{width:74px;height:74px}}
 /* ===== menu feel: every screen arrives in order, every press answers, the eye is led to the next step ===== */
 @keyframes mIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes mDn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
@@ -396,23 +434,23 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
 
 <div id="veil"></div>
 <div id="load" class="scr on">
-  <div class="logo">STORM TALON<small>Air Strike Command</small></div>
+  <div class="logo">STORM TALON<small>Earth Invasion</small></div>
   <div id="ldMode"></div>
   <div id="ldPic"></div>
   <div class="bar"><i id="ldBar"></i></div>
-  <div id="ldTip">Loading jets and terrain…</div>
+  <div id="ldTip">Loading…</div>
 </div>
 
 <div id="title" class="scr">
   <div class="who"><span class="chip" id="tPilot">Pilot</span><span class="chip cr" id="tCred">0</span></div>
-  <div class="logo">STORM TALON<small>Air Strike Command</small></div>
+  <div class="logo">STORM TALON<small>Earth Invasion</small></div>
   <div class="menu">
     <button class="btn pri" data-go="ops">Operations</button>
     <button class="btn" data-go="hangar">Hangar</button>
     <button class="btn" data-go="settings">Settings</button>
     <button class="btn sm" data-go="credits" style="opacity:.8">Credits</button>
   </div>
-  <div class="ver">v1.2 · Touch and drag to fly and fire · lift off to hold fire</div>
+  <div class="ver">v1.3</div>
 </div>
 
 <div id="ops" class="scr full">
@@ -426,7 +464,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
 
 <div id="hangar" class="scr">
   <div class="hdr"><button class="btn sm back" data-go="back">◀ Back</button><h2>Hangar</h2><span class="chip cr" id="hCred">0</span></div>
-  <div class="tabs" id="hgTabs"><button class="tab on" data-t="jets">Jets</button><button class="tab" data-t="arms">Weapons</button><button class="tab" data-t="pilot">Pilot</button></div>
+  <div class="tabs" id="hgTabs"><button class="tab on" data-t="jets">Ships</button><button class="tab" data-t="arms">Weapons</button><button class="tab" data-t="pilot">Pilot</button></div>
   <div id="hgWrap">
     <div class="pane" id="hgL"></div>
     <div id="hgView"><div class="drag">Drag to turn</div><div class="nm"><h3 id="hgName"></h3><div id="hgCls"></div></div></div>
@@ -439,7 +477,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
     <!-- no hull or shield numbers: damage shows on screen (red edges) and heals over time, Halo-style -->
     <div class="gauge" style="display:none"><span class="gl">Hull</span><div class="g"><i id="hpI"></i></div><b id="hpN">100</b></div>
     <div class="gauge" style="display:none"><span class="gl">Shield</span><div class="g"><i id="shI"></i></div><b id="shN">100</b></div>
-    <div class="gauge"><span class="gl">Drive</span><div class="g"><i id="odI"></i></div><b id="odN">0</b></div>
+    <div class="gauge" style="display:none"><span class="gl">Drive</span><div class="g"><i id="odI"></i></div><b id="odN">0</b></div>
     <div id="obj"></div>
   </div>
   <div class="tr"><div id="score">0</div><div class="crd chip cr" id="hudCr">0</div><div id="combo"><span id="comboT">x1</span><i><u id="comboBar"></u></i></div></div>
@@ -448,7 +486,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
   <div id="boss"><div class="n" id="bossN">BOSS</div><div class="g"><i id="bossI"></i></div></div>
   <div id="side"></div>
   <div id="acts">
-    <button class="act" id="aOd" aria-label="Drive"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9 22l10-12.5h-6.6z" fill="currentColor"/></svg></span><span class="lb">Drive</span></button>
+    <button class="act" id="aOd" aria-label="Drive"><span class="fill" id="odFill"></span><span class="pc" id="odPc"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9 22l10-12.5h-6.6z" fill="currentColor"/></svg></span><span class="lb" id="odLb">Drive</span></button>
     <button class="act" id="aRoll" aria-label="Roll"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14.2-5"/><path d="M18.6 2.8v4.6h-4.6"/><path d="M20 12a8 8 0 0 1-14.2 5"/><path d="M5.4 21.2v-4.6h4.6"/></svg></span><span class="lb">Roll</span></button>
     <button class="act" id="aBomb" aria-label="Mega Bomb"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7" fill="currentColor"/><path d="M15.5 8.5 18 6M18 3v2M21 6h-2M20.2 3.8l-1.4 1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><span class="lb">Bomb</span><span class="n" id="bombN">3</span></button>
   </div>
@@ -465,7 +503,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
   <div class="btns" style="flex-direction:column">
     <button class="btn pri" id="pRes">Resume</button>
     <button class="btn" id="pSet">Settings</button>
-    <button class="btn" id="pQuit">Abandon Mission</button>
+    <button class="btn" id="pQuit">Quit Mission</button>
   </div>
 </div></div>
 
@@ -475,7 +513,7 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
   <div class="res" id="rRes"></div>
   <div class="row" style="justify-content:space-between;font-size:13px"><span id="rLv">Level 1</span><span class="mu" id="rXp"></span></div>
   <div class="xpbar"><i id="rXpI"></i></div>
-  <div class="lvup" id="rLvUp">Level Up! Perk Point Earned</div>
+  <div class="lvup" id="rLvUp">Level Up · Perk Point Earned</div>
   <div class="btns">
     <button class="btn" id="rRetry">Retry</button>
     <button class="btn" id="rHangar">Hangar</button>
@@ -490,15 +528,15 @@ input[type=range]:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
 </div></div>
 
 <div id="namer" class="ov"><div class="card">
-  <h2>Pilot Call Sign</h2>
-  <div class="mu" style="text-align:center">This is the name on your flight suit. You can change it in the Hangar.</div>
+  <h2>Call Sign</h2>
   <input type="text" id="nameIn" maxlength="14" placeholder="Maverick" autocomplete="off">
   <div class="btns"><button class="btn pri" id="nameOk">Start Flying</button></div>
 </div></div>
 
 <div id="credits" class="ov"><div class="card" style="font-size:14px;line-height:1.45">
   <h2>Credits</h2>
-  <div>Storm Talon is an original game. Inspired by the classic 90s vertical shooters, with upgrade and progression ideas taken from modern games.</div>
+  <div>An original game, inspired by the vertical shooters of the 90s.</div>
+  <div><b>Player ships:</b> Silver Wing, Vtol Glider and The Sonic Wing by VertaScan; Death Row Spaceship by BlackniboGamestudio (Sketchfab, CC BY 4.0, adapted).</div>
   <div><b>Aircraft:</b> Zuujis aircraft pack (CC0), cleaned up in Blender.</div>
   <div><b>Trees and rocks:</b> Quaternius Stylized Nature MegaKit (CC0). <b>Vehicles, boats and bases:</b> Quaternius, KayKit and Kenney (CC0).</div>
   <div><b>Explosions and smoke:</b> Kenney (Explosion Pack, Smoke Particles), CC0.</div>
@@ -811,15 +849,15 @@ function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on
 // ================= game data =================
 // Jets: each has 4 upgrade tracks (Armour, Shield, Engine, Reactor), 5 levels each
 const JETS = {
-  talon: { name: 'Talon', cls: 'Strike Fighter', spr: 'silverwing', model: 'Striker', tex: 'striker_blue', len: 4.6, hp: 100, sh: 60, spd: 1, bombs: 3, price: 0, lv: 1, perk: 'Balanced and forgiving.', tier: 1 },
-  hornet: { name: 'Hornet', cls: 'Carrier Fighter', spr: 'vtolglider', model: 'Bob', tex: 'bob_orange', len: 4.2, hp: 80, sh: 70, spd: 1.22, bombs: 3, price: 9000, lv: 4, perk: 'Fast. Roll recharges 30% quicker.', tier: 2, rollK: .7 },
-  rhino: { name: 'Rhino', cls: 'Heavy Striker', spr: 'deathrow', model: 'Spitfire', tex: 'spitfire_red', len: 5, hp: 165, sh: 90, spd: .88, bombs: 5, price: 16000, lv: 7, perk: 'Tough. +25% missile and rocket damage.', tier: 2, secK: 1.25 },
-  wraith: { name: 'Wraith', cls: 'Stealth Ace', spr: 'sonicwing', model: 'Zenith', tex: 'zenith_red', len: 4.8, hp: 130, sh: 120, spd: 1.14, bombs: 4, price: 32000, lv: 11, perk: '+15% gun damage. Drive fills 25% faster.', tier: 3, priK: 1.15, odK: 1.25 },
+  talon: { name: 'Talon', cls: 'Scout', spr: 'silverwing', model: 'Striker', tex: 'striker_blue', len: 4.6, hp: 100, sh: 60, spd: 1, bombs: 3, price: 0, lv: 1, perk: 'Balanced. Easy to fly.', tier: 1 },
+  hornet: { name: 'Hornet', cls: 'Interceptor', spr: 'vtolglider', model: 'Bob', tex: 'bob_orange', len: 4.2, hp: 80, sh: 70, spd: 1.22, bombs: 3, price: 9000, lv: 4, perk: 'Fast. Roll recharges 30% sooner.', tier: 2, rollK: .7 },
+  rhino: { name: 'Rhino', cls: 'Destroyer', spr: 'deathrow', model: 'Spitfire', tex: 'spitfire_red', len: 5, hp: 165, sh: 90, spd: .88, bombs: 5, price: 16000, lv: 7, perk: 'Tough. +25% missile and rocket damage.', tier: 2, secK: 1.25 },
+  wraith: { name: 'Wraith', cls: 'Phantom', spr: 'sonicwing', model: 'Zenith', tex: 'zenith_red', len: 4.8, hp: 130, sh: 120, spd: 1.14, bombs: 4, price: 32000, lv: 11, perk: '+15% gun damage. Drive charges 25% faster.', tier: 3, priK: 1.15, odK: 1.25 },
 };
 const JET_ORDER = ['talon', 'hornet', 'rhino', 'wraith'];
 const TRACKS = [
   { k: 'a', name: 'Armour', ic: '🛡', d: '+15% hull per level' },
-  { k: 's', name: 'Shield', ic: '🔷', d: '+18% shield and faster recharge' },
+  { k: 's', name: 'Shield', ic: '🔷', d: '+18% shield, faster recharge' },
   { k: 'e', name: 'Engine', ic: '🔥', d: '+6% speed per level' },
   { k: 'r', name: 'Reactor', ic: '⚙', d: '+6% fire rate per level' },
 ];
@@ -827,17 +865,17 @@ const trackCost = (jet, lvl) => M.round((300 + lvl * lvl * 330) * (1 + (JETS[jet
 
 // Weapons: primary (guns), secondary (missiles and bombs), support
 const ARMS = {
-  vulcan: { slot: 'p', name: 'Vulcan Cannon', ic: '⁞', d: 'Fast twin stream of cannon rounds. More barrels each level.', price: 0, lv: 1 },
-  laser: { slot: 'p', name: 'Pulse Laser', ic: '┃', d: 'Slow, heavy laser bolts that punch through targets.', price: 4500, lv: 3 },
-  scatter: { slot: 'p', name: 'Scatter Gun', ic: '⋔', d: 'Wide spread of shot. Great against swarms.', price: 6500, lv: 5 },
-  plasma: { slot: 'p', name: 'Plasma Lance', ic: '◉', d: 'Big plasma orbs that burst on impact.', price: 14000, lv: 9 },
+  vulcan: { slot: 'p', name: 'Pulse Cannon', ic: '⁞', d: 'Rapid energy bolts. Another barrel each level.', price: 0, lv: 1 },
+  laser: { slot: 'p', name: 'Pulse Laser', ic: '┃', d: 'Heavy bolts that punch through targets.', price: 4500, lv: 3 },
+  scatter: { slot: 'p', name: 'Scatter Gun', ic: '⋔', d: 'A wide spread. Best against swarms.', price: 6500, lv: 5 },
+  plasma: { slot: 'p', name: 'Plasma Lance', ic: '◉', d: 'Plasma orbs that burst on impact.', price: 14000, lv: 9 },
   homing: { slot: 's', name: 'Homing Missiles', ic: '➶', d: 'Missiles that hunt the nearest target.', price: 3000, lv: 2 },
-  rockets: { slot: 's', name: 'Cluster Rockets', ic: '⇈', d: 'Straight rockets with a blast that hits a group.', price: 5000, lv: 4 },
-  bombs: { slot: 's', name: 'Ground Bombs', ic: '▼', d: 'Heavy bombs that wreck tanks, guns and ships below.', price: 6000, lv: 6 },
-  drones: { slot: 'u', name: 'Wing Drones', ic: '◈', d: 'Two drones fly beside you and shoot.', price: 7000, lv: 5 },
-  barrier: { slot: 'u', name: 'Phase Barrier', ic: '◎', d: 'A bubble that soaks up shots every few seconds.', price: 9000, lv: 7 },
-  magnet: { slot: 'u', name: 'Salvage Magnet', ic: '⊕', d: 'Pulls in credits from far away. +10% credits.', price: 4000, lv: 3 },
-  nanites: { slot: 'u', name: 'Repair Nanites', ic: '✚', d: 'Slowly repairs your hull during a mission.', price: 8000, lv: 8 },
+  rockets: { slot: 's', name: 'Cluster Rockets', ic: '⇈', d: 'Rockets with a blast that hits groups.', price: 5000, lv: 4 },
+  bombs: { slot: 's', name: 'Ground Bombs', ic: '▼', d: 'Heavy bombs for tanks, guns and ships.', price: 6000, lv: 6 },
+  drones: { slot: 'u', name: 'Wing Drones', ic: '◈', d: 'Two drones fly and fire beside you.', price: 7000, lv: 5 },
+  barrier: { slot: 'u', name: 'Phase Barrier', ic: '◎', d: 'A bubble that soaks up a hit, then recharges.', price: 9000, lv: 7 },
+  magnet: { slot: 'u', name: 'Salvage Magnet', ic: '⊕', d: 'Pulls in pickups from far away. +10% credits.', price: 4000, lv: 3 },
+  nanites: { slot: 'u', name: 'Repair Nanites', ic: '✚', d: 'Repairs your hull even under fire.', price: 8000, lv: 8 },
 };
 const ARM_ORDER = { p: ['vulcan', 'laser', 'scatter', 'plasma'], s: ['homing', 'rockets', 'bombs'], u: ['drones', 'barrier', 'magnet', 'nanites'] };
 const SLOT_NAME = { p: 'Primary Gun', s: 'Secondary', u: 'Support' };
@@ -849,20 +887,20 @@ const PERKS = {
   gun: { name: 'Gunner', col: '#ffb347', list: [
     { k: 'dmg', name: 'Hot Barrels', d: '+6% gun damage per rank', max: 3, req: 0 },
     { k: 'rof', name: 'Rapid Feed', d: '+6% fire rate per rank', max: 3, req: 0 },
-    { k: 'war', name: 'Warheads', d: '+15% missile, rocket and bomb damage per rank', max: 2, req: 2 },
-    { k: 'crit', name: 'Overkill', d: '12% of hits do double damage', max: 1, req: 4 },
+    { k: 'war', name: 'Warheads', d: '+15% secondary damage per rank', max: 2, req: 2 },
+    { k: 'crit', name: 'Overkill', d: '12% of hits deal double damage', max: 1, req: 4 },
   ] },
   ace: { name: 'Ace', col: '#62d6ff', list: [
     { k: 'eva', name: 'Evasive', d: 'Roll recharges 12% faster per rank', max: 3, req: 0 },
     { k: 'aft', name: 'Afterburner', d: '+5% flight speed per rank', max: 2, req: 0 },
-    { k: 'graze', name: 'Graze', d: 'Near misses fill your Drive meter', max: 2, req: 2 },
+    { k: 'graze', name: 'Graze', d: 'Near misses charge Drive', max: 2, req: 2 },
     { k: 'ghost', name: 'Ghost', d: 'Rolling clears nearby shots', max: 1, req: 4 },
   ] },
   eng: { name: 'Engineer', col: '#74f29b', list: [
     { k: 'hull', name: 'Bulwark', d: '+8% hull per rank', max: 3, req: 0 },
     { k: 'rech', name: 'Recharge', d: 'Shield recharges 20% faster per rank', max: 3, req: 0 },
     { k: 'salv', name: 'Salvager', d: '+8% credits per rank', max: 3, req: 2 },
-    { k: 'pay', name: 'Extra Payload', d: '+1 Mega Bomb you can carry', max: 1, req: 4 },
+    { k: 'pay', name: 'Extra Payload', d: 'Carry one more Mega Bomb', max: 1, req: 4 },
   ] },
 };
 const perk = k => S.perks[k] || 0;
@@ -872,31 +910,31 @@ const MAX_LV = 30;
 
 // Sectors and missions
 const SECTORS = [
-  { name: 'Coastline', biome: 'coast', d: 'Islands, beaches and the enemy navy.', boss: 'Leviathan Battleship' },
-  { name: 'Badlands', biome: 'desert', d: 'Canyons, oil fields and armour columns.', boss: 'The Black Talon' },
-  { name: 'Frostline', biome: 'arctic', d: 'Frozen sea and the enemy fortress.', boss: 'The Iron Crown' },
+  { name: 'Coastline', biome: 'coast', d: 'Islands, beaches and their navy.', boss: 'Leviathan Battleship' },
+  { name: 'Badlands', biome: 'desert', d: 'Canyons, oil fields and armour.', boss: 'The Black Talon' },
+  { name: 'Frostline', biome: 'arctic', d: 'Frozen sea and their last fortress.', boss: 'The Iron Crown' },
 ];
 const MISSIONS = [
   [
-    { n: 'First Light', d: 'Clear the patrol over the beaches.', len: 110, diff: 1, obj: { k: 'ground', v: 8, t: 'Destroy 8 ground targets' } },
-    { n: 'Harbour Raid', d: 'Hit the boats in the harbour.', len: 130, diff: 1.15, obj: { k: 'boats', v: 6, t: 'Sink 6 boats' } },
-    { n: 'Island Hop', d: 'Gun emplacements guard the islands.', len: 140, diff: 1.3, obj: { k: 'combo', v: 8, t: 'Reach an x8 combo' } },
-    { n: 'Storm Front', d: 'Their interceptors are coming in force.', len: 150, diff: 1.45, obj: { k: 'air', v: 45, t: 'Down 45 aircraft' } },
-    { n: 'Leviathan', d: 'Sink the battleship leading their fleet.', len: 120, diff: 1.6, boss: 'levi', obj: { k: 'hull', v: 50, t: 'Finish with 50% hull' } },
+    { n: 'First Light', d: 'Break the patrols over the beaches.', len: 110, diff: 1, obj: { k: 'ground', v: 8, t: 'Destroy 8 Ground Targets' } },
+    { n: 'Harbour Raid', d: 'Sink the boats in the harbour.', len: 130, diff: 1.15, obj: { k: 'boats', v: 6, t: 'Sink 6 Boats' } },
+    { n: 'Island Hop', d: 'Guns guard every island.', len: 140, diff: 1.3, obj: { k: 'combo', v: 8, t: 'Reach a x8 Combo' } },
+    { n: 'Storm Front', d: 'Their interceptors scramble in force.', len: 150, diff: 1.45, obj: { k: 'air', v: 45, t: 'Down 45 Aircraft' } },
+    { n: 'Leviathan', d: 'Sink the flagship of their fleet.', len: 120, diff: 1.6, boss: 'levi', obj: { k: 'hits', v: 6, t: 'Take 6 Hits or Fewer' } },
   ],
   [
-    { n: 'Dust Devils', d: 'Armour columns on the canyon roads.', len: 130, diff: 1.7, obj: { k: 'ground', v: 18, t: 'Destroy 18 ground targets' } },
-    { n: 'Black Gold', d: 'Burn the oil field and its guards.', len: 140, diff: 1.85, obj: { k: 'fuel', v: 10, t: 'Blow up 10 fuel tanks' } },
-    { n: 'Mesa Run', d: 'Fly the canyon under heavy flak.', len: 150, diff: 2, obj: { k: 'combo', v: 12, t: 'Reach an x12 combo' } },
-    { n: 'Sandstorm', d: 'Bombers are heading for our lines.', len: 155, diff: 2.15, obj: { k: 'air', v: 60, t: 'Down 60 aircraft' } },
-    { n: 'Black Talon', d: 'Bring down The Black Talon, their stealth flagship.', len: 125, diff: 2.3, boss: 'vex', obj: { k: 'hull', v: 50, t: 'Finish with 50% hull' } },
+    { n: 'Dust Devils', d: 'Armour columns hold the canyon roads.', len: 130, diff: 1.7, obj: { k: 'ground', v: 18, t: 'Destroy 18 Ground Targets' } },
+    { n: 'Black Gold', d: 'Burn the oil field and its guards.', len: 140, diff: 1.85, obj: { k: 'fuel', v: 10, t: 'Destroy 10 Fuel Tanks' } },
+    { n: 'Mesa Run', d: 'Run the canyon under heavy flak.', len: 150, diff: 2, obj: { k: 'combo', v: 12, t: 'Reach a x12 Combo' } },
+    { n: 'Sandstorm', d: 'Their bombers are up. Bring them down.', len: 155, diff: 2.15, obj: { k: 'air', v: 60, t: 'Down 60 Aircraft' } },
+    { n: 'Black Talon', d: 'Bring down their stealth flagship.', len: 125, diff: 2.3, boss: 'vex', obj: { k: 'hits', v: 5, t: 'Take 5 Hits or Fewer' } },
   ],
   [
-    { n: 'White Out', d: 'Push across the frozen coast.', len: 140, diff: 2.4, obj: { k: 'ground', v: 22, t: 'Destroy 22 ground targets' } },
-    { n: 'Ice Breakers', d: 'Sink the icebreaker convoy.', len: 145, diff: 2.55, obj: { k: 'boats', v: 10, t: 'Sink 10 boats' } },
-    { n: 'Glacier Gate', d: 'Break the fortress outer guns.', len: 155, diff: 2.7, obj: { k: 'combo', v: 15, t: 'Reach an x15 combo' } },
-    { n: 'Aurora', d: 'Their elite aces are flying tonight.', len: 160, diff: 2.85, obj: { k: 'air', v: 70, t: 'Down 70 aircraft' } },
-    { n: 'The Iron Crown', d: 'Destroy the enemy command fortress.', len: 130, diff: 3, boss: 'crown', obj: { k: 'hull', v: 40, t: 'Finish with 40% hull' } },
+    { n: 'White Out', d: 'Push across the frozen coast.', len: 140, diff: 2.4, obj: { k: 'ground', v: 22, t: 'Destroy 22 Ground Targets' } },
+    { n: 'Ice Breakers', d: 'Sink the icebreaker convoy.', len: 145, diff: 2.55, obj: { k: 'boats', v: 10, t: 'Sink 10 Boats' } },
+    { n: 'Glacier Gate', d: 'Break the outer guns of the fortress.', len: 155, diff: 2.7, obj: { k: 'combo', v: 15, t: 'Reach a x15 Combo' } },
+    { n: 'Aurora', d: 'Their best aces fly tonight.', len: 160, diff: 2.85, obj: { k: 'air', v: 70, t: 'Down 70 Aircraft' } },
+    { n: 'The Iron Crown', d: 'Destroy their command fortress.', len: 130, diff: 3, boss: 'crown', obj: { k: 'hits', v: 4, t: 'Take 4 Hits or Fewer' } },
   ],
 ];
 
@@ -929,16 +967,18 @@ const GROUNDS = {
   mech: { hp: 55, val: 220, xp: 16, r: 1.7 },
 };
 const TIPS = [
-  'Touch and drag anywhere to fly. Your guns fire while your finger is down; lift off to stop.',
-  'Double tap or press Roll to dodge. You can\'t be hit while rolling.',
-  'Kills in quick succession build a combo. Higher combos pay more credits.',
-  'The Drive meter fills as you fight. Fire it for double fire rate and extra damage.',
-  'A Mega Bomb wipes every enemy shot off the screen. Save one for emergencies.',
-  'Your shield recharges if you avoid damage for a few seconds.',
-  'Ground targets pay well. Fuel tanks blow up the things around them.',
-  'Upgrade your Reactor to fire faster with every weapon.',
-  'Each pilot level gives a perk point. You can reset perks for free in the Hangar.',
-  'Replay missions to earn the stars you missed and farm credits.',
+  'Drag anywhere to fly. Guns fire while your finger is down.',
+  'Double tap or press Roll to dodge. Nothing can hit you mid-roll.',
+  'Line a target up ahead and your guns lock on and converge.',
+  'Quick kills build a combo. Bigger combos pay more.',
+  'Drive charges as you fight. Hit it for double fire rate.',
+  'The Mega Bomb is a wave. It clears shots and hits everything ahead.',
+  'Hull heals a few seconds after the last hit. Break off when the screen goes red.',
+  'Orange crate: Overcharge. Blue: Aegis. Green: Wingmen. Red: Mega Bomb.',
+  'Ground targets pay well. Fuel tanks take their neighbours with them.',
+  'Reactor upgrades speed up every weapon.',
+  'Each level gives a perk point. Resetting perks is free.',
+  'Replay missions for missed stars and more credits.',
 ];
 
 // ================= unify shader =================
@@ -1335,7 +1375,7 @@ function initFx() {
   const pt = sheet('particles'), bt = sheet('boom'), bl = sheet('bullets'), it = sheet('items');
   SOFT = new Layer(600, pt, 8, 8, THREE.NormalBlending, 3, false);        // shadows, smoke, scorch
   BOOMS = new Layer(300, bt, 9, 4, THREE.NormalBlending, 60, false, 1.6);      // explosion and flash flipbooks
-  FXA = new Layer(1600, pt, 8, 8, THREE.AdditiveBlending, 65, false, 2.2);     // muzzle flashes, sparks, glows, tracers
+  FXA = new Layer(2600, pt, 8, 8, THREE.AdditiveBlending, 65, false, 2.2);     // muzzle flashes, sparks, glows, tracers
   FXT = new Layer(200, it, 4, 2, THREE.NormalBlending, 88, false);        // pickups
   // projectiles (modern VFX build: white particle textures tinted per weapon, stretched along their flight, a glow halo and a ground shadow)
   PSH = new Layer(700, bl, 4, 1, THREE.AdditiveBlending, 66, false, 1.3, 1);      // player tracers, beams, plasma, missile heads
@@ -1865,9 +1905,9 @@ function jetMesh(key) { const j = JETS[key]; return j.spr && J3[j.spr] ? jet3D(j
 function spawnPlayer() {
   if (P.m) scene.remove(P.m);
   P.st = calcStats(); const st = P.st;
-  P.pcol = null; G.wave = null; G.waveCd = 0; dropWingmen(); P.aegis = 0; G.dry = 0; P.m = new THREE.Group(); const body = jetMesh(S.jet); addKit(body, kitOf(S.jet)); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
+  P.pcol = null; G.wave = null; G.waveCd = 0; dropWingmen(); P.aegis = 0; G.dry = 0; G.hitsTaken = 0; P.m = new THREE.Group(); const body = jetMesh(S.jet); addKit(body, kitOf(S.jet)); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
   P.mats = []; body.traverse(o => { if (o.isMesh && !o.userData.noFlash) P.mats.push([o, o.material]) });
-  P.x = 0; P.z = FIELD.hz * .55; P.tx = P.x; P.tz = P.z; P.vx = P.vz = 0; P.hpMax = P.hp = st.hp; P.shMax = P.sh = st.sh; P.shT = 0; P.roll = 0; P.rollCd = 0; P.rollMax = st.roll; P.od = 0; P.odT = 0;
+  P.x = 0; P.z = FIELD.hz * .55; P.tx = P.x; P.tz = P.z; P.vx = P.vz = 0; P.hpMax = P.hp = st.hp; P.shMax = P.sh = st.sh; P.shT = 0; P.roll = 0; P.rollCd = 0; P.rollMax = st.roll; P.od = 0; P.odT = 0; P.odCue = 0;
   P.bombMax = st.bombs; P.bombs = M.min(S.bombs, st.bombs); P.alive = true; P.inv = 1.5; P.fireT = P.secT = 0; P.pow = 0; P.lowHp = false; document.body.classList.remove('lowhp'); P.pup = 0; P.sc = 1; P.pulse = 0; P.barrier = 0; P.barT = 3; P.bank = 0; P.flashT = 0;
   for (const d of P.drones) scene.remove(d.m); P.drones = [];
   if (st.u === 'drones') for (const s of [-1, 1]) { const m = J3.t38 ? jet3D('t38', 2.3) : shipMesh('Dispatcher', 1.9, 'dispatcher_purple'); m.rotation.y = PI; scene.add(m); P.drones.push({ m, s, x: P.x + s * 3, z: P.z + 1.5, t: 0 }) }
@@ -2023,8 +2063,9 @@ function updatePlayer(dt) {
   // barrier bubble
   if (st.u === 'barrier') { if (P.barrier <= 0) { P.barT -= dt; if (P.barT <= 0) { P.barrier = 1 + M.floor(st.ul / 2); P.barT = 11 - st.ul } } else FXA.once({ x: P.x, y: AIR + .5, z: P.z, s: 6.5, f: 6, r: .4, g: .8, b: 1, a: .7 }) }
   // overdrive
-  if (P.odT > 0) { P.odT -= dt; if (P.odT <= 0) { P.od = 0; MUS.duck(false) } }
-  if (IN.od) { IN.od = false; if (P.od >= 100 && P.odT <= 0) { P.odT = 6; sfx('boost', .6); buzz(2); msg('DRIVE', 'Double fire rate', 1.2); shockwave(P.x, AIR, P.z, 14, .8, .4, 1); shockwave(P.x, AIR, P.z, 26, 1, .75, .3); screenFlash(.3, '#ffd27a'); camPunch(.55); slowMo(.45, .3); sparks(P.x, AIR, P.z, 18, 26, 1, .8, .4) } }
+  if (P.odT > 0) { P.odT -= dt; if (P.odT <= 0) { P.od = 0; P.odCue = 0; MUS.duck(false) } }
+  if (P.od >= 100 && P.odT <= 0 && !P.odCue) { P.odCue = 1; sfx('pickup', .5, 1.5); buzz(2) }
+  if (IN.od) { IN.od = false; if (P.odT <= 0 && P.od < 100) driveNope(); if (P.od >= 100 && P.odT <= 0) { P.odT = 6; sfx('boost', .6); buzz(2); shockwave(P.x, AIR, P.z, 14, .8, .4, 1); shockwave(P.x, AIR, P.z, 26, 1, .75, .3); screenFlash(.3, '#ffd27a'); camPunch(.55); slowMo(.45, .3); sparks(P.x, AIR, P.z, 18, 26, 1, .8, .4) } }
   if (IN.bomb) { IN.bomb = false; megaBomb() }
   if (P.pow > 0) P.pow -= dt;
   // flight controls: surfaces follow the stick, burner lights up when pushing forward or in Drive
@@ -2047,7 +2088,6 @@ function shadowOf(x, z, s) { if (sun.castShadow) return; const k = 1 / FIELD.k; 
 
 function damagePlayer(d, x, z) {
   if (!P.alive || P.inv > 0 || P.roll > 0 || DBG.god) return false;
-  if (P.aegis > 0) return true;
   if (P.barrier > 0) { P.barrier--; shockwave(P.x, AIR, P.z, 7, .4, .8, 1); sfx('shield', .5, 1.3); if (P.barrier <= 0) P.barT = 11 - P.st.ul; return true }
   d *= [0, .6, 1, 1.45][S.set.diff] || 1;
   P.shT = 2.6;
@@ -2055,7 +2095,7 @@ function damagePlayer(d, x, z) {
   P.hurtT = 3.5; // hull heals after a few seconds without a hit
   if (d > 0) { P.hp -= d; sfx('hull', .6); addTrauma(.35); buzz(2); hitVignette(); sparks(P.x, AIR, P.z, 8, 14) }
   P.flashing = true; P.flashT = .06; playerFlash(true);
-  G.tookDmg = true; P.inv = .25;
+  G.tookDmg = true; G.hitsTaken = (G.hitsTaken || 0) + 1; P.inv = .25;
   if (P.hp <= 0) killPlayer();
   return true;
 }
@@ -2070,9 +2110,14 @@ function clearShots(x, z, r, all) {
   for (const p of ESH.list) { if (all || (p.x - x) ** 2 + (p.z - z) ** 2 < r * r) { p.dead = true; n++; FXA.add({ x: p.x, y: AIR + 1, z: p.z, life: .3, s0: 1, s1: .1, f0: 4, r: 1, g: .9, b: .4, a0: 1, a1: 0 }) } }
   return n;
 }
-// Mega Bomb: an alien tidal wave. Light is pulled into the ship, then a bow-shaped wall of plasma breaks off the
-// nose and rolls forward up the whole screen. Everything it passes over is struck as the crest reaches it, so the
-// destruction travels with the wave: near targets first, far targets last.
+// Mega Bomb, in four beats:
+//  1. light is pulled into the ship;
+//  2. a lance of light cracks the sky from the nose to the top of the screen;
+//  3. an arrowhead of plasma tears off the lance and fans out to the full width as it surges forward, forks of lightning
+//     leaping ahead of it to every target it is about to reach, pillars of light erupting along its lip, the ground
+//     scorched and thrown up behind it, two aftershock crests rolling in its wake;
+//  4. it breaks on the horizon.
+// Everything it passes over is struck as the crest reaches it, so the destruction travels with the wave.
 const MW = { CY: [.35, .9, 1], VI: [.75, .4, 1], WH: [1, 1, 1] };
 function megaBomb() {
   if (P.bombs <= 0 || !P.alive) { if (P.bombs <= 0) sfx('beep', .4, .7); return }
@@ -2082,75 +2127,103 @@ function megaBomb() {
   const x0 = P.x, z0 = P.z, Y = AIR + 1, { CY, VI, WH } = MW;
   const fx = (o, c) => FXA.add(Object.assign({ r: c[0], g: c[1], b: c[2] }, o));
   slowMo(.3, .5); camPunch(.6); sfx('shield', .8, .5); buzz(2);
-  // 1. charge: streaks of light pulled into the ship, a tightening ring
   for (let i = 0; i < 46; i++) { const a = rnd(TAU), d = rnd(14, 34), v = d / .3;
     fx({ x: x0 + M.sin(a) * d, y: Y, z: z0 + M.cos(a) * d, vx: -M.sin(a) * v, vz: -M.cos(a) * v, life: .3, s0: rnd(2.5, 4.5), s1: .6, sx: .12, rot: M.atan2(-M.sin(a), M.cos(a)), f0: PX.soft, a0: .2, a1: 1 }, i % 2 ? CY : VI) }
   fx({ x: x0, y: Y, z: z0, life: .32, s0: 36, s1: 4, f0: pick(PX.ring2), a0: .2, a1: 1, vr: 5 }, VI);
   fx({ x: x0, y: Y, z: z0, life: .34, s0: 2, s1: 9, f0: PX.soft, a0: .6, a1: 1 }, CY);
-  // 2. the wave breaks
   setTimeoutG(() => {
-    const px = P.x, pz = P.z;
-    screenFlash(.5, '#cdf4ff'); camPunch(1); addTrauma(1); sfx('mega', 1); sfx('nuke', .8, .8); buzz(3); slowMo(.42, 1.3);
+    if (!P.alive) return; const px = P.x, pz = P.z, top = -FIELD.hz - 6, len = pz - top;
+    screenFlash(.6, '#e8fbff'); camPunch(1); addTrauma(1); sfx('mega', 1); sfx('nuke', .8, .8); sfx('elaser', .7, .45); buzz(3); slowMo(.42, 1.5);
+    // the lance
+    fx({ x: px, y: Y + .3, z: pz - len / 2, life: .3, s0: len * 2.4, s1: len * 2.4, sx: .012, f0: PX.soft, a0: 1, a1: 0 }, WH);
+    fx({ x: px, y: Y + .2, z: pz - len / 2, life: .45, s0: len * 2.4, s1: len * 2.4, sx: .05, f0: PX.soft, a0: .9, a1: 0 }, CY);
+    fx({ x: px, y: Y + .1, z: pz - len / 2, life: .7, s0: len * 2.4, s1: len * 2.6, sx: .14, f0: PX.soft, a0: .5, a1: 0 }, VI);
+    for (let i = 0; i < 9; i++) fx({ x: px + rnd(-.8, .8), y: Y, z: pz - len * (i + .5) / 9, t: -i * .012, life: .2, s0: rnd(5, 8), s1: rnd(7, 10), f0: pick(PX.spark), rot: rnd(TAU), a0: 1, a1: 0 }, i % 2 ? CY : WH);
+    // the break at the nose
     fx({ x: px, y: Y, z: pz, life: .35, s0: 8, s1: 60, f0: PX.soft, a0: .7, a1: 0 }, WH);
     fx({ x: px, y: Y, z: pz, life: .5, s0: 4, s1: 34, f0: PX.ring, a0: 1, a1: 0 }, CY);
     fx({ x: px, y: Y, z: pz, life: .7, s0: 6, s1: 46, f0: pick(PX.ring2), vr: 3, a0: .9, a1: 0 }, VI);
-    for (let i = 0; i < 2; i++) fx({ x: px, y: Y + .5, z: pz, t: -i * .1, life: .9, s0: 8, s1: 30, f0: pick(PX.twirl), rot: rnd(TAU), vr: 4 * (i ? -1 : 1), a0: .8, a1: 0 }, i ? VI : CY);
-    G.wave = { x0: px, z: pz + 3, spd: 62, acc: 60, t: 0, acc_d: 0, snd: 0, hit: new Set() };
+    P.tz = M.min(P.tz + 2.5, FIELD.hz - 2.2); // recoil
+    const w = G.wave = { x0: px, z0: pz + 2, z: pz + 2, spd: 58, acc: 70, t: 0, d1: 0, d2: 0, punch: 0, snd: 0, rum: 0, hit: new Set(), hit2: new Set(), zap: new Set() };
+    // anything already beside or behind the ship is caught by the break itself
+    for (const e of ENEMIES) if (e.alive && e.sz > pz - 3 && onScreen(e)) { w.hit.add(e); waveStrike(w, e, e.sx, e.sz, e.boss); hitEnemy(e, e.boss ? 0 : 70, e.sx, e.sz, true) }
   }, .3);
 }
-// the crest is bowed: it leads at the ship's column and trails toward the edges, and it ripples as it runs
-function waveZ(w, x) { return w.z + (x - w.x0) ** 2 * .011 + M.sin(x * .45 + w.t * 11) * .9 + M.sin(x * .17 - w.t * 6) * .7 }
+// the crest is an arrowhead: it leads on the ship's column, sweeps back toward the edges, and ripples as it runs
+function waveZ(w, x) { const d = M.abs(x - w.x0); return w.z + d * .24 + d * d * .009 + M.sin(x * .45 + w.t * 11) * .9 + M.sin(x * .17 - w.t * 6) * .7 }
 function waveStrike(w, e, tx, tz, big) {
-  const Y = AIR + 1, { CY, VI, WH } = MW, k = big ? 1.6 : 1;
-  // a pillar of light where the crest takes the target, a ring, and arcs thrown off it
+  const Y = AIR + 1, { CY, VI } = MW, k = big ? 1.6 : 1;
   FXA.add({ x: tx, y: Y, z: tz - 3 * k, life: .22, s0: 16 * k, s1: 22 * k, sx: .1, f0: PX.streak, r: 1, g: 1, b: 1, a0: 1, a1: 0 });
   FXA.add({ x: tx, y: Y, z: tz - 3 * k, life: .3, s0: 14 * k, s1: 20 * k, sx: .35, f0: PX.soft, r: CY[0], g: CY[1], b: CY[2], a0: .8, a1: 0 });
   FXA.add({ x: tx, y: Y, z: tz, life: .45, s0: 2, s1: 13 * k, f0: pick(PX.ring2), r: VI[0], g: VI[1], b: VI[2], a0: 1, a1: 0 });
   FXA.add({ x: tx, y: Y, z: tz, life: .16, s0: 7 * k, s1: 3, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: 1, a1: 0 });
   for (let i = 0; i < 3; i++) FXA.add({ x: tx + rnd(-1.5, 1.5), y: Y, z: tz + rnd(-1.5, 1.5), life: rnd(.1, .2), t: -i * .03, s0: rnd(3, 5) * k, s1: rnd(4, 6) * k, f0: pick(PX.spark), rot: rnd(TAU), r: CY[0], g: CY[1], b: CY[2], a0: 1, a1: 0 });
+  // wreckage is carried forward on the wave
+  for (let i = 0; i < 4; i++) FXA.add({ x: tx, y: Y, z: tz, vx: rnd(-9, 9), vz: -rnd(20, 46), life: rnd(.25, .5), s0: rnd(1.6, 3), s1: .3, sx: .16, rot: 0, f0: PX.streak, r: 1, g: .8, b: .5, a0: 1, a1: 0, drag: 2 });
   if (e) boom(e.air ? tx : e.x, e.air ? AIR : e.y + .5, e.air ? tz : e.z, 1.1, e.air ? 0 : 1);
   if (G.t - w.snd > .05) { w.snd = G.t; sfx('elaser', .28, rnd(.6, 1.1), .02); buzz(1) }
 }
-function updateWave(dt) {
-  const w = G.wave; if (!w) return;
-  const { CY, VI, WH } = MW, Y = AIR + 1, hw = FIELD.vw / 2 + 4, z0 = w.z;
-  w.t += dt; w.spd += w.acc * dt; w.z -= w.spd * dt;
-  // -- the crest, redrawn every frame: a continuous wall built from heavily overlapped soft bars (white-hot lip,
-  // cyan body, violet skirt), tongues of plasma leaping off the lip, and a fainter echo rolling in behind it
-  const N = 30, seg = hw * 2 / N, pulse = .85 + .15 * M.sin(w.t * 40), S6 = seg * 6.5;
+function waveCrest(w, off, k, x1, x2) {
+  // one crest: white-hot lip, cyan body, violet skirt, built from heavily overlapped soft bars so it reads as a wall
+  const { CY, VI } = MW, Y = AIR + 1, N = M.max(4, M.ceil((x2 - x1) / 1.4)), seg = (x2 - x1) / N, S6 = seg * 6.5, pulse = .85 + .15 * M.sin(w.t * 40 + off);
   for (let i = 0; i <= N; i++) {
-    const x = -hw + i * seg, z = waveZ(w, x), rot = M.atan2(waveZ(w, x + seg) - z, seg) + PI / 2;
-    FXA.once({ x, y: Y + .2, z, s: S6, sx: .2, rot, f: PX.soft, r: 1, g: 1, b: 1, a: .8 * pulse });
-    FXA.once({ x, y: Y + .1, z: z + 1.3, s: S6, sx: .85, rot, f: PX.soft, r: CY[0], g: CY[1], b: CY[2], a: .5 });
-    FXA.once({ x, y: Y, z: z + 4.5, s: S6 * 1.2, sx: 2.2, rot, f: PX.soft, r: VI[0], g: VI[1], b: VI[2], a: .26 });
-    FXA.once({ x, y: Y, z: z + 10, s: S6, sx: .5, rot, f: PX.soft, r: CY[0], g: CY[1], b: CY[2], a: .16 * pulse });
+    const x = x1 + i * seg, z = waveZ(w, x) + off, rot = M.atan2(waveZ(w, x + seg) - waveZ(w, x), seg) + PI / 2, ed = M.min(1, M.min(i, N - i) / 2 + .35);
+    FXA.once({ x, y: Y + .2, z, s: S6, sx: .2, rot, f: PX.soft, r: 1, g: 1, b: 1, a: .8 * pulse * k * ed });
+    FXA.once({ x, y: Y + .1, z: z + 1.3, s: S6, sx: .85, rot, f: PX.soft, r: CY[0], g: CY[1], b: CY[2], a: .5 * k * ed });
+    if (k < 1) continue;
+    FXA.once({ x, y: Y, z: z + 4.5, s: S6 * 1.2, sx: 2.2, rot, f: PX.soft, r: VI[0], g: VI[1], b: VI[2], a: .26 * ed });
+    // tongues of plasma leaping off the lip, a different tongue every frame
     const fl = PX.flame[(i * 5 + ((w.t * 22) | 0)) % PX.flame.length], h = 4.5 + 2.5 * M.sin(w.t * 26 + i * 1.9);
-    FXA.once({ x: x + M.sin(w.t * 17 + i) * .4, y: Y + .25, z: z - h * .32, s: h, sx: .8, rot: rot - PI / 2, f: fl, r: i % 3 ? CY[0] : 1, g: i % 3 ? CY[1] : 1, b: 1, a: .85 });
+    FXA.once({ x: x + M.sin(w.t * 17 + i) * .4, y: Y + .25, z: z - h * .32, s: h, sx: .8, rot: rot - PI / 2, f: fl, r: i % 3 ? CY[0] : 1, g: i % 3 ? CY[1] : 1, b: 1, a: .85 * ed });
     if (i % 3 === 0) FXA.once({ x, y: Y + .3, z: z - .2, s: 2.6 + 1.4 * M.sin(w.t * 30 + i), f: PX.flare, rot: w.t * 8 + i, r: 1, g: 1, b: 1, a: .9 });
   }
-  // -- what it throws off as it runs, laid down per unit of ground covered so slow motion never thins it out
-  w.acc_d += z0 - w.z;
-  while (w.acc_d > 1) { w.acc_d -= 1;
-    for (let j = 0; j < 3; j++) { const x = rnd(-hw, hw), z = waveZ(w, x), c = j ? (M.random() < .5 ? CY : VI) : WH;
-      // spray leaping ahead of the lip
-      if (j === 0) FXA.add({ x, y: Y, z: z - 1, vz: -w.spd * rnd(.5, .9), vx: rnd(-6, 6), life: rnd(.12, .25), s0: rnd(3, 6), s1: 1, sx: .1, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0, drag: 3 });
-      // arcs crawling along the crest
-      else if (j === 1) FXA.add({ x, y: Y + .2, z: z + rnd(0, 2), life: rnd(.08, .16), s0: rnd(4, 7), s1: rnd(5, 8), f0: pick(PX.spark), rot: rnd(TAU), r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
-      // the wake: glowing surf left burning behind it, drifting on with the wave and dying out
-      else FXA.add({ x, y: Y - .2, z: z + rnd(3, 7), vz: -w.spd * .18, life: rnd(.5, .9), s0: rnd(12, 18), s1: rnd(20, 28), f0: PX.soft, r: c[0], g: c[1], b: c[2], a0: .2, a1: 0, drag: 1.5 }) }
-    if (M.random() < .5) { const x = rnd(-hw, hw); FXA.add({ x, y: Y, z: waveZ(w, x) + rnd(1, 6), vx: rnd(-2, 2), vz: rnd(-8, -2), life: rnd(.7, 1.5), s0: rnd(.7, 1.5), s1: 0, f0: pick(PX.star), rot: rnd(TAU), vr: rnd(-3, 3), r: CY[0], g: CY[1], b: CY[2], a0: 1, a1: 0 }) }
-    if (M.random() < .35) { const x = rnd(-hw, hw), z = waveZ(w, x) + 3; SOFT.add({ x: gX(x), y: .4, z: gZ(z), life: rnd(.8, 1.4), s0: 3, s1: 9, f0: pick(PX.smoke), rot: rnd(TAU), vr: rnd(-1, 1), r: .55, g: .62, b: .7, a0: .3, a1: 0, gs: 1 }) }
+}
+function updateWave(dt) {
+  const w = G.wave; if (!w) return;
+  const { CY, VI, WH } = MW, Y = AIR + 1, hw = FIELD.vw / 2 + 4, zPrev = w.z;
+  w.t += dt; w.spd += w.acc * dt; w.z -= w.spd * (1 + .3 * M.sin(w.t * 13)) * dt; // it surges
+  const dist = w.z0 - w.z, half = M.min(hw * 2, 3 + dist * 1.25), x1 = M.max(-hw, w.x0 - half), x2 = M.min(hw, w.x0 + half), inW = x => x > x1 - 1 && x < x2 + 1;
+  waveCrest(w, 0, 1, x1, x2);
+  if (dist > 10) waveCrest(w, 9, .5, x1, x2);
+  if (dist > 19) waveCrest(w, 18, .3, x1, x2);
+  // the spearhead on the ship's column
+  { const z = waveZ(w, w.x0); FXA.once({ x: w.x0, y: Y + .4, z: z - 1, s: 8 + 2 * M.sin(w.t * 35), f: PX.flare, rot: w.t * 5, r: 1, g: 1, b: 1, a: 1 });
+    FXA.once({ x: w.x0, y: Y + .3, z: z - 5, s: 14, sx: .12, f: PX.streak, r: 1, g: 1, b: 1, a: .9 }); FXA.once({ x: w.x0, y: Y + .3, z: z - 1, s: 12, f: PX.soft, r: CY[0], g: CY[1], b: CY[2], a: .6 }) }
+  // what it throws off, laid down per unit of ground covered so slow motion never thins it out
+  const rx = () => rnd(x1, x2);
+  w.d1 += zPrev - w.z;
+  while (w.d1 > 1) { w.d1 -= 1;
+    { const x = rx(), z = waveZ(w, x); FXA.add({ x, y: Y, z: z - 1, vz: -w.spd * rnd(.5, .9), vx: rnd(-6, 6), life: rnd(.12, .25), s0: rnd(3, 6), s1: 1, sx: .1, f0: PX.streak, r: 1, g: 1, b: 1, a0: 1, a1: 0, drag: 3 }) }
+    { const x = rx(), c = M.random() < .5 ? CY : VI; FXA.add({ x, y: Y + .2, z: waveZ(w, x) + rnd(0, 2), life: rnd(.08, .16), s0: rnd(4, 7), s1: rnd(5, 8), f0: pick(PX.spark), rot: rnd(TAU), r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 }) }
+    { const x = rx(), c = M.random() < .5 ? CY : VI; FXA.add({ x, y: Y - .2, z: waveZ(w, x) + rnd(3, 7), vz: -w.spd * .18, life: rnd(.5, .9), s0: rnd(12, 18), s1: rnd(20, 28), f0: PX.soft, r: c[0], g: c[1], b: c[2], a0: .2, a1: 0, drag: 1.5 }) }
+    if (M.random() < .5) { const x = rx(); FXA.add({ x, y: Y, z: waveZ(w, x) + rnd(1, 6), vx: rnd(-2, 2), vz: rnd(-8, -2), life: rnd(.7, 1.5), s0: rnd(.7, 1.5), s1: 0, f0: pick(PX.star), rot: rnd(TAU), vr: rnd(-3, 3), r: CY[0], g: CY[1], b: CY[2], a0: 1, a1: 0 }) }
+    // the ground under it: a scorch line, smoke, and dirt thrown forward
+    { const x = rx(), z = waveZ(w, x) + 2; SOFT.add({ x: gX(x), y: .3, z: gZ(z), life: 5, s0: rnd(4, 7), s1: rnd(4, 7), f0: pick(PX.scorch), rot: rnd(TAU), r: .05, g: .05, b: .07, a0: .55, a1: 0, gs: 1 });
+      SOFT.add({ x: gX(x), y: .5, z: gZ(z), vz: -rnd(6, 14), vx: rnd(-3, 3), life: rnd(.4, .8), s0: rnd(.5, 1), s1: .2, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-10, 10), r: .16, g: .14, b: .12, a0: 1, a1: 0, drag: 2, gs: 1 });
+      if (M.random() < .4) SOFT.add({ x: gX(x), y: .4, z: gZ(z + 2), life: rnd(.8, 1.4), s0: 3, s1: 9, f0: pick(PX.smoke), rot: rnd(TAU), vr: rnd(-1, 1), r: .55, g: .62, b: .7, a0: .3, a1: 0, gs: 1 }) }
   }
-  addTrauma(dt * 1.6);
-  // -- destruction travels with the crest
-  for (const e of ENEMIES) { if (!e.alive || w.hit.has(e) || e.sz < waveZ(w, e.sx) || e.sz < -FIELD.hz - 3) continue;
-    w.hit.add(e); const tx = e.sx, tz = e.sz; waveStrike(w, e, tx, tz, e.boss); hitEnemy(e, e.boss ? 0 : 70, tx, tz, true) }
-  const B = G.boss; if (B && !B.dead) for (const pt of [...B.parts, B.core]) { if (!pt.alive || w.hit.has(pt) || pt.sx === undefined || pt.sz < waveZ(w, pt.sx)) continue;
+  // pillars of light erupting along the lip
+  w.d2 += zPrev - w.z;
+  while (w.d2 > 2.2) { w.d2 -= 2.2; const x = rx(), z = waveZ(w, x), h = rnd(14, 30), c = M.random() < .5 ? CY : WH;
+    FXA.add({ x, y: Y + .3, z: z - h * .35, vz: -w.spd * .7, life: rnd(.16, .28), s0: h, s1: h * 1.4, sx: .05, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
+    FXA.add({ x, y: Y + .3, z, vz: -w.spd * .7, life: .2, s0: 5, s1: 2, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: 1, a1: 0 }) }
+  addTrauma(dt * 1.8);
+  if (dist > w.punch) { w.punch += 13; camPunch(.3) }
+  if (G.t > w.rum) { w.rum = G.t + .1; sfx('boom', .3, rnd(.5, .75), .02) }
+  // forks of lightning leap ahead to whatever the crest is about to reach
+  for (const e of ENEMIES) { if (!e.alive || w.zap.has(e) || w.hit.has(e) || !inW(e.sx)) continue; const cz = waveZ(w, e.sx), gap = cz - e.sz; if (gap < 2 || gap > 15 || e.sz < -FIELD.hz - 2) continue;
+    w.zap.add(e); zap(e.sx + rnd(-4, 4), cz, e.sx, e.sz, M.random() < .5 ? CY : VI); flashEnemy(e); FXA.add({ x: e.sx, y: Y, z: e.sz, life: .2, s0: 4, s1: 1.5, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: 1, a1: 0 }) }
+  // destruction travels with the crest; the first aftershock hits whatever survived it
+  for (const e of ENEMIES) { if (!e.alive || e.sz < -FIELD.hz - 3 || !inW(e.sx)) continue; const cz = waveZ(w, e.sx);
+    if (!w.hit.has(e) && e.sz >= cz) { w.hit.add(e); const tx = e.sx, tz = e.sz; waveStrike(w, e, tx, tz, e.boss); hitEnemy(e, e.boss ? 0 : 70, tx, tz, true); if (e.alive && e.air && !e.mini) e.z -= 2.5 }
+    else if (w.hit.has(e) && !w.hit2.has(e) && e.sz >= cz + 9) { w.hit2.add(e); waveStrike(w, null, e.sx, e.sz, 0); hitEnemy(e, e.boss ? 0 : 30, e.sx, e.sz, true) } }
+  const B = G.boss; if (B && !B.dead) for (const pt of [...B.parts, B.core]) { if (!pt.alive || w.hit.has(pt) || pt.sx === undefined || !inW(pt.sx) || pt.sz < waveZ(w, pt.sx)) continue;
     w.hit.add(pt); waveStrike(w, null, pt.sx, pt.sz, 1); hitPart(B, pt, pt.hpMax * (pt === B.core ? .05 : .12)) }
-  for (const p of ESH.list) if (!p.dead && p.z > waveZ(w, p.x) && p.z < z0 + 6) { p.dead = true; G.score += 10 }
-  // -- it runs off the top of the screen and breaks
-  if (w.z < -FIELD.hz - 14) { G.wave = null; screenFlash(.22, '#b9a6ff'); addTrauma(.4);
-    for (let i = 0; i < 40; i++) { const x = rnd(-hw, hw); FXA.add({ x, y: Y, z: rnd(-FIELD.hz, FIELD.hz), vx: rnd(-2, 2), vz: rnd(-6, -1), t: -rnd(0, .6), life: rnd(.8, 1.6), s0: rnd(.6, 1.4), s1: 0, f0: pick(PX.star), rot: rnd(TAU), vr: rnd(-3, 3), r: M.random() < .5 ? CY[0] : VI[0], g: M.random() < .5 ? CY[1] : VI[1], b: 1, a0: 1, a1: 0 }) } }
+  for (const p of ESH.list) if (!p.dead && inW(p.x) && p.z > waveZ(w, p.x) && p.z < w.z0 + 6) { p.dead = true; G.score += 10 }
+  // it runs off the top of the screen and breaks on the horizon
+  if (waveZ(w, hw) + 18 < -FIELD.hz - 4) { G.wave = null; screenFlash(.3, '#b9a6ff'); addTrauma(.5); sfx('bigboom', .5, .6);
+    FXA.add({ x: 0, y: Y, z: -FIELD.hz, life: .6, s0: hw * 6, s1: hw * 7, sx: .25, rot: PI / 2, f0: PX.soft, r: 1, g: 1, b: 1, a0: .9, a1: 0 });
+    for (let i = 0; i < 40; i++) { const x = rnd(-hw, hw), c = M.random() < .5 ? CY : VI; FXA.add({ x, y: Y, z: rnd(-FIELD.hz, FIELD.hz), vx: rnd(-2, 2), vz: rnd(-6, -1), t: -rnd(0, .6), life: rnd(.8, 1.6), s0: rnd(.6, 1.4), s1: 0, f0: pick(PX.star), rot: rnd(TAU), vr: rnd(-3, 3), r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 }) } }
 }
 function zap(x0, z0, x1, z1, c) {
   const d = M.hypot(x1 - x0, z1 - z0), n = M.max(4, M.round(d / 3)), nx = -(z1 - z0) / (d || 1), nz = (x1 - x0) / (d || 1);
@@ -2170,9 +2243,10 @@ function onScreen(e) { return e.sz > -FIELD.hz - 2 && e.sz < FIELD.hz + 2 && M.a
 function spawnAir(type, x, z, path, o = {}) {
   const f = FOES[type], dK = G.diff;
   const m = f.spr && J3[f.spr] ? jet3D(f.spr, f.len) : shipMesh(f.model, f.len, f.tex); scene.add(m);
+  if (o.sc) m.scale.multiplyScalar(o.sc);
   const mats = []; m.traverse(c => { if (c.isMesh && !c.userData.noFlash) mats.push([c, c.material]) });
   const hp = f.hp * toughK(f.hp) * (.75 + dK * .35) * (o.hpK || 1);
-  const e = { air: true, type, f, m, mats, x, z, y: AIR + .4, sx: x, sz: z, vx: 0, vz: 0, hp, hpMax: hp, r: f.r, t: 0, fireT: rnd(.3, .9) / M.sqrt(dK), alive: true, path, o, bank: 0, flashT: 0, val: f.val, xp: f.xp, ph: 0, ang: 0 };
+  const e = { air: true, type, f, m, mats, x, z, y: AIR + .4, sx: x, sz: z, vx: 0, vz: 0, hp, hpMax: hp, r: f.r * (o.sc || 1), t: 0, fireT: rnd(.3, .9) / M.sqrt(dK), alive: true, path, o, bank: 0, flashT: 0, val: f.val, xp: f.xp, ph: 0, ang: 0 };
   m.position.set(x, e.y, z); ENEMIES.push(e); G.spawned++; return e;
 }
 function spawnGround(type, x, tz, o = {}) {
@@ -2483,7 +2557,7 @@ function crateMesh(type) {
   body.castShadow = true; g.add(body, band); scene.add(g); return g;
 }
 function dropCrate(k) { if (k.m) { scene.remove(k.m); k.m = null } }
-function pickMsg(t, sub, col) { hint(t + ' · ' + sub); const e = $('hint'); e.style.color = col; clearTimeout(pickMsg.t); pickMsg.t = setTimeout(() => { e.style.color = '' }, 2300) }
+function pickMsg(t, col) { hint(t); const e = $('hint'); e.style.color = col; clearTimeout(pickMsg.t); pickMsg.t = setTimeout(() => { e.style.color = '' }, 2300) }
 // wingmen: small copies of your own ship that hold formation, aim with your lock and peel away when their time is up
 function callWingmen(t) {
   P.wingT = t; if (P.wing && P.wing.length) return; P.wing = [];
@@ -2492,13 +2566,25 @@ function callWingmen(t) {
 function dropWingmen() { for (const d of P.wing || []) scene.remove(d.m); P.wing = []; P.wingT = 0 }
 function updateBuffs(dt) {
   const c = P.pcol || (P.pcol = alienCol());
-  // Aegis
-  if (P.aegis > 0) { P.aegis -= dt; const R = 3.6, k = P.aegis < 1.5 ? (M.sin(G.t * 30) > 0 ? 1 : .35) : 1;
-    FXA.once({ x: P.x, y: AIR + .5, z: P.z, s: R * 2.5, f: PX.bubble, r: .3, g: .7, b: 1, a: .4 * k });
-    FXA.once({ x: P.x, y: AIR + .5, z: P.z, s: R * 2.9, f: PX.ring, rot: G.t * 2, r: .6, g: .9, b: 1, a: .5 * k });
-    for (const p of ESH.list) { if (p.dead || (p.x - P.x) ** 2 + (p.z - P.z) ** 2 > (R + p.hr) ** 2) continue; p.dead = true; P.od = M.min(100, P.od + 1.2); G.score += 5;
-      const a = M.atan2(p.x - P.x, p.z - P.z); FXA.add({ x: P.x + M.sin(a) * R, y: AIR + .6, z: P.z + M.cos(a) * R, life: .16, s0: 2.6, s1: .6, f0: PX.flare, rot: rnd(TAU), r: .7, g: .95, b: 1, a0: 1, a1: 0 }) }
-    if (P.aegis <= 0) { shockwave(P.x, AIR, P.z, 10, .4, .8, 1); sfx('shield', .4, .8) } }
+  // Aegis: a curved wall of plates ahead of the nose. Each shot that strikes it lights the plate it hit, sends a
+  // ripple along the arc, pushes the wall in for a moment, throws sparks, and is thrown back the way it came.
+  if (P.aegis > 0) { P.aegis -= dt; const A = P.ag || (P.ag = { hits: [], push: 0, snd: 0 }), R0 = 4.8, ARC = 1.2, N = 13;
+    const fade = P.aegis < 1.5 ? (M.sin(G.t * 30) > 0 ? 1 : .3) : M.min(1, (8 - P.aegis) * 5);
+    A.push = M.max(0, A.push - dt * 6); A.hits = A.hits.filter(h => G.t - h.t < .7); const R = R0 - A.push * .7;
+    for (const p of ESH.list) { if (p.dead) continue; const dx = p.x - P.x, dz = p.z - P.z, d = M.hypot(dx, dz); if (d > R + p.hr + 1.2 || dz > 0) continue; const an = M.atan2(dx, -dz); if (M.abs(an) > ARC + .06) continue;
+      p.dead = true; P.od = M.min(100, P.od + 1.2); G.score += 5; A.hits.push({ a: an, t: G.t }); if (A.hits.length > 8) A.hits.shift(); A.push = M.min(1, A.push + .45);
+      const ix = P.x + M.sin(an) * R, iz = P.z - M.cos(an) * R, back = M.atan2(-p.vx, p.vz) + rnd(-.25, .25);
+      FXA.add({ x: ix, y: AIR + .7, z: iz, life: .14, s0: 3.4, s1: .8, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: 1, a1: 0 });
+      FXA.add({ x: ix, y: AIR + .7, z: iz, life: .22, s0: .8, s1: 4.5, f0: PX.ring, r: .5, g: .9, b: 1, a0: .9, a1: 0 });
+      for (let i = 0; i < 3; i++) { const sa = an + rnd(-.9, .9), v = rnd(10, 24); FXA.add({ x: ix, y: AIR + .7, z: iz, vx: M.sin(sa) * v, vz: -M.cos(sa) * v, rot: sa, life: rnd(.12, .25), s0: rnd(1.2, 2.2), s1: .2, sx: .16, f0: PX.streak, r: .6, g: .95, b: 1, a0: 1, a1: 0, drag: 5 }) }
+      pShot(ix, iz, back, 220, 5 * P.st.pdmg, { w: 'pulse', len: 1.6, len1: 6, f: SH.vulcan, life: .3, fast: 1, col: [.5, .9, 1] });
+      if (G.t - A.snd > .07) { A.snd = G.t; sfx('shield', .3, rnd(1.3, 1.8), .02); buzz(1) } }
+    for (let i = 0; i < N; i++) { const an = -ARC + 2 * ARC * i / (N - 1); let en = 0; for (const h of A.hits) { const age = G.t - h.t, wd = .16 + age * 2.2; en += M.exp(-age * 5) * M.exp(-(((an - h.a) / wd) ** 2)) }
+      en = M.min(1.4, en); const sh = .5 + .5 * M.sin(G.t * 7 - M.abs(an) * 5), r = R - en * .35 + (i % 2 ? .12 : 0), x = P.x + M.sin(an) * r, z = P.z - M.cos(an) * r, ed = M.min(1, M.min(i, N - 1 - i) / 1.5 + .4);
+      FXA.once({ x, y: AIR + .6, z, s: 5.2, sx: .16 + en * .12, rot: an + PI / 2, f: PX.soft, r: .35 + en * .65, g: .8 + en * .2, b: 1, a: (.28 + .16 * sh + en * .7) * fade * ed });
+      FXA.once({ x: P.x + M.sin(an) * (r + .28), y: AIR + .62, z: P.z - M.cos(an) * (r + .28), s: 4.6, sx: .05, rot: an + PI / 2, f: PX.soft, r: 1, g: 1, b: 1, a: (.35 + en * .65) * fade * ed });
+      FXA.once({ x: P.x + M.sin(an) * (r - .9), y: AIR + .55, z: P.z - M.cos(an) * (r - .9), s: 5.5, sx: .5, rot: an + PI / 2, f: PX.soft, r: .3, g: .55, b: 1, a: (.07 + en * .2) * fade * ed }) }
+    if (P.aegis <= 0) { P.ag = null; shockwave(P.x, AIR, P.z - 3, 10, .4, .8, 1); sfx('shield', .4, .8) } }
   // Wingmen
   if (P.wing && P.wing.length) { P.wingT -= dt; const leave = P.wingT <= 0;
     for (const d of P.wing) { const tx = leave ? d.x + d.s * 30 : P.x + d.s * 5.2, tz = leave ? d.z - 40 : P.z + 2.2;
@@ -2515,14 +2601,14 @@ function collect(k) {
   if (k.type === 'cr') { G.cr += k.v; sfx('pickup', .25, 1.6, .04) }
   // every crate changes the fight the moment you touch it, and you can see it working
   else if (k.type === 'shield') { // Aegis: a bubble that eats every shot that touches it and turns it into Drive
-    P.sh = P.shMax; P.aegis = 8; sfx('shield', .7, 1.2); shockwave(P.x, AIR, P.z, 14, .4, .8, 1); camPunch(.2); pickMsg('Aegis', 'Shots burn up on your shield', '#62d6ff') }
+    P.sh = P.shMax; P.aegis = 8; P.ag = null; sfx('shield', .7, 1.2); shockwave(P.x, AIR, P.z - 3, 12, .4, .8, 1); camPunch(.2); pickMsg('Aegis', '#62d6ff') }
   else if (k.type === 'hull') { // Wingmen: two escorts form up and fire with you
-    P.hp = M.min(P.hpMax, P.hp + P.hpMax * .3); P.hurtT = 0; callWingmen(16); sfx('boost', .5, .9); camPunch(.2); pickMsg('Wingmen', 'Two escorts on your wing', '#74f29b') }
+    P.hp = M.min(P.hpMax, P.hp + P.hpMax * .3); P.hurtT = 0; callWingmen(16); sfx('boost', .5, .9); camPunch(.2); pickMsg('Wingmen', '#74f29b') }
   else if (k.type === 'power') { // Overcharge: another barrel for the rest of the mission, and for a while every round is a heavy one
     P.pow = 12; P.pulse = .45; shockwave(P.x, AIR, P.z, 10, 1, .8, .35); sparks(P.x, AIR, P.z, 14, 20, 1, .85, .45); camPunch(.25); if ((P.pup || 0) < 3) P.pup = (P.pup || 0) + 1;
-    pickMsg('Overcharge', 'Guns Level ' + ((P.pup || 0) + 1) + ' · heavy rounds, faster fire', '#ffb347'); sfx('boost', .5, 1.2) }
+    pickMsg('Overcharge', '#ffb347'); sfx('boost', .5, 1.2) }
   else if (k.type === 'bomb') { // a full rack doesn't waste it: the spare goes off on the spot
-    if (P.bombs < P.bombMax) { P.bombs++; S.bombs = P.bombs; pickMsg('Mega Bomb', 'One more in the rack', '#ff6a5a') } else { P.bombs++; G.waveCd = 0; megaBomb(); pickMsg('Free Mega Wave', 'Rack was full', '#ff6a5a') } sfx('pickup', .6, 1) }
+    if (P.bombs < P.bombMax) { P.bombs++; S.bombs = P.bombs; pickMsg('+1 Bomb', '#ff6a5a') } else { P.bombs++; G.waveCd = 0; megaBomb(); pickMsg('Mega Wave', '#ff6a5a') } sfx('pickup', .6, 1) }
   FXA.add({ x: k.x, y: AIR + 1, z: k.z, life: .25, s0: 1, s1: 3, f0: 2, r: 1, g: .9, b: .5, a0: 1, a1: 0 });
 }
 
@@ -2545,7 +2631,7 @@ function startMission(sec, idx, mode = 'mission') {
   G.on = true; G.paused = false;
   MUS.play(idx % 2 ? 'retribution' : 'assault');
   msg(m.n.toUpperCase(), (mode === 'gauntlet' ? 'Endless' : SECTORS[sec].name + ' · Mission ' + (idx + 1)), 2.4);
-  if (!S.tut && IS_TOUCH) setTimeoutG(() => hint('Drag anywhere to fly · Double tap to roll'), 2.6);
+  if (!S.tut && IS_TOUCH) setTimeoutG(() => hint('Drag to Fly · Double Tap to Roll'), 2.6);
   $('obj').textContent = m.obj.t;
 }
 // ground targets are placed with each new strip of terrain
@@ -2608,7 +2694,7 @@ function waveDirector(dt) {
   if (G.mode !== 'gauntlet' && G.t >= G.len && !G.finale) {
     G.finale = true; G.finT = 0;
     if (G.mis.boss) { G.bossDue = true; warnBoss() }
-    else if (G.idx > 0) { setTimeoutG(() => { const e = spawnAir('heavy', 0, -FIELD.hz - 8, 'hover', { x0: 0, stay: 999, stop: -FIELD.hz * .5, amp: 8, hpK: 1 + G.sec * .4 }); e.mini = true; msg('HEAVY GUNSHIP', 'Bring it down', 2); MUS.play('destiny') }, 2) }
+    else if (G.idx > 0) { setTimeoutG(() => { const e = spawnAir('heavy', 0, -FIELD.hz - 8, 'hover', { x0: 0, stay: 999, stop: -FIELD.hz * .45, amp: 6, hpK: 1 + G.sec * .4, sc: 1.8 }); e.mini = true; msg('HEAVY GUNSHIP', 'Bring It Down', 2); MUS.play('destiny') }, 2) }
     else for (let i = 0; i < 3; i++) setTimeoutG(() => spawnAir('gunship', (i - 1) * 10, -FIELD.hz - 6, 'hover', { x0: (i - 1) * 10, stay: 9 }), i * .6 + 1.5);
     return;
   }
@@ -2650,7 +2736,7 @@ function updateCombo(dt) { if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0
 
 // ================= boss fights =================
 function warnBoss() {
-  msg('WARNING', G.mis.boss === 'levi' ? 'Leviathan Battleship approaching' : G.mis.boss === 'vex' ? 'The Black Talon inbound' : 'The Iron Crown ahead', 3);
+  msg('WARNING', G.mis.boss === 'levi' ? 'Leviathan Battleship' : G.mis.boss === 'vex' ? 'The Black Talon' : 'The Iron Crown', 3);
   sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3);
   MUS.play('destiny'); setTimeoutG(() => spawnBoss(G.mis.boss), 3);
 }
@@ -2662,7 +2748,7 @@ function spawnBoss(kind) {
   const turret = (lx, lz, model, hp, s = 3) => { const m = tankTurret() || new THREE.Group(); m.scale.multiplyScalar(s / 1.6); m.traverse(o => { if (o.isMesh) o.castShadow = true }); m.position.set(lx, 0, lz); root.add(m); const pt = mkPart({ lx, lz, m, hp: hp * hpK, hpMax: hp * hpK, r: 1.8 }); m.traverse(o => { if (o.isMesh) pt.mats.push([o, o.material]) }); B.parts.push(pt); return pt };
   if (kind === 'levi') {
     const hull = skinModel(propProto('ship_large', 34).g.clone(true), 'ship'); hull.rotation.y = PI; root.add(hull); const hy = propProto('ship_large', 34).s.y * .55;
-    for (const [lx, lz] of [[-2.6, -9], [2.6, -9], [-2.6, 3], [2.6, 3], [0, 10]]) { const t = turret(lx, lz, lz === 10 ? 'turret_Laser_Quad' : 'turret_Laser_Doble', 160); t.m.position.y = hy; t.y = hy }
+    for (const [lx, lz] of [[-2.6, -9], [2.6, -9], [-2.6, 3], [2.6, 3], [0, 10]]) { const t = turret(lx, lz, lz === 10 ? 'turret_Laser_Quad' : 'turret_Laser_Doble', 160); t.m.position.y = hy; t.y = hy; if (lz === 10) t.ringer = 1 }
     B.core = mkPart({ lx: 0, lz: -3, hp: 900 * hpK, hpMax: 900 * hpK, r: 3.5, on: false, m: hull }); hull.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.y = 0;
   } else if (kind === 'vex') {
     const hull = J3.f22 ? jet3D('f22', 24, 'dark') : shipMesh('Imperial', 26, 'imperial_red'); root.add(hull);
@@ -2682,6 +2768,9 @@ function spawnBoss(kind) {
     for (const [x, z] of [[-17, -4], [17, -4], [0, 17]]) { const c = skinModel(propProto('g_ki_detail-tank', 5).g.clone(true), 'veh'); c.position.set(x, 0, z); root.add(c) }
     B.core = mkPart({ lx: 0, lz: 0, hp: 1500 * hpK, hpMax: 1500 * hpK, r: 4.8, on: false, m: core }); core.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.core.y = ch; B.y = 0;
   }
+  // bosses fill the screen: the whole build is scaled up, and every gun mount, hit circle and height moves with it
+  const BK = B.k = { levi: 1.65, vex: 1.6, crown: 1.32 }[kind] || 1.4; root.scale.setScalar(BK);
+  for (const pt of [...B.parts, B.core]) { pt.lx *= BK; pt.lz *= BK; pt.r *= BK; if (pt.y !== undefined) pt.y *= BK }
   B.hpMax = B.parts.reduce((a, p) => a + p.hpMax, 0) + B.core.hpMax;
   G.boss = B; G.bossDue = false;
   $('boss').style.display = 'block'; $('bossN').textContent = B.name;
@@ -2689,8 +2778,8 @@ function spawnBoss(kind) {
 function bossTarget() { const B = G.boss; if (!B) return null; const p = B.parts.find(p => p.alive) || (B.core.alive && B.core.on ? B.core : null); return p }
 function updateBoss(dt) {
   const B = G.boss; if (!B) return; B.t += dt; const dK = G.diff;
-  const stopZ = B.kind === 'vex' ? -FIELD.hz * .5 : -FIELD.hz * .42;
-  if (B.dead) { B.z += 6 * dt; B.root.rotation.z += dt * .2; if (M.random() < .35) { const x = B.x + rnd(-10, 10), z = B.z + rnd(-8, 8); boom(x, B.y + 1, z, rnd(.8, 1.6), B.ground ? 1 : 0); sfx('boom', .4, rnd(.8, 1.2), .08) } return }
+  const stopZ = B.kind === 'vex' ? -FIELD.hz * .42 : -FIELD.hz * .36;
+  if (B.dead) { B.z += 6 * dt; B.root.rotation.z += dt * .2; if (M.random() < .35) { const x = B.x + rnd(-10, 10) * B.k, z = B.z + rnd(-8, 8) * B.k; boom(x, B.y + 1, z, rnd(.8, 1.6) * B.k, B.ground ? 1 : 0); sfx('boom', .4, rnd(.8, 1.2), .08) } return }
   B.z = lerp(B.z, stopZ, M.min(1, dt * .5));
   if (B.kind === 'crown') W.spd = lerp(W.spd, B.z > stopZ - 4 ? 0 : 7, M.min(1, dt));
   if (B.kind === 'levi') { W.spd = lerp(W.spd, 3, M.min(1, dt)); B.x = M.sin(B.t * .25) * 5 }
@@ -2698,10 +2787,10 @@ function updateBoss(dt) {
   const bx = B.ground ? gX(B.x) : B.x, bz = B.ground ? gZ(B.z) : B.z;
   B.root.position.set(bx, B.y, bz);
   if (B.kind === 'vex') B.root.rotation.z = -M.cos(B.t * .4) * .12;
-  if (B.ground) SOFT.once({ x: bx, y: .15, z: bz + 2, s: 30, sx: .6, f: 0, r: 0, g: 0, b: 0, a: .3 }); else shadowOf(B.x, B.z, 22);
+  if (B.ground) SOFT.once({ x: bx, y: .15, z: bz + 2, s: 30 * B.k, sx: .6, f: 0, r: 0, g: 0, b: 0, a: .3 }); else shadowOf(B.x, B.z, 22 * B.k);
   const alive = B.parts.filter(p => p.alive).length;
-  if (!B.core.on && alive <= (B.kind === 'crown' ? 2 : B.kind === 'levi' ? 2 : 0)) { B.core.on = true; B.ph = 1; msg('CORE EXPOSED', 'Hit the centre', 1.6); sfx('alert', .6) }
-  if (B.core.on && B.core.hp < B.core.hpMax * .45 && B.ph < 2) { B.ph = 2; msg('IT\'S ANGRY', '', 1.2); if (B.kind !== 'levi') for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i - 1.5) * 7, -FIELD.hz - 4, 'line', { v: 9 }), i * .3) }
+  if (!B.core.on && alive <= (B.kind === 'crown' ? 2 : B.kind === 'levi' ? 2 : 0)) { B.core.on = true; B.ph = 1; msg('CORE EXPOSED', 'Hit the Centre', 1.6); sfx('alert', .6) }
+  if (B.core.on && B.core.hp < B.core.hpMax * .45 && B.ph < 2) { B.ph = 2; msg('ENRAGED', '', 1.2); if (B.kind !== 'levi') for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i - 1.5) * 7, -FIELD.hz - 4, 'line', { v: 9 }), i * .3) }
   for (const pt of [...B.parts, B.core]) {
     const py = pt.y ?? B.y; if (B.ground) { proj(bx + pt.lx, py, bz + pt.lz); pt.sx = PJ.sx; pt.sz = PJ.sz } else { pt.sx = bx + pt.lx; pt.sz = bz + pt.lz }
     if (pt.flashT > 0) { pt.flashT -= dt; if (pt.flashT <= 0) for (const [o, m] of pt.mats) o.material = m }
@@ -2718,7 +2807,7 @@ function updateBoss(dt) {
       if (B.kind === 'vex' && B.ph >= 1) for (let i = 0; i < 6; i++) setTimeoutG(() => { if (G.boss) eShot(x, z, B.t * 2.4 + i * .5, 11, 5, 1.15) }, i * .08);
     } else {
       if (B.kind === 'vex') { const a = aimAt(x, z); for (let i = 0; i < 3; i++) setTimeoutG(() => { if (pt.alive) fan(pt.sx, pt.sz, 3, .35, 17, 4, 1.2, a) }, i * .12); pt.fireT = 1.6 }
-      else if (pt.m && pt.r && pt.lz === 10 || (B.kind === 'crown' && B.parts.indexOf(pt) % 2)) { ring(x, z, 8, 9, 3, 1.15, B.t); pt.fireT = 2.2 }
+      else if (pt.ringer || (B.kind === 'crown' && B.parts.indexOf(pt) % 2)) { ring(x, z, 8, 9, 3, 1.15, B.t); pt.fireT = 2.2 }
       else { fan(x, z, 2, .15, 14, 0, 1.15); pt.fireT = rnd(1.4, 2.2) }
     }
   }
@@ -2767,12 +2856,12 @@ function missionWon() {
 }
 function objDone() {
   const o = G.mis.obj;
-  switch (o.k) { case 'ground': return G.ground >= o.v; case 'boats': return G.boats >= o.v; case 'fuel': return G.fuel >= o.v; case 'combo': return G.best >= o.v; case 'air': return G.air >= o.v; case 'hull': return P.hp / P.hpMax * 100 >= o.v; case 'time': return G.t >= o.v }
+  switch (o.k) { case 'ground': return G.ground >= o.v; case 'boats': return G.boats >= o.v; case 'fuel': return G.fuel >= o.v; case 'combo': return G.best >= o.v; case 'air': return G.air >= o.v; case 'hits': return (G.hitsTaken || 0) <= o.v; case 'hull': return P.hp / P.hpMax * 100 >= o.v; case 'time': return G.t >= o.v }
   return false;
 }
 function objProgress() {
   const o = G.mis.obj;
-  switch (o.k) { case 'ground': return G.ground + '/' + o.v; case 'boats': return G.boats + '/' + o.v; case 'fuel': return G.fuel + '/' + o.v; case 'combo': return 'best x' + G.best; case 'air': return G.air + '/' + o.v; case 'hull': return M.round(P.hp / P.hpMax * 100) + '%'; case 'time': return M.floor(G.t) + 's' }
+  switch (o.k) { case 'ground': return G.ground + '/' + o.v; case 'boats': return G.boats + '/' + o.v; case 'fuel': return G.fuel + '/' + o.v; case 'combo': return 'Best x' + G.best; case 'hits': return (G.hitsTaken || 0) + ' Taken'; case 'air': return G.air + '/' + o.v; case 'hull': return M.round(P.hp / P.hpMax * 100) + '%'; case 'time': return M.floor(G.t) + 's' }
 }
 function showResult(won) {
   G.on = false; document.body.classList.remove('lowhp');
@@ -2791,11 +2880,11 @@ function showResult(won) {
   S.tut = 1; S.bombs = M.max(P.bombs, 0);
   const lv0 = S.lv, xp0 = S.xp; S.xp += xpGot; while (S.lv < MAX_LV && S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; S.pts++ }
   save();
-  $('rT').textContent = won ? 'Mission Complete' : gauntlet ? 'Gauntlet Over' : 'Jet Destroyed';
+  $('rT').textContent = won ? 'Mission Complete' : gauntlet ? 'Gauntlet Over' : 'Ship Destroyed';
   $('rStars').innerHTML = gauntlet ? '' : [0, 1, 2].map(i => i < stars ? '<b style="--i:' + i + '">★</b>' : '<i>★</i>').join('');
   if (!gauntlet && !S.set.rmo) for (let i = 0; i < stars; i++) setTimeout(() => { if ($('result').classList.contains('on')) { sfx('pickup', .5, 1 + i * .16); buzz(i === 2 ? 3 : 2) } }, 350 + i * 240 + 180);
   const acc = G.hits && G.shots ? M.round(G.hits / G.shots * 100) : null;
-  const rows = [['Score', fmt(G.score)], ['Kills', G.kills + ' (' + G.air + ' air, ' + G.ground + ' ground)'], ['Best Combo', 'x' + G.best], [G.mis.obj.t, objDone() ? '✔' : '✘ ' + objProgress()]];
+  const rows = [['Score', fmt(G.score)], ['Kills', G.kills + ' · ' + G.air + ' Air · ' + G.ground + ' Ground'], ['Best Combo', 'x' + G.best], ['Bonus: ' + G.mis.obj.t, objDone() ? '✔' : '✘ ' + objProgress()]];
   if (newStars) rows.push(['New Star Bonus', '+' + fmt(starBonus)]);
   if (!won && !gauntlet) rows.push(['Salvage Kept', '50%']);
   rows.push(['Credits Earned', '<span class="cost"><span class="cr chip" style="padding:2px 8px">+<span id="rCr">0</span></span></span>'], ['XP', '+' + fmt(xpGot)]);
@@ -2806,7 +2895,7 @@ function showResult(won) {
     // the bar starts where you were and fills to where you are, so the XP you earned is something you watch arrive
     bar.style.transition = 'none'; bar.style.width = (S.lv > lv0 ? 0 : lv0 >= MAX_LV ? 100 : xp0 / xpNeed(lv0) * 100) + '%'; void bar.offsetWidth; bar.style.transition = '';
     setTimeout(() => { bar.style.width = to }, S.set.rmo ? 0 : 900); }
-  $('rLvUp').style.display = S.lv > lv0 ? 'block' : 'none'; if (S.lv > lv0) $('rLvUp').textContent = 'Level ' + S.lv + '! ' + (S.lv - lv0 > 1 ? (S.lv - lv0) + ' perk points' : 'Perk point') + ' earned';
+  $('rLvUp').style.display = S.lv > lv0 ? 'block' : 'none'; if (S.lv > lv0) $('rLvUp').textContent = 'Level ' + S.lv + ' · ' + (S.lv - lv0 > 1 ? (S.lv - lv0) + ' Perk Points' : 'Perk Point') + ' Earned';
   const canNext = won && !gauntlet && (G.idx < 4 || G.sec < 2);
   $('rNext').style.display = canNext ? '' : 'none';
   $('result').classList.add('on'); $('hud').classList.remove('on');
@@ -2905,24 +2994,24 @@ let opsSec = 0, opsSel = null;
 function unlockedSec(s) { return s === 0 || (S.prog[s - 1] || 0) >= 5 }
 function renderOps() {
   refreshTop();
-  const tabs = SECTORS.map((s, i) => `<button class="tab${opsSec === i ? ' on' : ''}" data-sec="${i}" ${unlockedSec(i) ? '' : 'disabled style="opacity:.35"'}>${unlockedSec(i) ? '' : '🔒 '}${s.name}</button>`).join('') + `<button class="tab${opsSec === 3 ? ' on' : ''}" data-sec="3" ${unlockedSec(1) ? '' : 'disabled style="opacity:.35"'}>${unlockedSec(1) ? '' : '🔒 '}Gauntlet</button>`;
+  const tabs = SECTORS.map((s, i) => `<button class="tab${opsSec === i ? ' on' : ''}" data-sec="${i}" ${unlockedSec(i) ? '' : 'disabled style="opacity:.35"'}>${s.name}</button>`).join('') + `<button class="tab${opsSec === 3 ? ' on' : ''}" data-sec="3" ${unlockedSec(1) ? '' : 'disabled style="opacity:.35"'}>Gauntlet</button>`;
   $('secTabs').innerHTML = tabs;
   if (opsSec === 3) {
-    $('mList').innerHTML = `<button class="mcard boss sel" data-mi="g"><span class="tag">ENDLESS</span><h3>Gauntlet</h3><div class="ds">Waves that never stop and keep getting harder. You keep everything you earn.</div><div class="mu" style="font-size:13px">Best score: ${fmt(S.gauntlet || 0)}</div></button>`;
+    $('mList').innerHTML = `<button class="mcard boss sel" data-mi="g"><span class="tag">ENDLESS</span><h3>Gauntlet</h3><div class="ds">Endless waves · Best ${fmt(S.gauntlet || 0)}</div></button>`;
     opsSel = 'g';
   } else {
     const prog = S.prog[opsSec] || 0;
-    $('mList').innerHTML = MISSIONS[opsSec].map((m, i) => { const st = S.stars[opsSec + '-' + i] || 0, lock = i > prog; return `<button class="mcard${m.boss ? ' boss' : ''}${lock ? ' lock' : ''}${opsSel === i ? ' sel' : ''}" data-mi="${i}">${m.boss ? '<span class="tag">BOSS</span>' : ''}<h3>${i + 1}. ${m.n}</h3><div class="ds">${lock ? 'Locked. Finish the mission before it.' : m.d}</div><div class="st">${[0, 1, 2].map(k => k < st ? '★' : '<i>★</i>').join('')}</div></button>` }).join('');
+    $('mList').innerHTML = MISSIONS[opsSec].map((m, i) => { const st = S.stars[opsSec + '-' + i] || 0, lock = i > prog; return `<button class="mcard${m.boss ? ' boss' : ''}${lock ? ' lock' : ''}${opsSel === i ? ' sel' : ''}" data-mi="${i}">${m.boss ? '<span class="tag">BOSS</span>' : ''}<h3>${i + 1}. ${m.n}</h3>${lock ? '<div class="ds">🔒 Locked</div>' : ''}<div class="st">${[0, 1, 2].map(k => k < st ? '★' : '<i>★</i>').join('')}</div></button>` }).join('');
     if (opsSel === null || opsSel === 'g' || opsSel > prog) opsSel = M.min(prog, 4);
     for (const b of $('mList').children) b.classList.toggle('sel', +b.dataset.mi === opsSel);
   }
   renderBrief();
 }
-function loadoutLine() { const j = JETS[S.jet]; return `<b>${j.name}</b> · ${ARMS[S.eq.p].name} ${S.arms[S.eq.p]}${S.eq.s ? ' · ' + ARMS[S.eq.s].name + ' ' + S.arms[S.eq.s] : ''}${S.eq.u ? ' · ' + ARMS[S.eq.u].name + ' ' + S.arms[S.eq.u] : ''} · ${S.bombs} bombs` }
+function loadoutLine() { const j = JETS[S.jet]; return `<b>${j.name}</b> · ${ARMS[S.eq.p].name}${S.eq.s ? ' · ' + ARMS[S.eq.s].name : ''}${S.eq.u ? ' · ' + ARMS[S.eq.u].name : ''} · ${S.bombs} Bomb${S.bombs === 1 ? '' : 's'}` }
 function renderBrief() {
   let h;
-  if (opsSel === 'g') h = `<div class="tx"><b>Gauntlet</b><div class="mu">Endless waves on a random front. Survive 3 minutes for a bonus.</div><div style="font-size:13px;margin-top:6px">${loadoutLine()}</div></div>`;
-  else { const m = MISSIONS[opsSec][opsSel]; h = `<div class="tx"><b>${m.n}</b><div class="mu">${SECTORS[opsSec].name} · ${m.d}${m.boss ? ' Boss: ' + SECTORS[opsSec].boss + '.' : ''}</div><div style="font-size:13px;margin-top:6px">⭐ Bonus: ${m.obj.t}</div><div style="font-size:13px;margin-top:4px">${loadoutLine()}</div></div>` }
+  if (opsSel === 'g') h = `<div class="tx"><b>Gauntlet</b><div class="mu">Survive 3 minutes for a bonus.</div><div style="font-size:13px;margin-top:6px">${loadoutLine()}</div></div>`;
+  else { const m = MISSIONS[opsSec][opsSel]; h = `<div class="tx"><b>${m.n}</b><div class="mu">${m.boss ? 'Boss · ' + SECTORS[opsSec].boss : m.d}</div><div style="font-size:13px;margin-top:6px">⭐ ${m.obj.t}</div><div style="font-size:13px;margin-top:4px">${loadoutLine()}</div></div>` }
   $('brief').innerHTML = h + `<button class="btn" data-go="hangar">Hangar</button><button class="btn pri" id="launch">Launch ▶</button>`;
 }
 $('secTabs').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b || b.disabled) return; opsSec = +b.dataset.sec; opsSel = null; renderOps(); sfx('click', .3, 1.25); stagger('ops', ['#mList > *', '#brief']) });
@@ -2961,38 +3050,38 @@ function renderHangar() {
   refreshTop(); $('hgWrap').dataset.t = hgTab;
   const L = $('hgL'), R = $('hgR');
   if (hgTab === 'jets') {
-    L.innerHTML = '<div class="sec">Jets</div><div class="strip">' + JET_ORDER.map(k => { const j = JETS[k], own = !!S.jets[k], lock = S.lv < j.lv; return `<button class="item${hgJet === k ? ' on' : ''}${lock && !own ? ' lock' : ''}" data-jet="${k}"><span class="ic jthumb"${lock && !own ? '' : ` style="background-image:url(fx/jets/${j.spr}.webp)"`}>${lock && !own ? '🔒' : ''}</span><span class="t"><b>${j.name}</b><span>${j.cls}${own ? (S.jet === k ? ' · Flying' : ' · Owned') : lock ? ' · Pilot level ' + j.lv : ' · ' + fmt(j.price) + ' cr'}</span></span></button>` }).join('') + '</div>';
+    L.innerHTML = '<div class="sec">Ships</div><div class="strip">' + JET_ORDER.map(k => { const j = JETS[k], own = !!S.jets[k], lock = S.lv < j.lv; return `<button class="item${hgJet === k ? ' on' : ''}${lock && !own ? ' lock' : ''}" data-jet="${k}"><span class="ic jthumb"${lock && !own ? '' : ` style="background-image:url(fx/jets/${j.spr}.webp)"`}>${lock && !own ? '🔒' : ''}</span><span class="t"><b>${j.name}</b><span>${j.cls}${own ? (S.jet === k ? ' · Flying' : ' · Owned') : lock ? ' · Level ' + j.lv : ' · ' + fmt(j.price)}</span></span></button>` }).join('') + '</div>';
     const j = JETS[hgJet], own = S.jets[hgJet], up = own || { a: 0, s: 0, e: 0, r: 0 };
     const hp = j.hp * (1 + .15 * up.a), sh = j.sh * (1 + .18 * up.s), sp = j.spd * (1 + .06 * up.e), rf = 1 + .06 * up.r;
     let h = `<div class="sec">${j.name} · ${j.cls}</div><div class="mu" style="font-size:13px;margin-bottom:6px">${j.perk}</div>` + statRows([['Hull', hp, 300], ['Shield', sh, 250], ['Speed', sp, 1.8, 0, M.round(sp * 100) + '%'], ['Fire Rate', rf, 1.5, 0, M.round(rf * 100) + '%'], ['Mega Bombs', j.bombs + perk('pay'), 6]]);
     if (own) {
-      h += '<div class="sec">Upgrades</div>' + TRACKS.map(t => { const lv = up[t.k], max = lv >= 5, c = max ? 0 : trackCost(hgJet, lv + 1); return `<div class="up"><span class="ic" style="font-size:18px">${t.ic}</span><div class="t"><b>${t.name}</b><div class="mu" style="font-size:12px">${t.d}</div>${pips(lv)}</div>${max ? '<span class="mu" style="font:400 12px Russo One">MAX</span>' : `<button class="btn sm${S.cr < c ? ' dis' : ''}" data-cost="${c}" data-up="${t.k}">${costTag(c)}</button>`}</div>` }).join('');
-      h += S.jet === hgJet ? '<div class="mu" style="text-align:center;margin-top:8px">You are flying this jet</div>' : `<button class="btn pri" style="width:100%;margin-top:8px" data-fly="${hgJet}">Fly This Jet</button>`;
-    } else if (S.lv < j.lv) h += `<div class="mu" style="text-align:center;margin-top:12px">Unlocks at pilot level ${j.lv}</div>`;
+      h += '<div class="sec">Upgrades</div>' + TRACKS.map(t => { const lv = up[t.k], max = lv >= 5, c = max ? 0 : trackCost(hgJet, lv + 1); return `<div class="up"><span class="ic" style="font-size:18px">${t.ic}</span><div class="t"><b>${t.name}</b><div class="mu" style="font-size:12px">${t.d}</div>${pips(lv)}</div>${max ? '<span class="mu" style="font:400 12px Audiowide">MAX</span>' : `<button class="btn sm${S.cr < c ? ' dis' : ''}" data-cost="${c}" data-up="${t.k}">${costTag(c)}</button>`}</div>` }).join('');
+      h += S.jet === hgJet ? '<div class="mu" style="text-align:center;margin-top:8px">Flying Now</div>' : `<button class="btn pri" style="width:100%;margin-top:8px" data-fly="${hgJet}">Fly This Ship</button>`;
+    } else if (S.lv < j.lv) h += `<div class="mu" style="text-align:center;margin-top:12px">Unlocks at Pilot Level ${j.lv}</div>`;
     else h += `<button class="btn pri${S.cr < j.price ? ' dis' : ''}" data-cost="${j.price}" style="width:100%;margin-top:12px" data-buyjet="${hgJet}">Buy · ${costTag(j.price)}</button>`;
     R.innerHTML = h; setHangarJet(hgJet);
   } else if (hgTab === 'arms') {
     // no scrolling: one slot at a time, picked with a segmented control (Primary / Secondary / Support)
     const slotNow = ARMS[hgArm].slot;
-    L.innerHTML = `<div class="seg armseg">${['p', 's', 'u'].map(sl => `<button data-slot="${sl}" class="${sl === slotNow ? 'on' : ''}">${SLOT_NAME[sl]}</button>`).join('')}</div><div class="strip">` + [slotNow].map(sl => ARM_ORDER[sl].map(k => { const a = ARMS[k], lv = S.arms[k] || 0, lock = !lv && S.lv < a.lv, eq = S.eq[sl] === k; return `<button class="item${hgArm === k ? ' on' : ''}${lock ? ' lock' : ''}" data-arm="${k}"><span class="ic">${a.ic}</span><span class="t"><b>${a.name}</b><span>${eq ? 'Equipped' : lv ? 'Owned' : lock ? 'Pilot level ' + a.lv : fmt(a.price) + ' cr'}</span>${lv ? pips(lv) : ''}</span></button>` }).join('')).join('') + '</div>';
+    L.innerHTML = `<div class="seg armseg">${['p', 's', 'u'].map(sl => `<button data-slot="${sl}" class="${sl === slotNow ? 'on' : ''}">${SLOT_NAME[sl]}</button>`).join('')}</div><div class="strip">` + [slotNow].map(sl => ARM_ORDER[sl].map(k => { const a = ARMS[k], lv = S.arms[k] || 0, lock = !lv && S.lv < a.lv, eq = S.eq[sl] === k; return `<button class="item${hgArm === k ? ' on' : ''}${lock ? ' lock' : ''}" data-arm="${k}"><span class="ic">${a.ic}</span><span class="t"><b>${a.name}</b><span>${eq ? 'Equipped' : lv ? 'Owned' : lock ? 'Level ' + a.lv : fmt(a.price)}</span>${lv ? pips(lv) : ''}</span></button>` }).join('')).join('') + '</div>';
     const a = ARMS[hgArm], lv = S.arms[hgArm] || 0, eq = S.eq[a.slot] === hgArm, lock = !lv && S.lv < a.lv;
     let h = `<div class="sec">${SLOT_NAME[a.slot]}</div><h3 style="font-size:20px">${a.ic} ${a.name}</h3><div class="mu" style="margin:6px 0 8px">${a.d}</div>` + armStats(hgArm, lv);
-    if (lock) h += `<div class="mu" style="text-align:center;margin-top:10px">Unlocks at pilot level ${a.lv}</div>`;
+    if (lock) h += `<div class="mu" style="text-align:center;margin-top:10px">Unlocks at Pilot Level ${a.lv}</div>`;
     else if (!lv) h += `<button class="btn pri${S.cr < a.price ? ' dis' : ''}" data-cost="${a.price}" style="width:100%;margin-top:10px" data-buyarm="${hgArm}">Buy · ${costTag(a.price)}</button>`;
     else {
       h += `<div class="row" style="justify-content:space-between;margin-top:8px"><span>Level ${lv}${lv >= 5 ? ' (Max)' : ''}</span>${pips(lv)}</div>`;
-      if (lv < 5) { const c = armUpCost(hgArm, lv); h += `<button class="btn${S.cr < c ? ' dis' : ''}" data-cost="${c}" style="width:100%;margin-top:8px" data-uparm="${hgArm}">Upgrade to ${lv + 1} · ${costTag(c)}</button>` }
+      if (lv < 5) { const c = armUpCost(hgArm, lv); h += `<button class="btn${S.cr < c ? ' dis' : ''}" data-cost="${c}" style="width:100%;margin-top:8px" data-uparm="${hgArm}">Upgrade to Level ${lv + 1} · ${costTag(c)}</button>` }
       h += eq ? (a.slot !== 'p' ? `<button class="btn" style="width:100%;margin-top:8px" data-uneq="${a.slot}">Unequip</button>` : '<div class="mu" style="text-align:center;margin-top:8px">Equipped</div>') : `<button class="btn pri" style="width:100%;margin-top:8px" data-eq="${hgArm}">Equip</button>`;
     }
     const bmax = JETS[S.jet].bombs + perk('pay');
-    h += `<div class="sec" style="margin-top:16px">Mega Bombs</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>${S.bombs} / ${bmax}</b><div class="mu" style="font-size:12px">Clears every enemy shot and hits all enemies on screen.</div></div>${S.bombs >= bmax ? '<span class="mu" style="font:400 12px Russo One">FULL</span>' : `<button class="btn sm${S.cr < BOMB_COST ? ' dis' : ''}" data-cost="${BOMB_COST}" data-bomb>${costTag(BOMB_COST)}</button>`}</div>`;
+    h += `<div class="sec" style="margin-top:16px">Mega Bombs</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>${S.bombs} / ${bmax}</b><div class="mu" style="font-size:12px">A wave that clears shots and hits everything ahead.</div></div>${S.bombs >= bmax ? '<span class="mu" style="font:400 12px Audiowide">FULL</span>' : `<button class="btn sm${S.cr < BOMB_COST ? ' dis' : ''}" data-cost="${BOMB_COST}" data-bomb>${costTag(BOMB_COST)}</button>`}</div>`;
     R.innerHTML = h; setHangarJet(S.jet);
   } else {
     const need = xpNeed(S.lv);
-    L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:12px;margin-top:4px">${S.lv >= MAX_LV ? 'Max level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP to level ' + (S.lv + 1)}</div><div class="sec">Perk Points</div><div style="font:400 28px Russo One;color:var(--am)">${S.pts}</div><div class="mu" style="font-size:12px">One point per level. Tap a perk to learn it. Higher perks need points spent in their branch first.</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks (Free)</button><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars: ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / 45 · Gauntlet best: ${fmt(S.gauntlet || 0)}</div>`;
+    L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:12px;margin-top:4px">${S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP'}</div><div class="sec">Perk Points</div><div style="font:400 28px Audiowide;color:var(--am)">${S.pts}</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks</button><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / 45 · Gauntlet Best ${fmt(S.gauntlet || 0)}</div>`;
     $('pName').addEventListener('change', e => { S.name = e.target.value.trim().slice(0, 14) || 'Pilot'; save(); refreshTop() });
-    $('respec').addEventListener('click', () => { let n = 0; for (const k in S.perks) n += S.perks[k]; S.perks = {}; S.pts += n; save(); renderHangar(); toast(n ? n + ' points returned' : 'No perks to reset') });
-    R.innerHTML = '<div class="perkgrid">' + Object.entries(PERKS).map(([b, br]) => `<div class="pcol"><h4 style="color:${br.col}">${br.name} · ${branchPts(b)}</h4>` + br.list.map(p => { const r = perk(p.k), max = r >= p.max, lock = branchPts(b) < p.req, can = !max && !lock && S.pts > 0; return `<button class="perk${max ? ' max' : ''}${lock ? ' lock' : ''}${can ? ' can' : ''}" data-perk="${b}:${p.k}"><b>${p.name} ${r}/${p.max}</b><span>${p.d}${lock ? '<br>Needs ' + p.req + ' points in ' + br.name : ''}</span></button>` }).join('') + '</div>').join('') + '</div>';
+    $('respec').addEventListener('click', () => { let n = 0; for (const k in S.perks) n += S.perks[k]; S.perks = {}; S.pts += n; save(); renderHangar(); toast(n ? n + ' Points Returned' : 'No Perks to Reset') });
+    R.innerHTML = '<div class="perkgrid">' + Object.entries(PERKS).map(([b, br]) => `<div class="pcol"><h4 style="color:${br.col}">${br.name} · ${branchPts(b)}</h4>` + br.list.map(p => { const r = perk(p.k), max = r >= p.max, lock = branchPts(b) < p.req, can = !max && !lock && S.pts > 0; return `<button class="perk${max ? ' max' : ''}${lock ? ' lock' : ''}${can ? ' can' : ''}" data-perk="${b}:${p.k}"><b>${p.name} ${r}/${p.max}</b><span>${p.d}${lock ? '<br>Needs ' + p.req + ' Points in ' + br.name : ''}</span></button>` }).join('') + '</div>').join('') + '</div>';
     setHangarJet(S.jet);
   }
 }
@@ -3017,12 +3106,12 @@ $('hangar').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
   if (t.classList.contains('dis')) { const need = +d.cost - S.cr; deny(t, need > 0 ? 'Need ' + fmt(need) + ' more credits' : ''); return }
   if (d.jet) { hgJet = d.jet; renderHangar(); sfx('click', .3); hgPeek() }
-  else if (d.up) { const lv = S.jets[hgJet][d.up], c = trackCost(hgJet, lv + 1); if (S.cr >= c && lv < 5) { S.cr -= c; S.jets[hgJet][d.up]++; save(); sfx('pickup', .6, .9); toast(TRACKS.find(x => x.k === d.up).name + ' upgraded to ' + (lv + 1)); renderHangar() } }
+  else if (d.up) { const lv = S.jets[hgJet][d.up], c = trackCost(hgJet, lv + 1); if (S.cr >= c && lv < 5) { S.cr -= c; S.jets[hgJet][d.up]++; save(); sfx('pickup', .6, .9); toast(TRACKS.find(x => x.k === d.up).name + ' Level ' + (lv + 1)); renderHangar() } }
   else if (d.fly) { S.jet = d.fly; S.bombs = M.min(S.bombs, JETS[S.jet].bombs + perk('pay')); save(); sfx('boost', .4); renderHangar() }
-  else if (d.buyjet) { const j = JETS[d.buyjet]; if (S.cr >= j.price) { S.cr -= j.price; S.jets[d.buyjet] = { a: 0, s: 0, e: 0, r: 0 }; S.jet = d.buyjet; save(); sfx('pickup', .7, .7); toast(j.name + ' added to your hangar'); renderHangar() } }
+  else if (d.buyjet) { const j = JETS[d.buyjet]; if (S.cr >= j.price) { S.cr -= j.price; S.jets[d.buyjet] = { a: 0, s: 0, e: 0, r: 0 }; S.jet = d.buyjet; save(); sfx('pickup', .7, .7); toast(j.name + ' Unlocked'); renderHangar() } }
   else if (d.arm) { hgArm = d.arm; renderHangar(); sfx('click', .3); hgPeek() }
   else if (d.slot) { hgArm = S.eq[d.slot] || ARM_ORDER[d.slot][0]; renderHangar(); sfx('click', .3) }
-  else if (d.buyarm) { const a = ARMS[d.buyarm]; if (S.cr >= a.price) { S.cr -= a.price; S.arms[d.buyarm] = 1; S.eq[a.slot] = d.buyarm; save(); sfx('pickup', .7, .8); toast(a.name + ' bought and equipped'); renderHangar() } }
+  else if (d.buyarm) { const a = ARMS[d.buyarm]; if (S.cr >= a.price) { S.cr -= a.price; S.arms[d.buyarm] = 1; S.eq[a.slot] = d.buyarm; save(); sfx('pickup', .7, .8); toast(a.name + ' Equipped'); renderHangar() } }
   else if (d.uparm) { const lv = S.arms[d.uparm], c = armUpCost(d.uparm, lv); if (S.cr >= c && lv < 5) { S.cr -= c; S.arms[d.uparm]++; save(); sfx('pickup', .6, .9); renderHangar() } }
   else if (d.eq) { S.eq[ARMS[d.eq].slot] = d.eq; save(); sfx('click', .4); renderHangar() }
   else if (d.uneq) { S.eq[d.uneq] = null; save(); renderHangar() }
@@ -3038,13 +3127,13 @@ function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
   const s = S.set; if (s.lock === undefined) s.lock = 1; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Action Buttons</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span class="mu" style="font-size:12px">Reset all progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
 $('setBox').addEventListener('click', e => {
   const b = e.target.closest('.seg button'); if (b) { const k = b.parentNode.dataset.k, v = b.dataset.v; S.set[k] = isNaN(+v) ? v : +v; for (const c of b.parentNode.children) c.classList.toggle('on', c === b); save(); if (k === 'q') applyQuality(); if (k === 'hand') applyHand(); if (k === 'rmo') applyMotion(); sfx('click', .3) }
-  if (e.target.id === 'wipe') { if (e.target.dataset.sure) { const set = S.set; S = DEF_SAVE(); S.set = set; save(); toast('Progress reset'); $('settings').classList.remove('on'); $('namer').classList.add('on') } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap Again'; e.target.style.background = '#a3302a' } }
+  if (e.target.id === 'wipe') { if (e.target.dataset.sure) { const set = S.set; S = DEF_SAVE(); S.set = set; save(); toast('Progress Reset'); $('settings').classList.remove('on'); $('namer').classList.add('on') } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap Again'; e.target.style.background = '#a3302a' } }
 });
 $('setDone').addEventListener('click', () => { $('settings').classList.remove('on'); refreshTop() });
 $('nameOk').addEventListener('click', () => { S.name = $('nameIn').value.trim().slice(0, 14) || 'Maverick'; save(); $('namer').classList.remove('on'); refreshTop(); sfx('boost', .4) });
@@ -3052,7 +3141,7 @@ $('nameOk').addEventListener('click', () => { S.name = $('nameIn').value.trim().
 // ================= pause and results =================
 function pauseGame(on) {
   if (!G.on || G.ending && on) return; G.paused = on; $('pause').classList.toggle('on', on);
-  if (on) { $('pInfo').textContent = G.mis.n + ' · ' + M.floor(G.t) + 's · ' + fmt(G.cr) + ' credits so far'; MUS.duck(true) } else { MUS.duck(false); lastT = performance.now() }
+  if (on) { $('pInfo').textContent = G.mis.n + ' · ' + fmt(G.cr) + ' Credits Earned'; MUS.duck(true) } else { MUS.duck(false); lastT = performance.now() }
 }
 $('pauseB').addEventListener('click', () => pauseGame(true));
 $('pRes').addEventListener('click', () => pauseGame(false));
@@ -3066,6 +3155,9 @@ for (const [id, k] of [['aBomb', 'bomb'], ['aRoll', 'roll'], ['aOd', 'od']]) $(i
 
 // ================= HUD =================
 const hudC = {};
+// Drive button pressed before it's charged: it shakes and tells you how far along it is
+function objShort() { const o = G.mis.obj; switch (o.k) { case 'ground': return 'Ground ' + G.ground + '/' + o.v; case 'boats': return 'Boats ' + G.boats + '/' + o.v; case 'fuel': return 'Fuel ' + G.fuel + '/' + o.v; case 'air': return 'Air ' + G.air + '/' + o.v; case 'combo': return 'Combo x' + G.best + '/' + o.v; case 'hits': return 'Hits ' + (G.hitsTaken || 0) + '/' + o.v; case 'time': return M.floor(G.t) + '/' + o.v + 's' } return o.t }
+function driveNope() { const b = $('aOd'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('beep', .3, .7); buzz(1) }
 function hudSet(id, v, f) { if (hudC[id] === v) return; hudC[id] = v; f($(id), v) }
 // Halo-style damage: the screen edges go red as the hull takes damage and clear as it heals; shield hits flash blue
 let dmgVis = -1, shVis = 0;
@@ -3089,12 +3181,12 @@ function updateHud() {
   hudSet('shN', M.max(0, M.ceil(P.sh / P.shMax * 100)), (e, v) => e.textContent = v);
   hudSet('odN', M.floor(P.od), (e, v) => e.textContent = v);
   hudSet('bombN', P.bombs, (e, v) => { e.textContent = v; $('aBomb').classList.toggle('dim', v <= 0) });
-  hudSet('aOd', P.od >= 100 && P.odT <= 0 ? 1 : 0, (e, v) => e.classList.toggle('rdy', !!v));
+  hudSet('aOd', P.odT > 0 ? 2 : P.od >= 100 ? 1 : 0, (e, v) => { e.classList.toggle('rdy', v === 1); e.classList.toggle('live', v === 2); $('odLb').textContent = v === 1 ? 'Ready' : 'Drive' });
+  hudSet('odFill', P.odT > 0 ? M.round(P.odT / 6 * 50) / 50 : M.round(M.min(100, P.od)) / 100, (e, v) => $('aOd').style.setProperty('--od', v));
+  hudSet('odPc', P.odT > 0 ? M.ceil(P.odT) + 's' : P.od >= 100 ? '' : M.floor(P.od) + '%', (e, v) => e.textContent = v);
   hudSet('rollcd', M.round(P.rollCd / P.rollMax * 40), (e, v) => $('aRoll').style.setProperty('--cd', v / 40));
-  hudSet('odcd', P.odT > 0 ? M.round(P.odT / 6 * 40) : 0, (e, v) => $('aOd').style.setProperty('--cd', v / 40));
-  hudSet('obj', G.mis.obj.t + ' · ' + objProgress() + (objDone() ? ' ✔' : ''), (e, v) => e.textContent = v);
-  const st = P.st, side = (P.pow > 0 ? 'Overcharge ' + M.ceil(P.pow) + 's  ' : '') + (P.aegis > 0 ? 'Aegis ' + M.ceil(P.aegis) + 's  ' : '') + (P.wingT > 0 ? 'Wingmen ' + M.ceil(P.wingT) + 's' : '') + (st.u === 'barrier' ? (P.barrier > 0 ? '  Barrier Up' : '') : '');
-  hudSet('side', side, (e, v) => e.textContent = v);
+  hudSet('obj', objShort() + (objDone() ? ' ✔' : ''), (e, v) => e.textContent = v);
+  hudSet('side', '', (e, v) => e.textContent = v);
   if (G.boss) { const B = G.boss, hp = B.parts.reduce((a, p) => a + M.max(0, p.hp), 0) + M.max(0, B.core.hp); hudSet('bossI', M.round(hp / B.hpMax * 300) / 300, (e, v) => e.style.transform = `scaleX(${v})`) }
 }
 
@@ -3374,21 +3466,21 @@ function scWave(kind) {
   if (kind === 'bomber') { spawnAir('bomber', 0, top - 2, 'hover', { x0: 0, stay: 8, stop: -FIELD.hz * .5, amp: 6 }) }
 }
 const SC_SCRIPT = [
-  [0.1, () => { scLoad('talon', 'vulcan', 'homing', 'drones'); scCap('Vulcan Cannon', 'Talon strike fighter · Homing missiles · Wing drones'); scWave('vline') }],
+  [0.1, () => { scLoad('talon', 'vulcan', 'homing', 'drones'); scCap('Pulse Cannon', 'Talon Scout · Homing Missiles · Wing Drones'); scWave('vline') }],
   [3.5, () => scWave('sine')],
   [6, () => { dropPick('power', 0, -FIELD.hz * .15); dropPick('shield', -8, -FIELD.hz * .25); scCap('Power-Ups', 'Overcharge, Aegis, Wingmen and Mega Bombs') }],
-  [9.5, () => { scWave('gunships'); scCap('Gunships', 'Heavy fire incoming') }],
-  [12, () => { IN.roll = true; scCap('Barrel Roll', 'Untouchable while you spin through fire') }],
-  [15, () => { scLoad('hornet', 'scatter', 'rockets', 'barrier'); scCap('Scatter Gun', 'Hornet carrier fighter · Cluster rockets · Phase barrier'); scWave('swoop') }],
+  [9.5, () => { scWave('gunships'); scCap('Gunships', 'Heavy Fire Incoming') }],
+  [12, () => { IN.roll = true; scCap('Roll', 'Nothing Can Hit You Mid-Roll') }],
+  [15, () => { scLoad('hornet', 'scatter', 'rockets', 'barrier'); scCap('Scatter Gun', 'Hornet Interceptor · Cluster Rockets · Phase Barrier'); scWave('swoop') }],
   [18, () => scWave('darts')],
-  [20.5, () => { P.od = 100; IN.od = true; scCap('Drive', 'Double fire rate for six seconds'); scWave('vline'); scWave('sine') }],
-  [26.5, () => { scLoad('rhino', 'laser', 'bombs', 'nanites'); scCap('Pulse Laser', 'Rhino heavy striker · Ground bombs · Repair nanites'); scWave('bomber') }],
+  [20.5, () => { P.od = 100; IN.od = true; scCap('Drive', 'Double Fire Rate for Six Seconds'); scWave('vline'); scWave('sine') }],
+  [26.5, () => { scLoad('rhino', 'laser', 'bombs', 'nanites'); scCap('Pulse Laser', 'Rhino Destroyer · Ground Bombs · Repair Nanites'); scWave('bomber') }],
   [31, () => { scWave('sine'); scWave('vline'); scWave('swoop') }],
-  [33.5, () => { P.bombs = M.max(P.bombs, 1); megaBomb(); scCap('Mega Bomb', 'Wipes every shot and wrecks the sky') }],
-  [36, () => { scLoad('wraith', 'plasma', 'homing', 'magnet'); scCap('Plasma Lance', 'Wraith stealth ace · Salvage magnet'); scWave('gunships') }],
-  [40, () => { msg('WARNING', 'The Black Talon inbound', 3); sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3); scCap('Boss Fight', 'The Black Talon'); MUS.play('destiny'); setTimeoutG(() => { if (!G.boss) spawnBoss('vex') }, 3) }],
-  [47, () => { P.od = 100; IN.od = true; scCap('Drive', 'Unload on the boss') }],
-  [52, () => { P.bombs = M.max(P.bombs, 1); megaBomb(); scCap('Mega Bomb', 'Tears chunks off the boss') }],
+  [33.5, () => { P.bombs = M.max(P.bombs, 1); megaBomb(); scCap('Mega Bomb', 'A Wave That Wrecks Everything Ahead') }],
+  [36, () => { scLoad('wraith', 'plasma', 'homing', 'magnet'); scCap('Plasma Lance', 'Wraith Phantom · Salvage Magnet'); scWave('gunships') }],
+  [40, () => { msg('WARNING', 'The Black Talon', 3); sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3); scCap('Boss Fight', 'The Black Talon'); MUS.play('destiny'); setTimeoutG(() => { if (!G.boss) spawnBoss('vex') }, 3) }],
+  [47, () => { P.od = 100; IN.od = true; scCap('Drive', 'Unload on the Boss') }],
+  [52, () => { P.bombs = M.max(P.bombs, 1); megaBomb(); scCap('Mega Bomb', 'Tears Chunks off the Boss') }],
 ];
 function showcasePilot(dt) {
   if (!P.alive) return;
