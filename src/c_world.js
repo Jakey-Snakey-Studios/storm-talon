@@ -292,8 +292,9 @@ function setBiome(b, seed) {
 }
 function resetWorld(b, seed, s = 0) {
   setBiome(b, seed); W.s = s; W.t = 0;
-  if (!W.chunks.length) for (let i = 0; i < 5; i++) W.chunks.push(makeChunk());
-  W.next = M.floor((s - 60) / CL) * CL;
+  // 6 chunks: the tilted camera sees far up the screen, so keep plenty built ahead (5 left the top edge popping in)
+  if (!W.chunks.length) for (let i = 0; i < 6; i++) W.chunks.push(makeChunk());
+  W.next = M.floor((s - 50) / CL) * CL;
   for (const ch of W.chunks) { buildChunk(ch, W.next); W.next += CL }
   placeChunks();
 }
@@ -302,7 +303,7 @@ let chunkQ = 0;
 function updateWorld(dt) {
   W.s += W.spd * dt; W.t += dt;
   // recycle the chunk that slid off the bottom (at most one rebuild per frame)
-  const bottom = W.s - FIELD.vh * .5 - 70;
+  const bottom = W.s - gZ(FIELD.hz) - 22; // just past the bottom edge of the screen, so the spare chunks sit ahead
   for (const ch of W.chunks) if (ch.t0 + CL < bottom && chunkQ <= 0) { buildChunk(ch, W.next); W.next += CL; chunkQ = 2; break }
   chunkQ--;
   placeChunks();

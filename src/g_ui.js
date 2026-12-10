@@ -193,7 +193,17 @@ for (const [id, k] of [['aBomb', 'bomb'], ['aRoll', 'roll'], ['aOd', 'od']]) $(i
 // ================= HUD =================
 const hudC = {};
 function hudSet(id, v, f) { if (hudC[id] === v) return; hudC[id] = v; f($(id), v) }
+// Halo-style damage: the screen edges go red as the hull takes damage and clear as it heals; shield hits flash blue
+let dmgVis = -1, shVis = 0;
+function damageView(dt) {
+  const d = P.alive ? 1 - P.hp / P.hpMax : 0, pulse = d > .6 ? .12 * M.sin(performance.now() / 160) : 0;
+  const v = M.round(M.min(1, M.pow(d, 1.15) * 1.05 + pulse) * 100) / 100;
+  if (v !== dmgVis) { dmgVis = v; $('dmgV').style.opacity = M.max(0, v) }
+  shVis = M.max(0, shVis - dt * 2.4); const sv = M.round(shVis * 50) / 50; $('shV').style.opacity = sv;
+}
+function shieldHit(broke) { shVis = broke ? 1 : M.max(shVis, .6) }
 function updateHud() {
+  damageView(1 / 60);
   hudSet('hpI', M.round(P.hp / P.hpMax * 200) / 200, (e, v) => e.style.transform = `scaleX(${v})`);
   hudSet('shI', M.round(P.sh / P.shMax * 200) / 200, (e, v) => e.style.transform = `scaleX(${v})`);
   hudSet('odI', M.round(P.od) / 100, (e, v) => e.style.transform = `scaleX(${v})`);

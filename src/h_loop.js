@@ -163,6 +163,7 @@ async function boot() {
     ...['click', 'cannon', 'gun', 'hit', 'carboom', 'nuke', 'mega', 'laser', 'boom', 'bigboom', 'pickup', 'shield', 'hull', 'missile', 'elaser', 'uiswoosh', 'boost', 'alarm', 'alert', 'beep'].map(n => () => loadSfx(n)),
   ];
   jobs.push(() => loadJets3D().catch(e => console.warn('jets', e)));
+  jobs.push(() => loadAliens3D().catch(e => console.warn('aliens', e)));
   jobs.push(() => loadNature().catch(e => console.warn('nature', e)));
   let n = 0; await Promise.all(jobs.map(j => j().then(() => setP(.05 + ++n / jobs.length * .85))));
   for (const k of ['turret_Laser_Doble', 'turret_Laser_Quad']) MODELS[k].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.metalness = .6; o.material.roughness = .45 } });

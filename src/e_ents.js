@@ -199,7 +199,7 @@ function fireWeapons(dt) {
       const lanes = [[[-.45, 0], [.45, 0]], [[-.6, 0], [0, 0], [.6, 0]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02]], [[-.4, 0], [.4, 0], [0, 0], [-1.1, -.035], [1.1, .035]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]], [[-.4, 0], [.4, 0], [0, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]]][L - 1];
       P.rnd = (P.rnd || 0) + 1; const half = P.rnd % 2;
       lanes.forEach(([ox, a], i) => { if (i % 2 !== half && lanes.length > 1) return;
-        pShot(x + ox, z - rnd(0, 1.2), a + rnd(-.006, .006), 170, 3.4 * dK, { w: 'vulcan', len: 3.4, f: SH.vulcan, life: .5, fast: 1 });
+        pShot(x + ox, z - rnd(0, 2), a + rnd(-.006, .006), 260, 3.4 * dK, { w: 'vulcan', len: 5, f: SH.vulcan, life: .35, fast: 1 });
         muzzleBurst(x + ox * .6, AIR + .6, z - .7, 1.2) });
       snd = 'gun'; P.recoil = .16;    } else if (st.p === 'laser') {
       P.fireT += .3 / rofK;
@@ -271,6 +271,7 @@ function updatePlayer(dt) {
   if (P.inv > .05 && P.roll <= 0) FXA.once({ x: P.x, y: AIR + .9, z: P.z, s: 5.2 + M.sin(G.t * 9) * .15, f: PX.ring2[0], r: .55, g: .8, b: 1, a: M.min(.5, P.inv * .6) });
   // shield recharge, nanites
   P.shT -= dt; if (P.shT <= 0 && P.sh < P.shMax) P.sh = M.min(P.shMax, P.sh + st.shRate * dt);
+  P.hurtT = (P.hurtT || 0) - dt; if (P.alive && P.hurtT <= 0 && P.hp < P.hpMax) P.hp = M.min(P.hpMax, P.hp + P.hpMax * .16 * dt);
   if (st.u === 'nanites' && P.hp < P.hpMax) P.hp = M.min(P.hpMax, P.hp + (.45 + st.ul * .3) * dt);
   // barrier bubble
   if (st.u === 'barrier') { if (P.barrier <= 0) { P.barT -= dt; if (P.barT <= 0) { P.barrier = 1 + M.floor(st.ul / 2); P.barT = 11 - st.ul } } else FXA.once({ x: P.x, y: AIR + .5, z: P.z, s: 6.5, f: 6, r: .4, g: .8, b: 1, a: .7 }) }
@@ -301,7 +302,8 @@ function damagePlayer(d, x, z) {
   if (P.barrier > 0) { P.barrier--; shockwave(P.x, AIR, P.z, 7, .4, .8, 1); sfx('shield', .5, 1.3); if (P.barrier <= 0) P.barT = 11 - P.st.ul; return true }
   d *= [0, .6, 1, 1.45][S.set.diff] || 1;
   P.shT = 2.6;
-  if (P.sh > 0) { const a = M.min(P.sh, d); P.sh -= a; d -= a; sfx('shield', .45); shockwave(P.x, AIR, P.z, 5, .3, .7, 1) }
+  if (P.sh > 0) { const a = M.min(P.sh, d); P.sh -= a; d -= a; sfx('shield', .45); shockwave(P.x, AIR, P.z, 5, .3, .7, 1); shieldHit(P.sh <= 0); if (P.sh <= 0) sfx('alert', .3, 1.4) }
+  P.hurtT = 3.5; // hull heals after a few seconds without a hit
   if (d > 0) { P.hp -= d; sfx('hull', .6); addTrauma(.35); buzz(2); hitVignette(); sparks(P.x, AIR, P.z, 8, 14) }
   P.flashing = true; P.flashT = .06; playerFlash(true);
   G.tookDmg = true; P.inv = .25;
@@ -414,23 +416,28 @@ const EAMBER = [0, 0, 1, 1, 0, 0, 1, 1, 0];
 // Enemy fire is fast and loud, but most of it is for show: each shot is either "real" (aimed, can hit) or a near miss
 // that is bent to whip past the jet by a jet-width or two. Only real shots collide. Real ones fly a little slower so
 // they can still be dodged.
-const realChance = () => M.min(.3, .12 + G.diff * .03);
+const realChance = () => M.min(.38, .2 + G.diff * .04);
 function eShot(x, z, ang, spd, f = 0, s = 1.1, o = {}) {
   const real = o.real ?? (M.random() < realChance());
   const base = spd * G.bspd;
-  spd = real ? M.max(base * 2, 24) : M.max(base * 3.2, 38);
+  // so fast you barely see them: a crack of light across the screen, a whip-crack as they pass, dirt kicked up beside you
+  spd = real ? M.max(base * 5, 75) : M.max(base * 8, 115);
   if (!real && P.alive) {
     const dx = P.x - x, dz = P.z - z, d = M.hypot(dx, dz), aim = M.atan2(dx, dz);
     let da = ang - aim; while (da > PI) da -= TAU; while (da < -PI) da += TAU;
-    if (M.abs(da) < .45 && d > 3) { const miss = rnd(1.5, 4.2) * (M.random() < .5 ? -1 : 1), px = dz / d, pz = -dx / d; ang = M.atan2(dx + px * miss, dz + pz * miss) }
+    if (M.abs(da) < .45 && d > 3) { const miss = rnd(1.5, 4.2) * (M.random() < .5 ? -1 : 1), px = dz / d, pz = -dx / d; ang = M.atan2(dx + px * miss, dz + pz * miss);
+      // where it lands: rounds that miss kick up dirt or spray beside the jet's shadow a moment later
+      if (M.random() < .35) { const ix = P.x + px * miss + rnd(-1, 1), iz = P.z + pz * miss + rnd(2, 6), tt = d / M.max(base * 8, 115); setTimeoutG(() => { if (!G.on) return; const gx = gX(ix), gz = gZ(iz), wet = isWater(gx, W.s - gz); SOFT.add({ x: gx, y: .3, z: gz, vz: -2, life: .7, s0: .6, s1: 2.4, f0: wet ? 7 : pick(PX.smoke), rot: rnd(TAU), r: wet ? .85 : .5, g: wet ? .9 : .45, b: wet ? .95 : .38, a0: .7, a1: 0, gs: 1 }); sparks(gx, .4, gz, 3, 8, 1, .8, .4, 1) }, tt) }
+      // the crack of a round passing close
+      if (M.abs(miss) < 2.6 && M.random() < .5) setTimeoutG(() => { if (G.on) sfx('uiswoosh', .09, rnd(2.2, 2.8), .06) }, d / M.max(base * 8, 115)) }
   }
   const vx = M.sin(ang) * spd, vz = M.cos(ang) * spd;
   const sh = ESHAPE[f] || ESHAPE[0], tc = EAMBER[f] ? [1, .42, .08] : [1, .2, .12], k = s / 1.1;
   if (M.random() < .6) muzzle(x, AIR + .7, z, M.atan2(vx, -vz), .8, tc[0], tc[1], tc[2]);
   pewSound();
   // fast shots are long tracer streaks; real ones a touch fatter and brighter
-  const L = real ? 2 : 2.8, Wd = real ? .7 : .38;
-  return ESH.add({ x, y: AIR + .6, z, vx, vz, rot: M.atan2(vx, -vz), vr: 0, life: o.life || 4, s0: sh[1] * k * L, s1: sh[1] * k * L, f0: sh[0], sx: sh[2] * Wd, a0: 1, a1: 1,
+  const L = real ? 4.2 : 5.5, Wd = real ? .42 : .28;
+  return ESH.add({ x, y: AIR + .6, z, vx, vz, rot: M.atan2(vx, -vz), vr: 0, life: o.life || 1.2, s0: sh[1] * k * L, s1: sh[1] * k * L, f0: sh[0], sx: sh[2] * Wd, a0: real ? .95 : .7, a1: real ? .95 : .7,
     r: tc[0], g: tc[1], b: tc[2], hc: tc, hr: s * .26, dmg: o.dmg || 10, gr: 0, acc: o.acc || 0, fake: !real });
 }
 let pewLast = 0;
@@ -611,7 +618,7 @@ function shotsVsPlayer() {
   for (const p of ESH.list) {
     if (p.dead) continue;
     if (p.z > FIELD.hz + 3 || p.z < -FIELD.hz - 6 || M.abs(p.x) > FIELD.vw / 2 + 3) { p.dead = true; continue }
-    const d2 = (p.x - P.x) ** 2 + (p.z - P.z) ** 2, hr = .55 + p.hr;
+    const d2 = segD2(P.x, P.z, p), hr = .55 + p.hr; // fast rounds: test the stretch they covered this frame
     if (d2 < hr * hr) { if (p.fake) continue; if (damagePlayer(p.dmg * (G.dmgK || 1))) { p.dead = true; boom(p.x, AIR + .6, p.z, .35) } continue }
     if (gz && !p.gr && d2 < 6.5 && P.roll <= 0) { p.gr = 1; P.od = M.min(100, P.od + (p.fake ? .5 : 1.4) * gz); FXA.add({ x: p.x, y: AIR + 1, z: p.z, life: .25, s0: .9, s1: .1, f0: 4, r: .8, g: .5, b: 1, a0: 1, a1: 0 }) }
   }

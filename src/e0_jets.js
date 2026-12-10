@@ -57,6 +57,18 @@ const FLAMEMAT = new THREE.ShaderMaterial({
     float diamonds = .75 + .25 * sin(a * 28. - uT * 40.);
     gl_FragColor = vec4(c * (1.6 * a * diamonds), a * a); }`
 });
+// alien engines burn in the ship's own colour (same moving shock diamonds, shares the flame clock)
+const FLAMEC = {};
+function flameMatFor(hex) {
+  if (FLAMEC[hex]) return FLAMEC[hex];
+  const c = new THREE.Color(hex);
+  return FLAMEC[hex] = new THREE.ShaderMaterial({ uniforms: { uT: FLAMEMAT.uniforms.uT, uC: { value: c } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: FLAMEMAT.vertexShader,
+    fragmentShader: `varying vec2 vU; uniform float uT; uniform vec3 uC;
+  void main(){ float a = vU.y; float core = pow(a, 3.); vec3 c = mix(uC, vec3(1.), core * .8);
+    float diamonds = .75 + .25 * sin(a * 28. - uT * 40.);
+    gl_FragColor = vec4(c * (1.7 * a * diamonds), a * a); }` });
+}
 const FLAMEGEO = new THREE.ConeGeometry(.5, 1, 12, 1, true).rotateX(-PI / 2).translate(0, 0, .5); // tip toward +z (behind a nose-forward jet)
 async function loadJets3D() {
   await Promise.all(Object.keys(JSCHEME).map(async k => {
@@ -84,25 +96,61 @@ async function loadJets3D() {
     J3[k] = { root, nozzles, tip, fus };
   }));
 }
+
+// ================= alien craft (the player's ships) =================
+// The player is an alien scout fighting Earth's air forces, so the player flies Sketchfab sci-fi craft (credits in
+// CREDITS.md) while the enemies stay real Earth jets. Each model is centred, turned nose to -z and scaled to length 1
+// so it fits the same pipeline as the jets (flames, wingtip vapour, kit), keeping its own textures.
+const ALIEN = { silverwing: { flip: 1, glow: 0x46c8ff }, vtolglider: { flip: 0, glow: 0x9cff6a }, deathrow: { flip: 1, glow: 0xff9a3c }, sonicwing: { flip: 1, glow: 0xb07bff } };
+async function loadAliens3D() {
+  await Promise.all(Object.keys(ALIEN).map(async k => {
+    const raw = await loadGlb('models/st/' + k + '.glb'); raw.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(raw), c = box.getCenter(V3()), sz = box.getSize(V3());
+    const s = 1 / sz.z, root = new THREE.Group(), inner = new THREE.Group();
+    raw.position.sub(c); inner.add(raw); inner.scale.setScalar(s); if (ALIEN[k].flip) inner.rotation.y = PI; root.add(inner);
+    root.updateMatrixWorld(true);
+    const tip = { x: 0, y: 0, z: 0 }, fus = { top: -9, bot: 9, side: 0 }, rear = [];
+    root.traverse(o => {
+      if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
+      for (const mm of [].concat(o.material)) { if ('envMapIntensity' in mm) mm.envMapIntensity = .45 } // glossy black hulls read white under the hangar's bright reflections
+      const n = o.geometry.attributes.normal; if (!n) o.geometry.computeVertexNormals();
+      const p = o.geometry.attributes.position, v = V3(), step = M.max(1, M.floor(p.count / 4000));
+      for (let i = 0; i < p.count; i += step) {
+        v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+        if (M.abs(v.x) > tip.x) { tip.x = M.abs(v.x); tip.z = v.z; tip.y = v.y }
+        if (M.abs(v.x) < .04 && v.z > -.3 && v.z < .2) { fus.top = M.max(fus.top, v.y); fus.bot = M.min(fus.bot, v.y) }
+        if (M.abs(v.z) < .06) fus.side = M.max(fus.side, M.abs(v.x));
+        if (v.z > .38) rear.push(v.clone());
+      }
+    });
+    if (fus.top < -1) { fus.top = .03; fus.bot = -.05 } fus.side = M.min(M.max(fus.side, .05), tip.x * .4);
+    // engines: the back edge of the hull, one either side of the centre (or one in the middle)
+    let nozzles;
+    const side = sg => { const a = rear.filter(v => (sg > 0 ? v.x > .02 : v.x < -.02) && M.abs(v.x) < tip.x * .32); if (a.length < 3) return null; a.sort((p, q) => q.z - p.z); const top = a.slice(0, M.max(3, a.length / 6 | 0)), m = V3(); for (const v of top) m.add(v); m.multiplyScalar(1 / top.length); m.x = M.sign(m.x) * M.min(M.abs(m.x), tip.x * .35); return { p: m, r: .035 } };
+    const L = side(-1), R = side(1);
+    nozzles = L && R ? [L, R] : [{ p: V3(0, 0, .48), r: .05 }];
+    J3[k] = { root, nozzles, tip, fus, keep: 1, alien: 1, glow: ALIEN[k].glow };
+  }));
+}
 // a jet ready to fly: nose toward +z (the game's ship convention), length len
 function jet3D(key, len, scheme) {
-  const J = J3[key], P0 = JPAINT[scheme || JSCHEME[key]];
+  const J = J3[key], P0 = JPAINT[scheme || JSCHEME[key]] || JPAINT[Object.keys(JPAINT)[0]];
   const mats = { main: jetPaintMat(P0[0], P0[3]), sec: jetPaintMat(P0[1], null), acc: jetPaintMat(P0[2], null),
     glass: new THREE.MeshStandardMaterial({ color: 0x1b2733, roughness: .22, metalness: .2, envMapIntensity: 1.6 }), // not glassier: a sharper sun glint overflows the half-float buffer and bloom turns it into black squares
     dark: new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: .55, metalness: .75 }) };
   const m = J.root.clone(true); const parts = {};
   m.traverse(o => {
-    if (o.isMesh) { o.material = mats[o.material.name] || mats.main; o.castShadow = true; o.receiveShadow = true }
+    if (o.isMesh) { if (!J.keep) o.material = mats[o.material.name] || mats.main; o.castShadow = true; o.receiveShadow = true }
     if (/^(flap|stab)_[LR]$|^rudder$/.test(o.name)) parts[o.name] = o;
   });
   m.rotation.y = PI; m.scale.setScalar(len);
   const flames = [];
   for (const n of J.nozzles) {
-    const f = new THREE.Mesh(FLAMEGEO, FLAMEMAT); f.userData.noFlash = true; f.position.copy(n.p); f.scale.set(n.r * 1.7, n.r * 1.7, .2); f.renderOrder = 5; m.add(f); flames.push(f);
-    const g = new THREE.Mesh(FLAMEGEO, FLAMEMAT); g.userData.noFlash = true; g.position.copy(n.p); g.scale.set(n.r * .9, n.r * .9, .12); g.renderOrder = 6; m.add(g); flames.push(g);
+    const FM = J.glow ? flameMatFor(J.glow) : FLAMEMAT; const f = new THREE.Mesh(FLAMEGEO, FM); f.userData.noFlash = true; f.position.copy(n.p); f.scale.set(n.r * 1.7, n.r * 1.7, .2); f.renderOrder = 5; m.add(f); flames.push(f);
+    const g = new THREE.Mesh(FLAMEGEO, FM); g.userData.noFlash = true; g.position.copy(n.p); g.scale.set(n.r * .9, n.r * .9, .12); g.renderOrder = 6; m.add(g); flames.push(g);
   }
   const inner = new THREE.Group(); inner.add(m);
-  inner.userData.jet = { key, len, parts, flames, tip: J.tip, fus: J.fus, nozzles: J.nozzles, mats, thr: .5, vap: 0 };
+  inner.userData.jet = { key, len, parts, flames, tip: J.tip, fus: J.fus, alien: J.alien, nozzles: J.nozzles, mats, thr: .5, vap: 0 };
   inner.userData.flashMat = FLASHMAT;
   return inner;
 }
@@ -150,8 +198,9 @@ function addKit(inner, k) {
   if (J.kit) { m.remove(J.kit); J.kit = null }
   const g = new THREE.Group(); g.name = 'kit'; J.kit = g; J.glow = [];
   const tw = J.tip.x, tz = J.tip.z, ty = J.tip.y || 0, F = J.fus || { top: .02, bot: -.1, side: .08 }, nz = J.nozzles;
-  const top = F.top, mid = (F.top + F.bot) / 2, wy = ty - .014; // wing underside near the tip
-  const wz = s => tz - .1 + (1 - s) * .12;                         // a little forward on swept wings, further in toward the root
+  const top = F.top, mid = (F.top + F.bot) / 2, wy = J.alien ? F.bot - .004 : ty - .014; // under the wing (jets) or the hull (alien craft)
+  // jets: a little forward on swept wings, further in toward the root; alien craft (flying wings, odd shapes): hung under the middle of the hull
+  const wz = s => J.alien ? .02 + s * .1 : tz - .1 + (1 - s) * .12;
   const box = (w, h, d, mat, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o };
   const cyl = (r, l, mat, x, y, z, seg = 10) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, seg).rotateX(PI / 2), mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o };
   const ball = (r, mat, x, y, z) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat); o.position.set(x, y, z); g.add(o); return o };
@@ -173,7 +222,7 @@ function addKit(inner, k) {
   // Primary gun pods under the wings: a second pair from level 4; heavier glowing pods for laser and plasma
   const pod = k.p === 'plasma' || k.p === 'laser', pc = k.pl >= 4 ? 2 : 1;
   for (let i = 0; i < pc; i++) for (const s of [-1, 1]) {
-    const f = .42 + i * .16, x = s * tw * f, z = wz(f), y = wy - .01;
+    const f = .42 + i * .16, x = s * tw * f * (J.alien ? .55 : 1), z = wz(f), y = wy - .01;
     cyl(pod ? .014 : .01, .17, M0.metal, x, y, z);
     if (pod) glow(ball(.012, k.p === 'plasma' ? M0.blue : M0.amber, x, y, z - .09));
     else for (const b of [-.005, .005]) cyl(.0035, .06, M0.plate, x + b, y, z - .11, 6);
@@ -182,7 +231,7 @@ function addKit(inner, k) {
   if (k.sec === 'homing' || k.sec === 'rockets') {
     const n = k.sl >= 3 ? 2 : 1;
     for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
-      const f = .7 + i * .12, x = s * tw * f, z = wz(f) + .02, y = wy - .012;
+      const f = .7 + i * .12, x = s * tw * f * (J.alien ? .55 : 1), z = wz(f) + .02, y = wy - .012;
       if (k.sec === 'homing') { cyl(.008, .13, M0.ord, x, y, z); const c = new THREE.Mesh(new THREE.ConeGeometry(.008, .035, 8).rotateX(-PI / 2), M0.red); c.position.set(x, y, z - .082); g.add(c) }
       else { cyl(.017, .1, M0.ord, x, y, z); for (const b of [-1, 1]) cyl(.005, .01, M0.plate, x + b * .007, y, z - .055, 6) }
     }

@@ -1,10 +1,10 @@
 // ================= game data =================
 // Jets: each has 4 upgrade tracks (Armour, Shield, Engine, Reactor), 5 levels each
 const JETS = {
-  talon: { name: 'Talon', cls: 'Strike Fighter', spr: 'f16', model: 'Striker', tex: 'striker_blue', len: 4.6, hp: 100, sh: 60, spd: 1, bombs: 3, price: 0, lv: 1, perk: 'Balanced and forgiving.', tier: 1 },
-  hornet: { name: 'Hornet', cls: 'Carrier Fighter', spr: 'fa18', model: 'Bob', tex: 'bob_orange', len: 4.2, hp: 80, sh: 70, spd: 1.22, bombs: 3, price: 9000, lv: 4, perk: 'Fast. Roll recharges 30% quicker.', tier: 2, rollK: .7 },
-  rhino: { name: 'Rhino', cls: 'Heavy Striker', spr: 'f15', model: 'Spitfire', tex: 'spitfire_red', len: 5, hp: 165, sh: 90, spd: .88, bombs: 5, price: 16000, lv: 7, perk: 'Tough. +25% missile and rocket damage.', tier: 2, secK: 1.25 },
-  wraith: { name: 'Wraith', cls: 'Stealth Ace', spr: 'f22', model: 'Zenith', tex: 'zenith_red', len: 4.8, hp: 130, sh: 120, spd: 1.14, bombs: 4, price: 32000, lv: 11, perk: '+15% gun damage. Drive fills 25% faster.', tier: 3, priK: 1.15, odK: 1.25 },
+  talon: { name: 'Talon', cls: 'Strike Fighter', spr: 'silverwing', model: 'Striker', tex: 'striker_blue', len: 4.6, hp: 100, sh: 60, spd: 1, bombs: 3, price: 0, lv: 1, perk: 'Balanced and forgiving.', tier: 1 },
+  hornet: { name: 'Hornet', cls: 'Carrier Fighter', spr: 'vtolglider', model: 'Bob', tex: 'bob_orange', len: 4.2, hp: 80, sh: 70, spd: 1.22, bombs: 3, price: 9000, lv: 4, perk: 'Fast. Roll recharges 30% quicker.', tier: 2, rollK: .7 },
+  rhino: { name: 'Rhino', cls: 'Heavy Striker', spr: 'deathrow', model: 'Spitfire', tex: 'spitfire_red', len: 5, hp: 165, sh: 90, spd: .88, bombs: 5, price: 16000, lv: 7, perk: 'Tough. +25% missile and rocket damage.', tier: 2, secK: 1.25 },
+  wraith: { name: 'Wraith', cls: 'Stealth Ace', spr: 'sonicwing', model: 'Zenith', tex: 'zenith_red', len: 4.8, hp: 130, sh: 120, spd: 1.14, bombs: 4, price: 32000, lv: 11, perk: '+15% gun damage. Drive fills 25% faster.', tier: 3, priK: 1.15, odK: 1.25 },
 };
 const JET_ORDER = ['talon', 'hornet', 'rhino', 'wraith'];
 const TRACKS = [

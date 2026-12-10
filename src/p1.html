@@ -195,6 +195,8 @@ h1,h2,h3,.ru{font-family:'Audiowide',sans-serif;font-weight:400;margin:0;letter-
 #msg small{display:block;font-size:.4em;letter-spacing:.2em;color:var(--am);margin-top:6px}
 #warn{position:absolute;inset:0;border:0 solid #ff3a3a;box-shadow:inset 0 0 90px #ff2a2a66;opacity:0;transition:opacity .25s}
 #hitV{position:absolute;inset:0;box-shadow:inset 0 0 120px #ff4a2a;opacity:0}
+#dmgV{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 75% 70% at 50% 50%,#0000 38%,#7a0a0099 72%,#3a0000e6 100%);box-shadow:inset 0 0 90px 20px #b0100088}
+#shV{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 70px 6px #46c8ffaa,inset 0 0 22px 2px #bfefff88}
 /* low hull: a slow red pulse round the edge */
 #hud::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #ff2a1a;opacity:0;transition:opacity .4s}
 body.lowhp #hud::after{animation:lowhp 1.1s ease-in-out infinite}
@@ -386,8 +388,9 @@ body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transit
 
 <div id="hud" class="scr">
   <div class="tl">
-    <div class="gauge"><span class="gl">Hull</span><div class="g"><i id="hpI"></i></div><b id="hpN">100</b></div>
-    <div class="gauge"><span class="gl">Shield</span><div class="g"><i id="shI"></i></div><b id="shN">100</b></div>
+    <!-- no hull or shield numbers: damage shows on screen (red edges) and heals over time, Halo-style -->
+    <div class="gauge" style="display:none"><span class="gl">Hull</span><div class="g"><i id="hpI"></i></div><b id="hpN">100</b></div>
+    <div class="gauge" style="display:none"><span class="gl">Shield</span><div class="g"><i id="shI"></i></div><b id="shN">100</b></div>
     <div class="gauge"><span class="gl">Drive</span><div class="g"><i id="odI"></i></div><b id="odN">0</b></div>
     <div id="obj"></div>
   </div>
@@ -404,7 +407,7 @@ body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transit
   <div id="msg"></div>
   <div id="hint"></div>
   <div id="warn"></div>
-  <div id="hitV"></div>
+  <div id="hitV"></div><div id="dmgV"></div><div id="shV"></div>
   <div id="pops"></div>
 </div>
 
