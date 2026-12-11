@@ -529,6 +529,13 @@ html.jssc #acts .act .n.jssc-n{top:14%!important;right:6%!important;border-radiu
 html.jssc #acts .act.rdy .jssc-fr{filter:drop-shadow(0 0 10px #fff06a)}
 html.jssc #acts .act.dim{opacity:.45}
 html.jssc #acts #aBomb{width:76px;height:80px}
+/* 0.9.1 (Dec 11): hangar tabs sit on a solid strip inside the screen edges, pilot chips on the left of the title (the Showcase chip owns the right), segment text 13 px+, tablets get bigger cards */
+#hgTabs{margin:0 calc(12px + var(--sr)) 8px calc(12px + var(--sl));padding:4px;gap:4px;background:#0b0f13f2;box-shadow:inset 0 0 0 1px #ffffff1a,0 6px 18px #0009;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+#hgTabs .tab{background:#161d24;box-shadow:inset 0 0 0 1px #ffffff1f;color:#c6cfd8;letter-spacing:0;font-size:clamp(13px,2.9vw,15px);padding:10px 2px}
+#hgTabs .tab.on{background:#3a2a08;box-shadow:inset 0 0 0 1px #ffb000;color:var(--am)}
+#title .who{left:calc(14px + var(--sl));right:auto}
+.seg button{font-size:13px}
+@media (min-width:700px) and (min-height:900px){.card{width:min(580px,86vw);padding:26px 28px}.set{gap:14px 20px;font-size:17px}.seg button{font-size:15px;padding:11px 15px;min-height:46px}.set input[type=range]{min-width:210px}#hgTabs .tab{padding:13px 4px}}
 </style>
 <script src="jss-dev.js"></script>
 </head>

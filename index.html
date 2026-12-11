@@ -533,6 +533,13 @@ html.jssc #acts .act .n.jssc-n{top:14%!important;right:6%!important;border-radiu
 html.jssc #acts .act.rdy .jssc-fr{filter:drop-shadow(0 0 10px #fff06a)}
 html.jssc #acts .act.dim{opacity:.45}
 html.jssc #acts #aBomb{width:76px;height:80px}
+/* 0.9.1 (Dec 11): hangar tabs sit on a solid strip inside the screen edges, pilot chips on the left of the title (the Showcase chip owns the right), segment text 13 px+, tablets get bigger cards */
+#hgTabs{margin:0 calc(12px + var(--sr)) 8px calc(12px + var(--sl));padding:4px;gap:4px;background:#0b0f13f2;box-shadow:inset 0 0 0 1px #ffffff1a,0 6px 18px #0009;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+#hgTabs .tab{background:#161d24;box-shadow:inset 0 0 0 1px #ffffff1f;color:#c6cfd8;letter-spacing:0;font-size:clamp(13px,2.9vw,15px);padding:10px 2px}
+#hgTabs .tab.on{background:#3a2a08;box-shadow:inset 0 0 0 1px #ffb000;color:var(--am)}
+#title .who{left:calc(14px + var(--sl));right:auto}
+.seg button{font-size:13px}
+@media (min-width:700px) and (min-height:900px){.card{width:min(580px,86vw);padding:26px 28px}.set{gap:14px 20px;font-size:17px}.seg button{font-size:15px;padding:11px 15px;min-height:46px}.set input[type=range]{min-width:210px}#hgTabs .tab{padding:13px 4px}}
 </style>
 <script src="jss-dev.js"></script>
 </head>
@@ -679,9 +686,30 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
+// ================= pictures on the GPU =================
+// 0.9.1: every picture is checked once as it is handed to the GPU. Copies of the same picture (model files each carry their
+// own copy of shared sheets) share one GPU texture, and none is bigger than the device can spare: phones 512 px, tablets
+// 1024 px (effect sheets keep 1024). Only still pictures are touched; canvases that redraw are left alone.
+const PIC = { kept: 0, shared: 0, shrunk: 0 };
+{
+  const D = window.JSS_DEV || {}, cap = D.phone ? 512 : D.tab ? 1024 : 4096, seen = new WeakSet(), bySig = new Map();
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  const desc = Object.getOwnPropertyDescriptor(THREE.Texture.prototype, 'needsUpdate');
+  const still = im => im && im.width > 0 && ((typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap) || (typeof HTMLImageElement !== 'undefined' && im instanceof HTMLImageElement));
+  const slim = t => {
+    const src = t.source, im = src && src.data; if (!src || seen.has(src) || !still(im)) return; seen.add(src);
+    let k; try { cv.width = cv.height = 12; cx.clearRect(0, 0, 12, 12); cx.drawImage(im, 0, 0, 12, 12); k = im.width + 'x' + im.height + ':' + Array.from(cx.getImageData(0, 0, 12, 12).data, v => v >> 3).join(',') } catch (e) { return }
+    const hit = bySig.get(k); if (hit) { t.source = hit; PIC.shared++; return }
+    const lim = /\/fx\//.test(im.src || '') ? Math.max(cap, 1024) : cap, sc = Math.min(1, lim / Math.max(im.width, im.height));
+    if (sc < 1) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * sc)); c.height = Math.max(1, Math.round(im.height * sc)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); src.data = c; PIC.shrunk++ }
+    seen.add(src); bySig.set(k, src); PIC.kept++;
+  };
+  if (desc && desc.set) Object.defineProperty(THREE.Texture.prototype, 'needsUpdate', { configurable: true, get: desc.get, set(v) { if (v === true) try { slim(this) } catch (e) {} desc.set.call(this, v) } });
+}
+
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.9.0', VERSION_TAG = 'Beta';
+const VERSION = '0.9.1', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -1454,7 +1482,7 @@ const waterMat = new THREE.ShaderMaterial({
   float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
   float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
   float wv(vec2 p){ return n(p*.35 + vec2(uT*.18, uT*.1)) * .6 + n(p*.9 - vec2(uT*.14, -uT*.22)) * .4; }
-  void main(){ vec2 p = vec2(vW.x, mod(vW.y - uS, 4096.));
+  void main(){ vec2 p = vec2(vW.x, vW.y - uS); // uS arrives already wrapped (JS), so no wrap line crosses the screen
     // analytic sine-wave normals (no grid artefacts), slow colour variation from value noise
     vec2 g = vec2(0.);
     // eight gentle swells with uneven directions, their strength drifting in broad patches (no visible grid or repeat)
@@ -1514,7 +1542,7 @@ function updateWorld(dt) {
   for (const ch of W.chunks) if (ch.t0 + CL < bottom && chunkQ <= 0) { buildChunk(ch, W.next); W.next += CL; chunkQ = 2; break }
   chunkQ--;
   placeChunks();
-  waterMat.uniforms.uT.value = W.t; waterMat.uniforms.uS.value = W.s; TERR.uCl.value = W.t;
+  waterMat.uniforms.uT.value = W.t; waterMat.uniforms.uS.value = W.s % 4096; // keeps the numbers small for the iPad's GPU; wraps once every ~10 minutes of flight instead of drawing a seam across the sea at every start TERR.uCl.value = W.t;
   for (const c of CLOUDS) { c.position.z += (W.spd * 1.7 + c.userData.v * 3) * dt; if (c.position.z > FIELD.vh * .5 + 40) { c.position.z = -FIELD.vh * .5 - 40 - rnd(0, 30); c.position.x = rnd(-50, 50) } }
 }
 
@@ -3693,7 +3721,7 @@ function wearLook(cat, k) { (S.look[S.jet] || (S.look[S.jet] = {}))[cat] = k; hg
 function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
-  const s = S.set; if (s.lock === undefined) s.lock = 1; if (s.story === undefined) s.story = 1; if (s.voice === undefined) s.voice = 1; if (s.arc === undefined) s.arc = 0; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const s = S.set; if (s.lock === undefined) s.lock = 1; if (s.story === undefined) s.story = 1; if (s.voice === undefined) s.voice = 1; if (s.arc === undefined) s.arc = 0; if (s.hand === undefined) s.hand = 'r'; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Arcade Mode</span>${seg('arc', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<span>Radio Voices</span>${seg('voice', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
@@ -4487,6 +4515,7 @@ async function boot() {
   // six at a time: starting all ~90 downloads at once (many are big base64 model files) spiked memory on the iPad mini
   let n = 0, nx = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (nx < jobs.length) { const j = jobs[nx++]; await j(); setP(.05 + ++n / jobs.length * .85) } }));
   for (const k of ['turret_Laser_Doble', 'turret_Laser_Quad']) MODELS[k].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.metalness = .6; o.material.roughness = .45 } });
+  if (window.JSS_NOTE) JSS_NOTE('Pictures ' + PIC.kept + ' kept, ' + PIC.shared + ' shared, ' + PIC.shrunk + ' shrunk');
   prepProps(); initFx(); initClouds();
   titleScene(); setHangarJet(S.jet);
   renderer.compile(scene, camera); for (let i = 0; i < 3; i++) { updateWorld(1 / 60); renderMain(); await new Promise(r => requestAnimationFrame(r)) }

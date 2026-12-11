@@ -9,9 +9,30 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
+// ================= pictures on the GPU =================
+// 0.9.1: every picture is checked once as it is handed to the GPU. Copies of the same picture (model files each carry their
+// own copy of shared sheets) share one GPU texture, and none is bigger than the device can spare: phones 512 px, tablets
+// 1024 px (effect sheets keep 1024). Only still pictures are touched; canvases that redraw are left alone.
+const PIC = { kept: 0, shared: 0, shrunk: 0 };
+{
+  const D = window.JSS_DEV || {}, cap = D.phone ? 512 : D.tab ? 1024 : 4096, seen = new WeakSet(), bySig = new Map();
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  const desc = Object.getOwnPropertyDescriptor(THREE.Texture.prototype, 'needsUpdate');
+  const still = im => im && im.width > 0 && ((typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap) || (typeof HTMLImageElement !== 'undefined' && im instanceof HTMLImageElement));
+  const slim = t => {
+    const src = t.source, im = src && src.data; if (!src || seen.has(src) || !still(im)) return; seen.add(src);
+    let k; try { cv.width = cv.height = 12; cx.clearRect(0, 0, 12, 12); cx.drawImage(im, 0, 0, 12, 12); k = im.width + 'x' + im.height + ':' + Array.from(cx.getImageData(0, 0, 12, 12).data, v => v >> 3).join(',') } catch (e) { return }
+    const hit = bySig.get(k); if (hit) { t.source = hit; PIC.shared++; return }
+    const lim = /\/fx\//.test(im.src || '') ? Math.max(cap, 1024) : cap, sc = Math.min(1, lim / Math.max(im.width, im.height));
+    if (sc < 1) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * sc)); c.height = Math.max(1, Math.round(im.height * sc)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); src.data = c; PIC.shrunk++ }
+    seen.add(src); bySig.set(k, src); PIC.kept++;
+  };
+  if (desc && desc.set) Object.defineProperty(THREE.Texture.prototype, 'needsUpdate', { configurable: true, get: desc.get, set(v) { if (v === true) try { slim(this) } catch (e) {} desc.set.call(this, v) } });
+}
+
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.9.0', VERSION_TAG = 'Beta';
+const VERSION = '0.9.1', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================

@@ -247,7 +247,7 @@ const waterMat = new THREE.ShaderMaterial({
   float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
   float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
   float wv(vec2 p){ return n(p*.35 + vec2(uT*.18, uT*.1)) * .6 + n(p*.9 - vec2(uT*.14, -uT*.22)) * .4; }
-  void main(){ vec2 p = vec2(vW.x, mod(vW.y - uS, 4096.));
+  void main(){ vec2 p = vec2(vW.x, vW.y - uS); // uS arrives already wrapped (JS), so no wrap line crosses the screen
     // analytic sine-wave normals (no grid artefacts), slow colour variation from value noise
     vec2 g = vec2(0.);
     // eight gentle swells with uneven directions, their strength drifting in broad patches (no visible grid or repeat)
@@ -307,6 +307,6 @@ function updateWorld(dt) {
   for (const ch of W.chunks) if (ch.t0 + CL < bottom && chunkQ <= 0) { buildChunk(ch, W.next); W.next += CL; chunkQ = 2; break }
   chunkQ--;
   placeChunks();
-  waterMat.uniforms.uT.value = W.t; waterMat.uniforms.uS.value = W.s; TERR.uCl.value = W.t;
+  waterMat.uniforms.uT.value = W.t; waterMat.uniforms.uS.value = W.s % 4096; // keeps the numbers small for the iPad's GPU; wraps once every ~10 minutes of flight instead of drawing a seam across the sea at every start TERR.uCl.value = W.t;
   for (const c of CLOUDS) { c.position.z += (W.spd * 1.7 + c.userData.v * 3) * dt; if (c.position.z > FIELD.vh * .5 + 40) { c.position.z = -FIELD.vh * .5 - 40 - rnd(0, 30); c.position.x = rnd(-50, 50) } }
 }

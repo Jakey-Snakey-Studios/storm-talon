@@ -171,6 +171,7 @@ async function boot() {
   // six at a time: starting all ~90 downloads at once (many are big base64 model files) spiked memory on the iPad mini
   let n = 0, nx = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (nx < jobs.length) { const j = jobs[nx++]; await j(); setP(.05 + ++n / jobs.length * .85) } }));
   for (const k of ['turret_Laser_Doble', 'turret_Laser_Quad']) MODELS[k].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.metalness = .6; o.material.roughness = .45 } });
+  if (window.JSS_NOTE) JSS_NOTE('Pictures ' + PIC.kept + ' kept, ' + PIC.shared + ' shared, ' + PIC.shrunk + ' shrunk');
   prepProps(); initFx(); initClouds();
   titleScene(); setHangarJet(S.jet);
   renderer.compile(scene, camera); for (let i = 0; i < 3; i++) { updateWorld(1 / 60); renderMain(); await new Promise(r => requestAnimationFrame(r)) }
