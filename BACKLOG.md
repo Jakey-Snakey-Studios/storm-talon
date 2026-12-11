@@ -5,7 +5,7 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 
 ## P1 (Before 1.0)
 - [ ] Jacob's device sign-off: a 30-minute play on the iPad mini and an iPhone from the Home Screen (heat, memory, frame drops, anything that looks off) — Dec 11, release gate
-- [ ] Full automated QA pass at iPhone landscape, portrait and iPad (menu crawl, touch, no clipping, turn card, showcase mode, texture memory) — Dec 11, QA. Partly done 0.9.1: iPad mini 6 portrait and iPhone 15 Pro portrait checked (title, hangar tabs, settings, operations, first mission) in a cloud browser with software graphics; Credits, results screen, landscape turn card and Showcase mode still to check
+- [ ] Full automated QA pass at iPhone landscape, portrait and iPad (menu crawl, touch, no clipping, turn card, showcase mode, texture memory) — Dec 11, QA. Partly done 0.9.1: iPad mini 6 portrait and iPhone 15 Pro portrait checked (title, hangar tabs, settings, operations, first mission, Credits, results screen, iPad turn card) in a cloud browser with software graphics, no errors; Showcase mode still to check
 - [ ] Offline check: play a mission with the network off after saving it in the Showcase's Offline Mode, then reload and confirm the pilot is kept — Dec 11, release gate
 
 ## P2 (Jacob Asked)
