@@ -48,3 +48,8 @@ Models were reduced to 25,000 triangles or fewer with 512px textures for phones 
 
 ## Gun Upgrades (2D)
 Gun, turret and rocket pod models: Quaternius (quaternius.com), CC0 public domain (Sci-Fi Modular Gun Pack and Cyberpunk Game Kit turrets), rendered top-down to sprites in `2d/guns/`.
+
+## Added For 0.9.0
+- Stealth Tank by artmanbox and Mammoth Tank Mk II by GoobNoob (Sketchfab, CC BY 4.0) are the heavy ground units; both listed above and now also in the in-game Credits.
+- Button icons: game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0 (https://game-icons.net), via the studio Control Kit (src/jss_ctl.js).
+- Radio voices: Kokoro text-to-speech (Apache 2.0), voices af_nicole, am_adam and am_eric, processed for radio (voice/).
