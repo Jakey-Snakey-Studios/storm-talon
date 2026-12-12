@@ -606,6 +606,16 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
 #ops .mcard.lock::after{content:'';width:12px;height:14px;flex:none;background:currentColor;opacity:.7;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M3 6V4a3 3 0 016 0v2h1v8H2V6zm1.5 0h3V4a1.5 1.5 0 00-3 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M3 6V4a3 3 0 016 0v2h1v8H2V6zm1.5 0h3V4a1.5 1.5 0 00-3 0z'/%3E%3C/svg%3E") center/contain no-repeat}
 #settings .btns{display:flex;justify-content:center}#settings .btns .btn{flex:0 1 320px;width:100%}
 #secTabs,#hgTabs{justify-content:flex-start;justify-content:safe center}
+/* 0.9.8: no visible scrollbars anywhere (panels still scroll by touch, wheel or drag when they must); hangar upgrade rows compact so the ship panel fits without scrolling */
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}
+#hgR .up{padding:5px 8px!important;margin-bottom:4px!important;min-height:0}
+#hgR .up .btn,#hgR .up button{min-height:32px!important;padding:5px 12px!important}
+#hgR .stat{margin:1px 0}#hgR .sec{margin:4px 2px 3px!important}
+#hgR .upg{display:grid;grid-template-columns:1fr 1fr;gap:5px}#hgR .upg .up{margin:0!important;gap:6px}
+#hgR .upg .up .t b{font-size:13px}#hgR .upg .up .ic{font-size:15px!important}
+#hgR .stats2{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}#hgR .stats2 .stat{min-width:0}
+#hgR .upg .up{min-width:0;overflow:hidden}#hgR .upg .up .t{min-width:0;flex:1}#hgR .upg .up .btn,#hgR .upg .up button{flex:none;padding:5px 8px!important}
+@media (max-width:440px){#hgR .upg .up{padding:5px 6px!important;gap:4px}#hgR .upg .up .ic{display:none}#hgR .upg .up .t b{font-size:12px}}
 </style>
 <script src="jss-dev.js"></script>
 </head>
@@ -3938,11 +3948,11 @@ function renderHangar0() {
     L.innerHTML = '<div class="sec">Ships</div><div class="strip">' + JET_ORDER.map(k => { const j = JETS[k], own = !!S.jets[k], lock = S.lv < j.lv; return `<button class="item${hgJet === k ? ' on' : ''}${lock && !own ? ' lock' : ''}" data-jet="${k}"><span class="ic jthumb"${lock && !own ? '' : ` style="background-image:url(fx/jets/${j.spr}.webp)"`}>${lock && !own ? '🔒' : ''}</span><span class="t"><b>${j.name}</b><span>${j.cls}${own ? (S.jet === k ? ' · Flying' : ' · Owned') : lock ? ' · Level ' + j.lv : ' · ' + fmt(j.price)}</span></span></button>` }).join('') + '</div>';
     const j = JETS[hgJet], own = S.jets[hgJet], up = own || { a: 0, s: 0, e: 0, r: 0 };
     const hp = j.hp * (1 + .15 * up.a), sh = j.sh * (1 + .18 * up.s), sp = j.spd * (1 + .06 * up.e), rf = 1 + .06 * up.r;
-    let h = `<div class="sec">${j.name} · ${j.cls}</div><div class="mu" style="font-size:13px;margin-bottom:6px">${j.perk}</div>` + statRows([['Hull', hp, 300], ['Shield', sh, 250], ['Speed', sp, 1.8, 0, M.round(sp * 100) + '%'], ['Fire Rate', rf, 1.5, 0, M.round(rf * 100) + '%'], ['Mega Bombs', j.bombs + perk('pay'), 6]]);
+    let h = `<div class="mu" style="font-size:13px;margin-bottom:5px">${j.perk}</div><div class="stats2">` + statRows([['Hull', hp, 300], ['Shield', sh, 250], ['Speed', sp, 1.8, 0, M.round(sp * 100) + '%'], ['Fire Rate', rf, 1.5, 0, M.round(rf * 100) + '%'], ['Mega Bombs', j.bombs + perk('pay'), 6]]) + '</div>';
     if (own) {
-      h += '<div class="sec">Upgrades</div>' + TRACKS.map(t => { const lv = up[t.k], max = lv >= 5, c = max ? 0 : trackCost(hgJet, lv + 1); return `<div class="up"><span class="ic" style="font-size:18px">${t.ic}</span><div class="t"><b>${t.name}</b><div class="mu" style="font-size:13px">${t.d}</div>${pips(lv)}</div>${max ? '<span class="mu" style="font:400 13px Audiowide">MAX</span>' : `<button class="btn sm${S.cr < c ? ' dis' : ''}" data-cost="${c}" data-up="${t.k}">${costTag(c)}</button>`}</div>` }).join('');
-      { const sp = SPECIALS[hgJet]; h += `<div class="sec">Rampage Special</div><div class="statl"><b>${sp.n}</b> · ${sp.d}</div>`;
-        if (S.asc[hgJet]) h += '<div class="trait"><b>Ascended</b> · +15% damage and hull, +5% crit</div>'; else if (TRACKS.every(t => up[t.k] >= 5)) h += `<button class="btn pri" style="width:100%;margin-top:8px" data-ascend="1">Ascend · ${costTag(20000)}</button>`; else h += '<div class="mu" style="font-size:13px">Max all four upgrades to Ascend.</div>' }
+      h += '<div class="sec">Upgrades</div><div class="upg">' + TRACKS.map(t => { const lv = up[t.k], max = lv >= 5, c = max ? 0 : trackCost(hgJet, lv + 1); return `<div class="up"><span class="ic" style="font-size:18px">${t.ic}</span><div class="t"><b>${t.name}</b><div class="mu" style="font-size:13px">${t.d}</div>${pips(lv)}</div>${max ? '<span class="mu" style="font:400 13px Audiowide">MAX</span>' : `<button class="btn sm${S.cr < c ? ' dis' : ''}" data-cost="${c}" data-up="${t.k}">${costTag(c)}</button>`}</div>` }).join('') + '</div>';
+      { const sp = SPECIALS[hgJet]; h += `<div class="sec">Rampage Special</div><div class="statl"><b>${sp.n}</b> · ${sp.d}${S.asc[hgJet] || TRACKS.every(t => up[t.k] >= 5) ? '' : ' <span class="mu">· Max all upgrades to Ascend</span>'}</div>`;
+        if (S.asc[hgJet]) h += '<div class="trait"><b>Ascended</b> · +15% damage and hull, +5% crit</div>'; else if (TRACKS.every(t => up[t.k] >= 5)) h += `<button class="btn pri" style="width:100%;margin-top:8px" data-ascend="1">Ascend · ${costTag(20000)}</button>`; }
       h += S.jet === hgJet ? '<div class="mu" style="text-align:center;margin-top:8px">Flying Now</div>' : `<button class="btn pri" style="width:100%;margin-top:8px" data-fly="${hgJet}">Fly This Ship</button>`;
     } else if (S.lv < j.lv) h += `<div class="mu" style="text-align:center;margin-top:12px">Unlocks at Pilot Level ${j.lv}</div>`;
     else h += `<button class="btn pri${S.cr < j.price ? ' dis' : ''}" data-cost="${j.price}" style="width:100%;margin-top:12px" data-buyjet="${hgJet}">Buy · ${costTag(j.price)}</button>`;
