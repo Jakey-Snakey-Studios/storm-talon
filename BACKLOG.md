@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.9.2
+Stage: Beta   Current version: 0.9.3
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -11,12 +11,20 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - (nothing open)
 
 ## P3 (Polish And Ideas)
-- [ ] Gameplay draw calls are about 230–250 on the iPad mini (the studio aims for about 150): merge or instance repeated ground props — found Dec 12 during the Meshy perf check
-- [ ] Meshy tank keeps its own desert paint in every biome; a snow and green variant would sit better in the arctic and coast — Dec 12
+- [ ] Draw calls still above the ~150 budget after 0.9.3 (test scene ~295–335): enemy planes still draw 4 paint parts plus engine flames each — see Proposals (shared planes)
 - [ ] Old test pages (play.html, play3d.html, water.html, picks.html) still ship with the game; retire them once Jacob is done with them — tidy
 - [ ] If Storm Talon goes to the App Store like Wreck Rally: Capacitor project, bundle ID, developer tools left out of the build, listing and screenshots — ask Jacob
 
+## Proposals (Jacob To Decide)
+- **Shared Planes (Instancing):** draw every enemy plane of one type, and all engine flames, in one go instead of one by one. Would bring busy fights to about the 150 draw-call budget on the iPad mini. Medium session; flap animation on enemy planes is lost (too small to see from above). — Dec 12
+- **Real Fire Explosion Flipbook:** bake a Blender smoke-and-fire explosion seen from the game's top-down camera (the recipe proven in Major Invasion 0.9.3) and add a recorded sub-bass hit from the Sonniss library, so blasts look like rolling fire, not soft yellow puffs. Needs Jacob's laptop (Blender, Game Assets). Medium session. — Dec 12
+- **Quiet Difficulty Helper:** like Panzer Dragoon Zwei, watch how a run is going (hits taken, lives lost) and gently thin enemy fire or toughness for a player who is struggling, without a menu, so Jakey can finish missions on his own. Small to medium session. — Dec 12
+
 ## Done
+- [x] Bigger explosions, hit-stop and low boom on big kills — 0.9.3
+- [x] Still parts of ground units and enemy planes joined into one piece each: about 23% fewer draw calls in a busy test scene — 0.9.3
+- [x] Meshy tank and SAM launcher repainted per biome (olive on the coast, winter grey in the arctic) — 0.9.3
+- [x] Last 12 px hangar text raised to 13 px — 0.9.3
 - [x] Meshy models in the game: tank, bunker, fuel tower, SAM launcher, patrol gunboat (perf checked at iPad mini and phone portrait) — 0.9.2
 - [x] Automated QA pass at iPad mini 6 and iPhone 15 Pro portrait (title, hangar, settings, operations, mission, Credits, results, turn card, Showcase mode autopilot, texture memory), cloud browser with software graphics, no errors — 0.9.1
 - [x] Hangar tabs see-through and cut off at the screen edges (laptop graphics check, Dec 11) — 0.9.1

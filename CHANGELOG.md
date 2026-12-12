@@ -2,6 +2,13 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.9.3 — 2026-12-12 · Beta
+- Bigger explosions: every kill throws a larger fireball with darker smoke behind it, and the white flash no longer swallows the blast. Fuel tanks and depots go up in a second, larger fireball.
+- Big kills (large planes, bunkers, hangars, fuel and depots) now freeze the action for a split second (hit-stop) with a deep low boom under the explosion. Off with Reduce Motion.
+- Lighter on the iPad mini: still parts of tanks, trucks, buildings and enemy planes are joined into one piece each. Same test scene: about 440 to 335 draw calls on the coast, 385 to 295 in the desert, 390 to 300 in the arctic (about a quarter fewer).
+- The Meshy battle tank and SAM launcher wear olive drab on the coast and winter grey in the arctic, instead of desert tan everywhere.
+- The last 12 px text in the hangar (upgrade notes, paint labels, pilot XP, cards and feats) is now 13 px.
+
 ## 0.9.2 — 2026-12-12 · Beta
 - New enemy models from Meshy: a heavy battle tank (its turret tracks your ship), a sandbagged concrete bunker, a fuel tower, a mobile SAM launcher at some anti-air sites, and a patrol gunboat that replaces the old tugboat.
 - The new models keep their own detailed paint, load with the rest of the game, and fall back to the old models if a file can't load.
