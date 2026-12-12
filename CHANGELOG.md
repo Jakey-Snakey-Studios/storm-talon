@@ -7,6 +7,7 @@ Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished
 - The STORM TALON logo scales to the column it sits in, so it is never cut off (desktop, iPhone, iPad and short windows).
 - Title layout: the logo and menu sit higher, and the title ship is placed in clear sky under the menu (or beside the column on a short computer window), so it never sits behind the Credits button.
 - "Earth Invasion" sits on a dark cut-corner plate with a shadow, so it reads over bright shorelines.
+- iPads held sideways now play in the Wide Stage column instead of showing the turn-upright card (phones still ask to be turned upright).
 - Credits list what's new in this version.
 
 ## 0.9.3 — 2026-12-12 · Beta

@@ -703,7 +703,7 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> Kokoro text-to-speech voices (Apache 2.0), processed for radio.</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.9.4:</b> the game fills a computer window (Wide Stage), the logo always fits, the title ship flies clear of the menu, and Earth Invasion sits on a dark plate.</div>
+  <div><b>What's New In 0.9.4:</b> the game fills a computer window (Wide Stage), iPads play sideways too, the logo always fits, the title ship flies clear of the menu, and Earth Invasion sits on a dark plate.</div>
   <div style="opacity:.75">Jakey Snakey Studios · Version <span id="cVer"></span></div>
   <div class="btns"><button class="btn pri" data-close>Close</button></div>
 </div></div>
@@ -862,9 +862,11 @@ function VW() { return document.body.classList.contains('col') ? document.body.c
 function portraitMode() {
   const land = window.innerWidth > window.innerHeight * .9;
   const sc = /showcase/.test(location.hash);   /* the showcase plays the demo in whatever way the phone is held */
-  document.body.classList.toggle('col', land && (!IS_TOUCH || sc));
-  document.body.classList.toggle('turn', land && IS_TOUCH && !sc);
-  if (land && IS_TOUCH && !sc) { try { if (G.on && !G.paused && SCREEN === 'hud') pauseGame(true) } catch (e) { } }
+  // 0.9.4: tablets held sideways (iPad) play in the Wide Stage column too; only phones still get the turn-upright card
+  const tab = IS_TOUCH && Math.min(screen.width, screen.height) >= 600, turn = land && IS_TOUCH && !sc && !tab;
+  document.body.classList.toggle('col', land && !turn);
+  document.body.classList.toggle('turn', turn);
+  if (turn) { try { if (G.on && !G.paused && SCREEN === 'hud') pauseGame(true) } catch (e) { } }
 }
 try { screen.orientation.lock('portrait').catch(() => { }) } catch (e) { }
 let RZ_KEY = '';
@@ -4683,7 +4685,7 @@ boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; con
 })();
 </script>
 
-<script>window.JSS_CFG={slug:'storm-talon',title:'#title.on',orient:'portrait',hideOwnTurn:'#turn',uiSfx:false}</script>
+<script>window.JSS_CFG={slug:'storm-talon',title:'#title.on',orient:'portrait',hideOwnTurn:'#turn',uiSfx:false,tabletAny:true}</script>
 <!-- JSS-SHELL v2 (Jakey Snakey Studios, Dec 9 2026). The same block in every studio game; only JSS_CFG changes.
      1) Showcase chip: always top-right, title screen only, studio site only.
      2) Turn card: shows the instant the phone is the wrong way round, stays up until the screen has finished
@@ -4730,7 +4732,7 @@ boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; con
     if (SC || C.noTurn) { rot = document.createElement('div'); rot.id = 'jssRotOff' } else document.body.appendChild(rot);
     var coarse = window.matchMedia && matchMedia('(pointer:coarse)'), lastW = 0, lastH = 0, stableT = 0, settleRaf = 0, fadeT = 0;
     function size() { var v = window.visualViewport; return [Math.round(v ? v.width : innerWidth), Math.round(v ? v.height : innerHeight)] }
-    function wrong() { if (!(coarse && coarse.matches)) return false; var s = size(); return want === 'portrait' ? s[0] > s[1] * .9 : s[1] > s[0] }
+    function wrong() { if (!(coarse && coarse.matches) || (C.tabletAny && DEV === 'iPad')) return false; var s = size(); return want === 'portrait' ? s[0] > s[1] * .9 : s[1] > s[0] }
     function settle() { // wait for the size to stop changing for 350 ms, then fade the card off
       cancelAnimationFrame(settleRaf); stableT = performance.now();
       (function tick() {

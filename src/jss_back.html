@@ -1,5 +1,5 @@
 
-<script>window.JSS_CFG={slug:'storm-talon',title:'#title.on',orient:'portrait',hideOwnTurn:'#turn',uiSfx:false}</script>
+<script>window.JSS_CFG={slug:'storm-talon',title:'#title.on',orient:'portrait',hideOwnTurn:'#turn',uiSfx:false,tabletAny:true}</script>
 <!-- JSS-SHELL v2 (Jakey Snakey Studios, Dec 9 2026). The same block in every studio game; only JSS_CFG changes.
      1) Showcase chip: always top-right, title screen only, studio site only.
      2) Turn card: shows the instant the phone is the wrong way round, stays up until the screen has finished
@@ -46,7 +46,7 @@
     if (SC || C.noTurn) { rot = document.createElement('div'); rot.id = 'jssRotOff' } else document.body.appendChild(rot);
     var coarse = window.matchMedia && matchMedia('(pointer:coarse)'), lastW = 0, lastH = 0, stableT = 0, settleRaf = 0, fadeT = 0;
     function size() { var v = window.visualViewport; return [Math.round(v ? v.width : innerWidth), Math.round(v ? v.height : innerHeight)] }
-    function wrong() { if (!(coarse && coarse.matches)) return false; var s = size(); return want === 'portrait' ? s[0] > s[1] * .9 : s[1] > s[0] }
+    function wrong() { if (!(coarse && coarse.matches) || (C.tabletAny && DEV === 'iPad')) return false; var s = size(); return want === 'portrait' ? s[0] > s[1] * .9 : s[1] > s[0] }
     function settle() { // wait for the size to stop changing for 350 ms, then fade the card off
       cancelAnimationFrame(settleRaf); stableT = performance.now();
       (function tick() {

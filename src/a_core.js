@@ -149,9 +149,11 @@ function VW() { return document.body.classList.contains('col') ? document.body.c
 function portraitMode() {
   const land = window.innerWidth > window.innerHeight * .9;
   const sc = /showcase/.test(location.hash);   /* the showcase plays the demo in whatever way the phone is held */
-  document.body.classList.toggle('col', land && (!IS_TOUCH || sc));
-  document.body.classList.toggle('turn', land && IS_TOUCH && !sc);
-  if (land && IS_TOUCH && !sc) { try { if (G.on && !G.paused && SCREEN === 'hud') pauseGame(true) } catch (e) { } }
+  // 0.9.4: tablets held sideways (iPad) play in the Wide Stage column too; only phones still get the turn-upright card
+  const tab = IS_TOUCH && Math.min(screen.width, screen.height) >= 600, turn = land && IS_TOUCH && !sc && !tab;
+  document.body.classList.toggle('col', land && !turn);
+  document.body.classList.toggle('turn', turn);
+  if (turn) { try { if (G.on && !G.paused && SCREEN === 'hud') pauseGame(true) } catch (e) { } }
 }
 try { screen.orientation.lock('portrait').catch(() => { }) } catch (e) { }
 let RZ_KEY = '';
