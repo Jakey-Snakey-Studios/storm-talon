@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.9.6
+Stage: Beta   Current version: 0.9.7
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -24,6 +24,7 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - **Quiet Difficulty Helper:** like Panzer Dragoon Zwei, watch how a run is going (hits taken, lives lost) and gently thin enemy fire or toughness for a player who is struggling, without a menu, so Jakey can finish missions on his own. Small to medium session. — Dec 12
 
 ## Done
+- [x] Feels funner: kill rhythm, no dead air, fewer glowing pickups (review: https://claude.ai/artifact/F4e6zmZUgsKhfRpbkouQLT) — Jacob, Dec 12 — 0.9.7
 - [x] Bullets stop at enemies / lines and balls: hitscan tracers, no orb sprites, slimmer enemy fire — Jacob, Dec 12 — 0.9.6
 - [x] Not dying fast enough: toughness and first-second damage — Jacob, Dec 12 — 0.9.6
 - [x] Bad at the start, better later: fewer targets at the start, no point light, touch effects start at 75% — Jacob, Dec 12 — 0.9.6 (confirm with #bench on the iPad)

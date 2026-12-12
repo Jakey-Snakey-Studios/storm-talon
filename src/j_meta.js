@@ -110,8 +110,8 @@ function updateMedals(dt) {
       popAt(m.x, AIR + .5, m.z, fmt(v), v >= 5000 ? 'big' : ''); sfx('pickup', .18, 1.4 + G.medal * .08, .03); G.medal = M.min(G.medal + 1, MED_V.length - 1); G.brk = M.min(100, G.brk + 2); if (v >= 10000) unlockAch('goldchain'); MEDALS.splice(i, 1); continue }
     if (m.z > FIELD.hz + 2) { MEDALS.splice(i, 1); if (G.medal > (card('c_med') ? 1 : 0)) { G.medal = card('c_med') ? 1 : 0; hint('Chain Lost') } continue }
     const tier = M.min(G.medal, 6), c = ['#c98a4a', '#d9dde2', '#ffd24a', '#5fe08a', '#4fa8ff', '#b07bff', '#ffffff'][tier], col = new THREE.Color(c), s = 1.3 + tier * .15;
-    FXA.once({ x: m.x, y: AIR + .5, z: m.z, s: s * 1.6, f: PX.soft, r: col.r, g: col.g, b: col.b, a: .5 });
-    FXA.once({ x: m.x, y: AIR + .6, z: m.z, s, sx: .55 + .45 * M.abs(M.cos(m.t * 5)), f: PX.flare, rot: PI / 4, r: col.r, g: col.g, b: col.b, a: 1 });
+    FXA.once({ x: m.x, y: AIR + .5, z: m.z, s: s * .9, f: PX.soft, r: col.r, g: col.g, b: col.b, a: .22 }); // 0.9.7: a faint sheen, not a glowing ball
+    FXA.once({ x: m.x, y: AIR + .6, z: m.z, s: s * .85, sx: .2 + .8 * M.abs(M.cos(m.t * 6)), f: PX.flare, rot: PI / 4, r: col.r, g: col.g, b: col.b, a: 1 });
   }
 }
 

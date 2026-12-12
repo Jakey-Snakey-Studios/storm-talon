@@ -206,7 +206,7 @@ function calcStats0() {
     hp: j.hp * (1 + .15 * up.a) * (1 + .08 * perk('hull')), sh: j.sh * (1 + .18 * up.s), shRate: (7 + up.s * 2.2) * (1 + .2 * perk('rech')),
     spd: 30 * j.spd * (1 + .06 * up.e) * (1 + .05 * perk('aft')), rof: (1 + .06 * up.r) * (1 + .06 * perk('rof')),
     // guns hit softer (Jacob, Dec 9): enemies take longer to bring down, so fights last and the fire looks busier
-    pdmg: .6 * (j.priK || 1) * (1 + .06 * perk('dmg')), sdmg: .75 * (j.secK || 1) * (1 + .15 * perk('war')), crit: perk('crit') ? .12 : 0,
+    pdmg: .85 * (j.priK || 1) * (1 + .06 * perk('dmg')), sdmg: .75 * (j.secK || 1) * (1 + .15 * perk('war')), crit: perk('crit') ? .12 : 0,
     roll: 3.2 * (j.rollK || 1) * (1 - .12 * perk('eva')), odK: (j.odK || 1), graze: perk('graze'), ghost: perk('ghost'),
     cr: (1 + .08 * perk('salv')) * (S.eq.u === 'magnet' ? 1.1 + .02 * lvOf('magnet') : 1),
     bombs: j.bombs + perk('pay'),
@@ -287,7 +287,7 @@ function armourHit(x, z, p, e) {
 }
 // ---- auto lock-on: a narrow window straight ahead. The nearest target inside it gets a bracket and every barrel
 // toes in on it, so the fire converges into one focused stream. Outside the window the guns fire straight.
-const LOCK = { win: .15, keep: .22, max: .2 };
+const LOCK = { win: .26, keep: .34, max: .3 }; // 0.9.7: wider assist so what's roughly ahead gets hit (Sky Force-style forgiveness)
 function lockList() { const a = []; for (const e of ENEMIES) if (e.alive && !e.dis) a.push(e); const B = G.boss; if (B) { for (const pt of B.parts || []) if (pt.alive && pt.on !== false && pt.sx !== undefined) a.push(pt); if (B.core && B.core.alive && B.core.on !== false && B.core.sx !== undefined) a.push(B.core) } return a }
 function lockScan(dt) {
   if (S.set.lock === 0) { P.lock = null; return }
@@ -315,7 +315,7 @@ function fireWeapons(dt) {
       // high-velocity cannon: long thin tracer streaks at about twice the old speed, barrels firing in turn so the
       // fire reads as solid streams, not rows of dots. Same damage per second as before.
       P.fireT += .0425 / rofK; snd = 'cannon';
-      const lanes = [[[-.45, 0], [.45, 0]], [[-.6, 0], [0, 0], [.6, 0]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02]], [[-.4, 0], [.4, 0], [0, 0], [-1.1, -.035], [1.1, .035]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]], [[-.4, 0], [.4, 0], [0, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]]][L - 1];
+      const lanes = [[[-.45, -.03], [.45, .03]], [[-.6, 0], [0, 0], [.6, 0]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02]], [[-.4, 0], [.4, 0], [0, 0], [-1.1, -.035], [1.1, .035]], [[-.4, 0], [.4, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]], [[-.4, 0], [.4, 0], [0, 0], [-1, -.02], [1, .02], [-1.4, -.06], [1.4, .06]]][L - 1];
       P.rnd = (P.rnd || 0) + 1; const half = P.rnd % 2, pc = P.pcol || (P.pcol = alienCol());
       lanes.forEach(([ox, a], i) => { if (i % 2 !== half && lanes.length > 1) return;
         // every round is a little different, and every few an overcharged one goes out: the stream never looks stamped
@@ -722,7 +722,7 @@ const EAMBER = [0, 0, 1, 1, 0, 0, 1, 1, 0];
 // Enemy fire is fast and loud, but most of it is for show: each shot is either "real" (aimed, can hit) or a near miss
 // that is bent to whip past the jet by a jet-width or two. Only real shots collide. Real ones fly a little slower so
 // they can still be dodged.
-const realChance = () => M.min(.38, .2 + G.diff * .04);
+const realChance = () => M.min(.4, .23 + G.diff * .04); // 0.9.7: enemies die faster, so a few more of their rounds are real
 function eShot(x, z, ang, spd, f = 0, s = 1.1, o = {}) {
   const real = o.real ?? (M.random() < realChance());
   const base = spd * G.bspd;
@@ -753,7 +753,7 @@ function pewBurst(e, n) {
   for (let i = 0; i < n; i++) setTimeoutG(() => { if (!e.alive || !P.alive) return; const x = e.sx, z = e.air ? e.z + e.r * .6 : e.sz; eShot(x, z, aimAt(x, z) + rnd(-.12, .12), 14, e.air ? 0 : 3, 1.05, { real: false }) }, i * .06);
 }
 // enemies are built to last long enough to fight back: small craft gain the most, big ones less (they were already tough)
-const toughK = hp => clamp(1.75 - (hp - 20) / 100 * .6, 1.15, 1.75); // 0.9.6: was 1.5–2.6x; with every round landing (hitscan) kills were too slow
+const toughK = hp => clamp(.8 + hp / 90, 1, 2.2); // 0.9.7: popcorn (drones, trucks, boats) pops in a few rounds again; big ones stay events // 0.9.6: was 1.5–2.6x; with every round landing (hitscan) kills were too slow
 const aimAt = (x, z) => M.atan2(P.x - x, P.z - z);
 function fan(x, z, n, spread, spd, f, s, base) { const a0 = base ?? aimAt(x, z); for (let i = 0; i < n; i++) eShot(x, z, a0 + (n > 1 ? -spread / 2 + spread * i / (n - 1) : 0), spd, f, s) }
 function ring(x, z, n, spd, f, s, off = 0) { for (let i = 0; i < n; i++) eShot(x, z, off + TAU * i / n, spd, f, s) }
@@ -976,7 +976,7 @@ function updatePicks(dt) {
     if (!k.m) k.m = crateMesh(k.type, k);
     const bc = k.item ? (k.bc || (k.bc = new THREE.Color(RAR.find(r => r.k === k.item.r).col).toArray())) : CRATECOL[k.type] || [1, 1, 1], pul = .5 + .5 * M.sin(k.t * 6), fade = k.t > 19 ? (M.sin(k.t * 22) > 0 ? 1 : .25) : 1, X = k.x, Z = k.z, Yc = AIR + 1.2 + M.sin(k.t * 2.2) * .2;
     k.m.visible = fade > .5; k.m.position.set(X, Yc, Z); k.m.children[0].rotation.set(k.t * 1.6, k.t * 2.1, 0); k.m.children[1].rotation.set(PI / 2 + M.sin(k.t * 1.7) * .5, k.t * 2.6, 0); k.m.scale.setScalar(1 + pul * .12 + M.max(0, .5 - k.t) * 1.2);
-    FXA.once({ x: X, y: Yc - .4, z: Z, s: 8 + pul * 2, f: PX.soft, r: bc[0] * .8, g: bc[1] * .8, b: bc[2] * .8, a: (.3 + pul * .15) * fade });
+    FXA.once({ x: X, y: Yc - .4, z: Z, s: 4.5 + pul, f: PX.soft, r: bc[0] * .8, g: bc[1] * .8, b: bc[2] * .8, a: (.16 + pul * .08) * fade }); // 0.9.7: smaller halo
     FXA.once({ x: X, y: Yc - .1, z: Z, s: 6, f: PX.ring, rot: k.t * 2, r: bc[0], g: bc[1], b: bc[2], a: .85 * fade });
     FXA.once({ x: X, y: Yc + .9, z: Z, s: 2.4 + pul * 1.6, f: PX.flare, rot: -k.t * 3, r: bc[0], g: bc[1], b: bc[2], a: (.35 + pul * .4) * fade });
     FXA.once({ x: X, y: Yc - .3, z: Z - 3.2, s: 7, sx: .09, f: PX.soft, r: bc[0], g: bc[1], b: bc[2], a: .5 * fade });

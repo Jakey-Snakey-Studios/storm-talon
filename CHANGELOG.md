@@ -2,6 +2,14 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.9.7 — 2026-12-12 · Beta
+Jacob: "review it, it needs to feel funner." Same mission, same 60 s, same autopilot, 0.9.6 against 0.9.7: kills 151 → 329; seconds with no kill 10 → 2; median time to kill a mech 8.2 → 2.2 s, a gunship 8.9 → 3.0 s, a drone 2.1 → 0.9 s.
+- Base gun damage up 40% (0.6 → 0.85x). Toughness is 1x for small enemies, rising to 2.2x for the biggest, so popcorn pops and bombers and heavies stay events.
+- Wider lock-on (0.15 → 0.26 rad to acquire), and the two starting guns spread slightly.
+- No dead air: when fewer than four aircraft are on screen the next wave comes at once, and waves come every 2.6–3.8 s (was 3.4–5).
+- Power-ups drop at most once every 6 s (a forced drop after 22 dry kills, was 10). Power-ups have a halo half the size, and medals are a spinning coin with a faint sheen instead of a glowing ball.
+- Slightly more enemy rounds are real (23% at the start, was 20%), since enemies now die before they can threaten.
+
 ## 0.9.6 — 2026-12-12 · Beta
 Jacob on 0.9.5: bullets seem to stop after enemies; still lines and balls for bullets; things don't die fast enough; each release less smooth, bad at the start and better the longer you play; ground vehicles have bad or no textures.
 - **Guns are hitscan, like Major Invasion:** each pulse round lands the instant it's fired. What you see is a tracer in your ship's colour flicking from the barrel to whatever it hit (or the top of the screen), a muzzle flash, and sparks, chips and a clank where it hits. No glowing projectile travels up the screen any more. Rounds also shoot down enemy missiles.

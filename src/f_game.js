@@ -104,6 +104,8 @@ function waveDirector(dt) {
     return;
   }
   if (G.finale) { G.finT += dt; if (G.finT > 5 && !G.mis.boss && !ENEMIES.some(e => e.alive && e.air && e.z < FIELD.hz)) missionWon(); return }
+  // 0.9.7: no dead air. When the sky is nearly empty the next wave comes at once (review: 15 s stretches with 0-5 enemies)
+  if (G.nextWave > .6 && !late) { let n = 0; for (const e of ENEMIES) if (e.alive && e.air && e.sz > -FIELD.hz && e.sz < FIELD.hz) n++; if (n < 4) G.nextWave = .6 }
   if (G.nextWave > 0 || late) return;
   G.waveN++; const dK = G.mode === 'gauntlet' ? 1 + G.t / 120 : G.diff; G.diff = dK;
   const top = -FIELD.hz - 5, hx = FIELD.hx - 3;
@@ -120,7 +122,7 @@ function waveDirector(dt) {
     case 'aces': { for (let i = 0; i < 2; i++) spawnAir('ace', 0, top - i * 4, 'strafe', { ph: i * PI, stay: 8 }); break }
     case 'heavy': spawnAir('heavy', 0, top - 4, 'hover', { x0: 0, stay: 14, stop: -FIELD.hz * .5, amp: 8 }); break;
   }
-  G.nextWave = M.max(1.5, rnd(3.4, 5) - dK * .45) * (G.swarm ? .5 : 1);
+  G.nextWave = M.max(1.2, rnd(2.6, 3.8) - dK * .4) * (G.swarm ? .5 : 1);
 }
 // ================= kills, combo, credits =================
 function onKill(e) {
@@ -132,8 +134,10 @@ function onKill(e) {
   // crates: about one kill in eight drops one (big targets three times as often), and never more than ten kills without
   const q = M.random(), rare = e.r > 2.3 ? 3 : 1; G.dry = (G.dry || 0) + 1; let drop = null;
   if (q < .045 * rare) drop = 'power'; else if (q < .075 * rare) drop = 'shield'; else if (q < .1 * rare) drop = 'hull'; else if (q < .12 * rare) drop = 'bomb';
-  else if (G.dry >= 10) drop = ['power', 'hull', 'shield', 'power', 'bomb'][(G.dropN = (G.dropN || 0) + 1) % 5];
-  if (drop) { G.dry = 0; dropPick(drop, e.sx, e.sz) }
+  else if (G.dry >= 22) drop = ['power', 'hull', 'shield', 'power', 'bomb'][(G.dropN = (G.dropN || 0) + 1) % 5];
+  // 0.9.7: kills come about twice as fast now, so power-ups are spaced in time (one every 6 s at most, Sky Force-style)
+  if (drop && G.t - (G.lastDrop ?? -9) < 6) drop = null;
+  if (drop) { G.dry = 0; G.lastDrop = G.t; dropPick(drop, e.sx, e.sz) }
   P.od = M.min(100, P.od + (2 + e.val / 60) * P.st.odK * (P.st.drvK || 1)); metaKill(e);
   if (e.mini) { G.cr += 400; G.score += 5000 }
 }
