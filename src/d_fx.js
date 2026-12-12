@@ -146,18 +146,18 @@ function smoke(x, y, z, n, s = 2, gs = 0, dark = .25) {
 // and fade into the smoke, instead of a cartoon starburst
 function fireball(x, y, z, s, n, gs, delay = 0) {
   for (let i = 0; i < n; i++) { const a = rnd(TAU), d = rnd(0, .9) * s;
-    BOOMS.add({ x: x + M.sin(a) * d, y: y + rnd(0, .4), z: z + M.cos(a) * d, vx: M.sin(a) * rnd(.5, 2) * s, vz: M.cos(a) * rnd(.5, 2) * s, s0: rnd(1.8, 2.8) * s, s1: rnd(3.6, 5) * s, life: rnd(.45, .75), t: -delay - rnd(0, .12), f0: 9 + rint(0, 8), rot: rnd(TAU), vr: rnd(-1, 1), r: 1, g: rnd(.7, .9), b: rnd(.45, .6), a0: 1, a1: 0, drag: 2.5, gs });
+    BOOMS.add({ x: x + M.sin(a) * d, y: y + rnd(0, .4), z: z + M.cos(a) * d, vx: M.sin(a) * rnd(.5, 2) * s, vz: M.cos(a) * rnd(.5, 2) * s, s0: rnd(1.8, 2.8) * s, s1: rnd(3.6, 5) * s, life: rnd(.45, .75), t: -delay - rnd(0, .12), f0: 9 + rint(0, 8), rot: rnd(TAU), vr: rnd(-1, 1), r: 1, g: rnd(.52, .7), b: rnd(.24, .38), a0: 1, a1: 0, drag: 2.5, gs }); // deeper orange, so the blast reads as fire, not a white glow, through bloom
   }
 }
 function boom(x, y, z, size = 1, gs = 0) {
   fireball(x, y, z, size, M.round(4 + size * 3), gs);
-  FXA.add({ x, y: y + .6, z, s0: 9 * size, s1: 4 * size, life: .18, f0: PX.glow, r: 1, g: .75, b: .4, a0: .9, a1: 0, gs }); // hot core that blooms
+  FXA.add({ x, y: y + .6, z, s0: 7 * M.min(size, 1.6), s1: 3 * size, life: .14, f0: PX.glow, r: 1, g: .62, b: .3, a0: .75, a1: 0, gs }); // hot core that blooms (kept smaller, so bigger blasts don't white out)
   if (size >= 1) fireball(x + rnd(-1, 1) * size, y, z + rnd(-1, 1) * size, size * .7, 3, gs, rnd(.08, .2));
   if (gs) for (let i = 0; i < 5; i++) SOFT.add({ x: x + rnd(-.6, .6), y: y + .5, z: z + rnd(-.6, .6), vx: rnd(-.4, .4), vz: -1.4 - rnd(1), s0: 1.5 * size, s1: 5 * size, life: rnd(2.4, 3.6), t: -rnd(.2, 1.4), f0: pick(PX.smoke), rot: rnd(TAU), vr: rnd(-.3, .3), r: .16, g: .15, b: .14, a0: .55, a1: 0, gs }); // smoke column drifting off
   if (size > 1.3) fireball(x, y, z, size * 1.2, 4, gs, rnd(.05, .2));
-  flash(x, y + .5, z, 7 * size, 1, .8, .45, .22);
+  flash(x, y + .5, z, 5 * M.min(size, 1.5), 1, .62, .3, .2); // capped: a bigger blast means more fire and debris, not a bigger white disc
   sparks(x, y, z, M.round(8 + 8 * size), 16 + 6 * size, 1, .7, .3, gs);
-  for (let i = 0; i < 2 + size * 2; i++) BOOMS.add({ x: x + rnd(-1, 1), y: y - .2, z: z + rnd(-1, 1), vz: -1, s0: 1.6 * size, s1: 3.6 * size, life: rnd(1.1, 1.8), t: -.12, f0: 18 + rint(0, 8), rot: rnd(TAU), vr: rnd(-.5, .5), a0: .7, a1: 0, gs, drag: .5 });
+  for (let i = 0; i < 2 + size * 2; i++) BOOMS.add({ x: x + rnd(-1, 1), y: y - .2, z: z + rnd(-1, 1), vz: -1, s0: 1.6 * size, s1: 3.8 * size, life: rnd(1.2, 2), t: -.12, f0: 18 + rint(0, 8), rot: rnd(TAU), vr: rnd(-.5, .5), r: .55, g: .5, b: .46, a0: .8, a1: 0, gs, drag: .5 }); // darker smoke behind the fire
   for (let i = 0; i < 3 + size * 2; i++) { const a = rnd(TAU), v = rnd(4, 11) * size; FXA.add({ x, y: y + .3, z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.25, .5), s0: rnd(1.2, 2) * size, s1: .3, f0: pick(PX.fire), rot: rnd(TAU), vr: rnd(-4, 4), r: 1, g: .55, b: .2, a0: 1, a1: 0, drag: 4, gs }) }
   for (let i = 0; i < 4 + size * 3; i++) { const a = rnd(TAU), v = rnd(6, 16) * size; SOFT.add({ x, y: y + .4, z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.4, .8), s0: rnd(.5, 1) * size, s1: .2, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-8, 8), r: .12, g: .1, b: .09, a0: 1, a1: 0, drag: 3, gs }) }
   if (gs) SOFT.add({ x, y: y + .05, z, life: 9, s0: 4.2 * size, s1: 4.2 * size, f0: pick(PX.scorch), r: .06, g: .05, b: .04, a0: .8, a1: .25, gs: 1, rot: rnd(TAU) }); // scorch

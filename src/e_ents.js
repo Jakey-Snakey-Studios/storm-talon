@@ -116,10 +116,23 @@ function camoMat(name, old) {
 // Meshy models (models/meshy, Dec 12): textured in their own art, so they keep their texture (no camo, no paint, no
 // triplanar skin) and get one shared lit material each; if a file failed to load the stock models are used
 const MSMAT = {}, MS_BOW = -PI / 2; // patrol boat: the model's bow is its -x; this turns it to match the other boats
+// the Meshy tank and SAM launcher came painted desert tan: on the coast and in the arctic the tan paint is shifted to
+// the biome's camo (olive drab, winter white-grey), keeping the texture's wear, panel lines and dark metal parts
+const MS_REPAINT = { ms_tank: 1, ms_sam: 1 };
+function msRepaint(m, biome) {
+  if (!biome) return m; const c = new THREE.Color(CAMO[biome][0]), d = new THREE.Color(CAMO[biome][1]);
+  m.onBeforeCompile = sh => { sh.uniforms.uCamA = { value: c }; sh.uniforms.uCamB = { value: d };
+    sh.fragmentShader = 'uniform vec3 uCamA; uniform vec3 uCamB;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 t = diffuseColor.rgb; float l = dot(t, vec3(.299, .587, .114)); float sat = max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b));
+        float paint = smoothstep(.03, .12, sat) * smoothstep(.06, .2, l); // tan paint only: grey metal, tracks and shadows keep their colour
+        vec3 cam = mix(uCamB, uCamA, smoothstep(.2, .7, l)) * (.5 + l * .9); // a shade darker than the ground so tanks still read on snow
+        diffuseColor.rgb = mix(t, cam, paint * .9); }`) };
+  m.customProgramCacheKey = () => 'msRepaint'; return m;
+}
 function meshyLook(g, name, kind) {
   g.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
-    const old = o.material, k = name + old.uuid;
-    o.material = MSMAT[k] || (MSMAT[k] = new THREE.MeshStandardMaterial({ map: old.map, color: 0xd8d8d0, roughness: kind === 'veh' ? .62 : .8, metalness: kind === 'veh' ? .3 : .1, envMapIntensity: .7 }));
+    const repaint = MS_REPAINT[name] && W.biome !== 'desert' ? W.biome : '', old = o.material, k = name + old.uuid + repaint;
+    o.material = MSMAT[k] || (MSMAT[k] = msRepaint(new THREE.MeshStandardMaterial({ map: old.map, color: 0xd8d8d0, roughness: kind === 'veh' ? .62 : .8, metalness: kind === 'veh' ? .3 : .1, envMapIntensity: .7 }), repaint));
   });
   return g;
 }
@@ -134,7 +147,9 @@ function gmodel(type) {
   if (/^kk_|^ks_/.test(name)) milPaint(g);
   return skinModel(g, SKINKIND[type] || 'bld');
 }
-function milPaint(g) { const MIL = [new THREE.Color(0x6b6a55), new THREE.Color(0x7d7869), new THREE.Color(0x55574a)]; g.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; const nm = ms.map((m, i) => { const c = m.clone(); if (c.color) { const hsl = {}; c.color.getHSL(hsl); c.color.lerp(MIL[i % 3], hsl.s > .25 ? .85 : .7) } if (c.emissive) c.emissive.multiplyScalar(.3); return c }); o.material = Array.isArray(o.material) ? nm : nm[0] }); return g }
+// repainted materials are cached per stock material, so every copy of a model shares them (fewer draw calls, no build-up)
+const MILC = {};
+function milPaint(g) { const MIL = [new THREE.Color(0x6b6a55), new THREE.Color(0x7d7869), new THREE.Color(0x55574a)]; g.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; const nm = ms.map((m, i) => { const ck = m.uuid + ':' + (i % 3); if (MILC[ck]) return MILC[ck]; const c = MILC[ck] = m.clone(); if (c.color) { const hsl = {}; c.color.getHSL(hsl); c.color.lerp(MIL[i % 3], hsl.s > .25 ? .85 : .7) } if (c.emissive) c.emissive.multiplyScalar(.3); return c }); o.material = Array.isArray(o.material) ? nm : nm[0] }); return g }
 // a tank's turret at the tank's own scale, ready to sit on a gun pit or a bunker roof
 function tankTurret() { const tk = gmodel('tank'); tk.updateMatrixWorld(true); const tt = tk.getObjectByName('turret'); if (!tt) return null; const c = tt.clone(true), sc = V3(); tt.matrixWorld.decompose(V3(), new THREE.Quaternion(), sc); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.copy(sc); const w = new THREE.Group(); w.add(c); return w }
 const SKINKIND = { tank: 'veh', truck: 'veh', mech: 'veh', walker: 'veh', containers: 'bld', generator: 'bld', chimney: 'bld', lander: 'bld', solar: 'pad', platform: 'bld', fuel: 'veh', bunker: 'bld', radar: 'bld', factory: 'bld', hangar: 'roof', depot: 'bld', silo: 'bld', wind: 'pad' };
@@ -540,15 +555,40 @@ const ENEMIES = [];
 function onScreen(e) { return e.sz > -FIELD.hz - 2 && e.sz < FIELD.hz + 2 && M.abs(e.sx) < FIELD.vw / 2 }
 function spawnAir(type, x, z, path, o = {}) {
   const f = FOES[type], dK = G.diff;
-  const m = f.spr && J3[f.spr] ? jet3D(f.spr, f.len) : shipMesh(f.model, f.len, f.tex); scene.add(m);
+  const m = f.spr && J3[f.spr] ? jet3D(f.spr, f.len) : shipMesh(f.model, f.len, f.tex); if (m.userData.jet) { bakeStill(m, null); let big = null; m.traverse(c => { if (c.isMesh && c.castShadow && (!big || c.geometry.attributes.position.count > big.geometry.attributes.position.count)) big = c }); m.traverse(c => { if (c.isMesh && c !== big) c.castShadow = false }) } scene.add(m); // enemy jets: control surfaces are too small to see from up here, so the body is one mesh per paint, and only the airframe casts the shadow
   if (o.sc) m.scale.multiplyScalar(o.sc);
   const mats = []; m.traverse(c => { if (c.isMesh && !c.userData.noFlash) mats.push([c, c.material]) });
   const hp = f.hp * toughK(f.hp) * (.75 + dK * .35) * (o.hpK || 1);
   const e = { air: true, type, f, m, mats, x, z, y: AIR + .4, sx: x, sz: z, vx: 0, vz: 0, hp, hpMax: hp, r: f.r * (o.sc || 1), t: 0, fireT: rnd(.3, .9) / M.sqrt(dK), alive: true, path, o, bank: 0, flashT: 0, val: f.val, xp: f.xp, ph: 0, ang: 0 };
   m.position.set(x, e.y, z); ENEMIES.push(e); G.spawned++; return e;
 }
+// draw-call saver (iPad mini): the still parts of a ground unit that share one material are joined into one mesh.
+// Moving parts (turrets, dishes, engine flames) stay separate. Joined shapes are cached, so each model is joined only once.
+const BAKE = new Map();
+function bakeStill(root, keep) {
+  root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), groups = new Map();
+  const walk = o => { if (o !== root && keep && o === keep) return; for (const c of o.children) walk(c);
+    if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && !o.morphTargetInfluences && o.material.isMeshStandardMaterial) { const k = o.material.uuid + (o.castShadow ? 's' : ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o) } };
+  walk(root);
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const mats = list.map(o => new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    const key = list.map((o, i) => o.geometry.uuid + mats[i].elements.map(v => v.toFixed(3)).join(',')).join('|');
+    let geo = BAKE.get(key);
+    if (geo === undefined) {
+      const gs = list.map((o, i) => { const g = o.geometry.clone().applyMatrix4(mats[i]); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(n)) g.deleteAttribute(n); return g });
+      const names = gs.map(g => Object.keys(g.attributes).sort().join()); const idx = gs.some(g => g.index), allIdx = gs.every(g => g.index);
+      geo = names.every(n => n === names[0]) ? mergeGeometries(idx && !allIdx ? gs.map(g => g.index ? g.toNonIndexed() : g) : gs) : null;
+      for (const g of gs) g.dispose(); BAKE.set(key, geo);
+    }
+    if (!geo) continue;
+    const one = new THREE.Mesh(geo, list[0].material); one.castShadow = list[0].castShadow; one.receiveShadow = list[0].receiveShadow; one.userData = list[0].userData;
+    for (const o of list) o.parent.remove(o); root.add(one);
+  }
+  return root;
+}
 function spawnGround(type, x, tz, o = {}) {
-  const gd = GROUNDS[type], b = buildGround(type), m = b.g; scene.add(m);
+  const gd = GROUNDS[type], b = buildGround(type), m = b.g; if (!m.userData.spr) bakeStill(m, b.top); scene.add(m);
   const mats = []; m.traverse(c => { if (c.isMesh) mats.push([c, c.material]) });
   const hp = gd.hp * M.max(1.4, toughK(gd.hp) * .8) * (.8 + G.diff * .3);
   const e = { air: false, type, f: gd, m, top: b.top, mats, x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r, t: 0, fireT: rnd(.6, 1.5), alive: true, o, flashT: 0, val: gd.val, xp: gd.xp, mv: o.mv || 0, dir: o.dir || 0, water: type === 'boat' || type === 'gunboat' || type === 'cargo' };
@@ -772,13 +812,14 @@ function chainKill(n, o) {
 function killEnemy(e) {
   if (!e.alive) return; e.alive = false;
   if (e.air && e.m.userData.jet) wreck(e); else if (!e.air && !e.water) husk(e); else scene.remove(e.m);
-  const big = e.air ? (e.r > 2.5 ? 1.8 : e.r > 1.8 ? 1.2 : .9) : (e.r > 2.4 ? 1.6 : 1.05);
+  // bigger blasts (Jacob's son asks for this in every game); big kills also get a short hit-stop and a low thump
+  const big = e.air ? (e.r > 2.5 ? 2.1 : e.r > 1.8 ? 1.4 : 1.05) : (e.r > 2.4 ? 1.9 : 1.25);
   if (e.air) { boom(e.x, AIR + 1, e.z, big); smoke(e.x, AIR, e.z, 2, 2) }
   else { boom(e.x, e.y + .5, e.z, big, 1); smoke(e.x, e.y + .5, e.z, 3, 2.4, 1); if (e.water) for (let i = 0; i < 8; i++) SOFT.add({ x: e.x + rnd(-2, 2), y: .2, z: e.z + rnd(-2, 2), vz: 0, life: 1.4, s0: 1, s1: 4, f0: 7, r: .9, g: .95, b: 1, a0: .7, a1: 0, gs: 1 }) }
-  sfx(big > 1.4 ? 'bigboom' : (!e.air && (e.type === 'tank' || e.type === 'truck' || e.water)) ? 'carboom' : 'boom', big > 1.4 ? .75 : .5, rnd(.9, 1.12), .05); addTrauma(big > 1.4 ? .3 : .08); if (big > 1.4) buzz(2);
+  sfx(big > 1.4 ? 'bigboom' : (!e.air && (e.type === 'tank' || e.type === 'truck' || e.water)) ? 'carboom' : 'boom', big > 1.4 ? .75 : .5, rnd(.9, 1.12), .05); addTrauma(big > 1.4 ? .3 : .08); if (big > 1.4) { buzz(2); hitStop(.05); sfx('nuke', .28, .55, .15) }
   // Raptor's chain reactions: ground kills throw blast damage at their neighbours; fuel and depots go up big
   if (!e.air) { const big = e.type === 'fuel' || e.type === 'depot', R = big ? 7.5 : 3.8, D = big ? 60 : 16, cd = (e.chainD || 0) + 1;
-    if (big) { shockwave(e.x, e.y, e.z, 12, 1, .6, .2); addTrauma(.18) }
+    if (big) { shockwave(e.x, e.y, e.z, 14, 1, .6, .2); addTrauma(.22); hitStop(.06); setTimeoutG(() => { boom(e.x + rnd(-1.5, 1.5), e.y + .8, e.z + rnd(-1.5, 1.5), 1.5, 1); sfx('bigboom', .45, rnd(.8, .9), .05) }, .16) } // fuel and depots go up in a second, larger fireball
     if (cd <= 8) for (const o of ENEMIES) if (o.alive && !o.air && o !== e && (o.x - e.x) ** 2 + (o.z - e.z) ** 2 < R * R)
       setTimeoutG(() => { if (!o.alive) return; o.chainD = cd; hitEnemy(o, D, o.sx, o.sz); if (!o.alive) chainKill(cd, o) }, .1 + rnd(.12) + .05 * cd) }
   onKill(e);

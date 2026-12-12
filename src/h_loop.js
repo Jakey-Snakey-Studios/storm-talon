@@ -126,6 +126,10 @@ let lastT = performance.now(), opsDrawn = 0;
 // slow motion for the big moments (Mega Bomb, Drive, boss kills)
 const TS = { k: 1, t: 0 };
 function slowMo(k, d) { if (S.set.rmo) return; TS.k = k; TS.t = M.max(TS.t, d) }
+// hit-stop: the game all but freezes for a few hundredths of a second when something big blows up, so the blast lands.
+// Spaced out so a chain of kills doesn't stutter; off with Reduce Motion.
+const HS = { t: 0, last: -9 };
+function hitStop(d) { if (S.set.rmo || G.t - HS.last < .4) return; HS.t = M.max(HS.t, d); HS.last = G.t }
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = M.min(.05, M.max(0, (now - lastT) / 1000)); lastT = now;
@@ -134,7 +138,7 @@ function frame(now) {
   if (hgOn) { renderHangar3D(dt); return }
   if (SCREEN === 'ops' && !G.on) { if (opsDrawn++ > 2) return } else opsDrawn = 0; // menu covers the world: stop drawing it
   if (!(G.on && !G.paused && !G.hold)) IN.dx = IN.dz = 0;
-  if (G.on && !G.paused && !G.hold) { let sd = dt; G.rdt = dt; if (TS.t > 0) { TS.t -= dt; sd = dt * lerp(1, TS.k, M.min(1, TS.t / .15)) } step(sd) }
+  if (G.on && !G.paused && !G.hold) { let sd = dt; G.rdt = dt; if (TS.t > 0) { TS.t -= dt; sd = dt * lerp(1, TS.k, M.min(1, TS.t / .15)) } if (HS.t > 0) { HS.t -= dt; sd *= .06 } step(sd) }
   else if (!G.on && SCREEN !== 'load') idle(dt);
   fieldTween(dt); FLAMEMAT.uniforms.uT.value = now / 1000;
   if (!G.paused) applyShake(dt);
