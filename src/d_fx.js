@@ -166,12 +166,12 @@ function boom(x, y, z, size = 1, gs = 0) {
 function shockwave(x, y, z, s, r = 1, g = .8, b = .5) { FXA.add({ x, y, z, s0: s * .2, s1: s, life: .45, f0: pick(PX.ring2), r, g, b, a0: .9, a1: 0 }) }
 // trauma-squared camera shake (playbook 3.3)
 let trauma = 0;
-function addTrauma(t) { if (S.set.shake && !S.set.rmo) trauma = M.min(1, trauma + t) }
+function addTrauma(t) { if (S.set.shake && !S.set.rmo) trauma = M.min(.75, trauma + t * .7) }
 // camera work: leans toward where the jet is, rolls a touch with its bank, punches in on big moments
 // (Mega Bomb, Drive, boss kills) and pulls back a little while a boss is on screen. Off with Reduce Motion.
 const CAM = { punch: 0, lean: 0, roll: 0, back: 0, dz: 0, kick: 0 };
 // gun recoil on the camera (Major Invasion's gunfeel): each round nudges the view back a little, sustained fire holds it there
-function camKick(k) { if (!S.set.rmo) CAM.kick = M.min(.22, CAM.kick + k) }
+function camKick(k) { if (!S.set.rmo) CAM.kick = M.min(.08, CAM.kick + k * .4) }
 // (0.9.6: the muzzle point light is not added to the scene: a point light made every lit pixel on the iPad cost more, all mission long)
 // one muzzle light that rides the guns with a smoothed envelope (never one light per shot, so fire can't strobe or stack).
 // It is in the scene from the start, so the light count never changes mid-fight (no shader rebuilds).
@@ -188,12 +188,12 @@ function applyShake(dt) {
   CAM.back = lerp(CAM.back, live && G.boss ? .07 : live && P.odT > 0 ? -.045 : 0, M.min(1, dt * 1.5));
   CAM.punch = M.max(0, CAM.punch - dt * 2.2); CAM.kick = M.max(0, CAM.kick - dt * 1.6);
   const pk = CAM.punch * CAM.punch * (3 - 2 * CAM.punch);
-  camera.position.x = CAM.lean + 1.1 * s * (vnoise(t * 22, 1) - .5) * 2;
-  camera.position.z = FIELD.cz + CAM.dz + CAM.kick + 1.1 * s * (vnoise(t * 22, 9) - .5) * 2;
+  camera.position.x = CAM.lean + .5 * s * (vnoise(t * 22, 1) - .5) * 2;
+  camera.position.z = FIELD.cz + CAM.dz + CAM.kick + .5 * s * (vnoise(t * 22, 9) - .5) * 2;
   camera.position.y = FIELD.cy + FIELD.d * (CAM.back - pk * .1);
-  camera.rotation.y = .02 * s * (vnoise(t * 20, 5) - .5);
+  camera.rotation.y = .008 * s * (vnoise(t * 20, 5) - .5);
   camera.rotation.z = CAM.roll;
-  trauma = M.max(0, trauma - 1.4 * dt);
+  trauma = M.max(0, trauma - 2.2 * dt); // 0.9.8: Jacob "reduce the shaking": under half the sway, gone faster
 }
 // a full-screen flash for the biggest moments (kept soft, and off with Reduce Motion)
 let FLASHEL = null;
