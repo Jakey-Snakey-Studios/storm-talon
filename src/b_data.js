@@ -130,7 +130,7 @@ const GROUNDS = {
   lander: { hp: 120, val: 420, xp: 24, r: 3 },
   solar: { hp: 26, val: 120, xp: 6, r: 2.2 },
   platform: { hp: 140, val: 460, xp: 26, r: 3.8 },
-  bld: { hp: 34, val: 120, xp: 4, r: 3 },
+  bld: { hp: 13, val: 100, xp: 3, r: 3 },
 };
 // ---- the look: customisation, per ship. c = colour, price in credits, lv = pilot level to unlock ----
 const LOOKS = {

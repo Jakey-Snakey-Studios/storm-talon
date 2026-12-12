@@ -28,15 +28,21 @@ W.onChunk = t0 => { if (G.on && !G.ending && !G.bossDue) populate(t0) };
 // 0.9.8 towns: blocks of buildings line the road, two rows facing it, so there is always something to level.
 // Placed with each strip (and the opening strips), skipping water; the far side of a block can sit off screen.
 function placeTown(t0, r) {
-  if (!G.mis || t0 < 30 || W.biome === 'arctic' && r() < .4) return;
-  const blocks = r() < .35 ? 2 : 1;
+  // 0.9.8: towns on every stage. Two or three blocks a strip: a row of buildings each side of the road (or a farm
+  // cluster in the fields when the road is off screen), small sheds behind them, and now and then a fuel tank.
+  if (!G.mis || t0 < 30) return;
+  const lim = FIELD.vw / 2 / FIELD.k, blocks = 2 + (r() < .45 ? 1 : 0), road = W.biome !== 'arctic';
+  const near = []; for (const e of ENEMIES) if (e.alive && !e.air && M.abs(e.tz - t0 - CL / 2) < CL) near.push(e); // no building on top of another, or on a base
+  const ok = (x, tz, rr = 5.6) => !isWater(x, tz) && !isWater(x + 3, tz) && !isWater(x - 3, tz) && M.abs(x) < lim + 5 && !near.some(e => (e.x - x) ** 2 + (e.tz - tz) ** 2 < (e.bld ? rr * (e.bs || 1) : 4.5) ** 2);
+  const put = (x, tz, rot, o) => { const e = spawnBuilding(x, tz, rot, o); if (e) near.push(e) };
   for (let b = 0; b < blocks; b++) {
-    const tc = t0 + 6 + r() * (CL - 12), n = 2 + M.floor(r() * 3), lim = FIELD.vw / 2 / FIELD.k;
-    const rx = roadX(tc), cx = M.abs(rx) < lim - 4 ? rx : (r() - .5) * lim * 1.2; // along the road when it's on screen, else a block in the fields
-    for (const sd of [-1, 1]) for (let i = 0; i < n; i++) {
-      const tz = tc + (i - (n - 1) / 2) * 7.6, x = (M.abs(rx) < lim - 4 ? roadX(tz) : cx) + sd * (8 + r() * 1.5);
-      if (isWater(x, tz) || isWater(x + sd * 4, tz) || M.abs(x) > FIELD.vw / 2 / FIELD.k + 6 || r() < .15) continue;
-      spawnBuilding(x, tz, sd > 0 ? -PI / 2 : PI / 2);
+    const tc = t0 + 5 + (b + r() * .7) * (CL - 10) / blocks, n = 3 + M.floor(r() * 3), rx = roadX(tc), onRoad = road && M.abs(rx) < lim - 4, cx = onRoad ? rx : (r() - .5) * lim * 1.5;
+    for (const sd of [-1, 1]) {
+      for (let i = 0; i < n; i++) {
+        const tz = tc + (i - (n - 1) / 2) * 7, x = (onRoad ? roadX(tz) : cx) + sd * (7.5 + r() * 1.5); if (!ok(x, tz) || r() < .1) continue;
+        const fuel = r() < .1, small = !fuel && r() < .3; put(x, tz, sd > 0 ? -PI / 2 : PI / 2, { fuel, small });
+      }
+      for (let k = 0, m = 1 + M.floor(r() * 3); k < m; k++) { const tz = tc + (r() - .5) * n * 7, x = (onRoad ? roadX(tz) : cx) + sd * (13 + r() * 4); if (ok(x, tz, 4.5)) put(x, tz, null, { small: r() < .8, fuel: r() < .12 }) }
     }
   }
 }
@@ -44,7 +50,6 @@ function populate(t0) {
   if (!G.mis || t0 < 40) return; // keep the first screen calm
   if (t0 > G.len * W.spd - 30 && G.mis.boss) return;
   const r = RNG((t0 * 13 + G.sec * 101 + G.idx * 7) | 0), dK = G.diff, B = W.biome;
-  placeTown(t0, RNG((t0 * 31 + G.sec * 17 + G.idx * 5) | 0));
   const want = M.round((2 + dK * 1.1) * (G.mode === 'gauntlet' ? M.min(2, 1 + G.t / 240) : 1));
   let placed = 0;
   for (let k = 0; k < 30 && placed < want; k++) {
@@ -105,6 +110,7 @@ function populate(t0) {
       for (let i = 0; i < n; i++) { const tt = tz + i * 5 * (dir ? -1 : 1); if (isWater(roadX(tt), tt)) continue; spawnGround(i % 2 && dK > 1.4 ? 'tank' : 'truck', roadX(tt), tt, { mv: 2.2, dir }) }
     }
   }
+  placeTown(t0, RNG((t0 * 31 + G.sec * 17 + G.idx * 5) | 0)); // last, so the town fills in round the bases
 }
 // waves: a director picks patterns as the mission goes on
 function waveDirector(dt) {
@@ -142,13 +148,13 @@ function waveDirector(dt) {
 }
 // ================= kills, combo, credits =================
 function onKill(e) {
-  G.kills++; if (e.air) G.air++; else { G.ground++; if (e.water) G.boats++; if (e.type === 'fuel') G.fuel++ }
+  G.kills++; if (e.air) G.air++; else if (e.bld) G.blds = (G.blds || 0) + 1; else { G.ground++; if (e.water) G.boats++; if (e.type === 'fuel') G.fuel++ }
   G.combo++; G.comboT = 2.4; G.best = M.max(G.best, G.combo);
   const cm = 1 + M.min(G.combo, 50) * .02, val = e.val * .35 * (1 + G.sec * .5) * P.st.cr * [0, .8, 1, 1.25][S.set.diff] * cm;
   const pts = M.round(e.val * (1 + G.combo * .1)); G.score += pts; G.xp += e.xp * .6; popAt(e.x, e.air ? AIR + .5 : e.y + 1, e.z, '+' + pts.toLocaleString(), e.r > 2.3 ? 'big' : '');
   G.cr += M.round(val); // kills pay straight into the account: no coins to chase
   // crates: about one kill in eight drops one (big targets three times as often), and never more than ten kills without
-  const q = M.random(), rare = e.r > 2.3 ? 3 : 1; G.dry = (G.dry || 0) + 1; let drop = null;
+  const q = M.random(), rare = e.bld ? .35 : e.r > 2.3 ? 3 : 1; G.dry = (G.dry || 0) + (e.bld ? 0 : 1); let drop = null; // buildings rarely drop crates: a town would carpet the screen
   if (q < .045 * rare) drop = 'power'; else if (q < .075 * rare) drop = 'shield'; else if (q < .1 * rare) drop = 'hull'; else if (q < .12 * rare) drop = 'bomb';
   else if (G.dry >= 22) drop = ['power', 'hull', 'shield', 'power', 'bomb'][(G.dropN = (G.dropN || 0) + 1) % 5];
   // 0.9.7: kills come about twice as fast now, so power-ups are spaced in time (one every 6 s at most, Sky Force-style)

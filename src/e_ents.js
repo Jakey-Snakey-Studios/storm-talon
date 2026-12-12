@@ -870,7 +870,11 @@ function chainKill(n, o) {
 }
 function killEnemy(e) {
   if (!e.alive) return; e.alive = false;
-  if (e.bld) bldDestroy(e);
+  if (e.bld) { // buildings: their own blast variant, then the blast reaches the neighbours (Raptor chain reactions; fuel tanks reach further)
+    bldDestroy(e); const R = (e.fuelB ? 8.5 : 5.2) * (e.bs || 1), D = e.fuelB ? 40 : 14, cd = (e.chainD || 0) + 1;
+    if (cd <= 10) for (const o of ENEMIES) if (o.alive && !o.air && o !== e && (o.x - e.x) ** 2 + (o.z - e.z) ** 2 < R * R)
+      setTimeoutG(() => { if (!o.alive) return; o.chainD = cd; hitEnemy(o, o.bld ? D : D * .6, o.sx, o.sz); if (!o.alive) chainKill(cd, o) }, .14 + rnd(.2) + .05 * cd);
+    onKill(e); return }
   if (e.air && e.m.userData.jet) wreck(e); else if (!e.air && !e.water) husk(e); else scene.remove(e.m);
   // bigger blasts (Jacob's son asks for this in every game); big kills also get a short hit-stop and a low thump
   const big = e.air ? (e.r > 2.5 ? 2.1 : e.r > 1.8 ? 1.4 : 1.05) : (e.r > 2.4 ? 1.9 : 1.25);
@@ -1067,10 +1071,10 @@ function collect(k) {
 // at runtime: intact, damaged (charred, slumped and smoking, below half health) and destroyed (a rubble heap, scorch,
 // fire and dust). All copies of one model in one state are a single instanced draw, so a whole town costs a handful of
 // draw calls on the iPad mini. Buildings are ground targets: guns, bombs, the Mega Bomb and chain blasts all hurt them.
-const BLD = { root: null, T: [], rub: null, CAP: 36 };
+const BLD = { root: null, T: [], rub: null, CAP: 72 }; // 0.9.8: twice the town (instanced, so quantity is nearly free)
 // each biome's towns get their own paint (0.9.8): the kit's grey blocks tinted per building, so a street isn't one colour
 const BCOL = { w: new THREE.Color(1, 1, 1) }, BPAL = { coast: [0xffffff, 0xf2e6d0, 0xd8e2ea, 0xf0d2c0, 0xe6e6dc], desert: [0xf4dcb4, 0xe8c896, 0xf6e8cc, 0xdcb48a, 0xfff0d8], arctic: [0xe8eef4, 0xd0dae4, 0xf0d0c8, 0xffffff, 0xc8d0d8] };
-const BLD_KEYS = [['ki_building-a', 7.5], ['ki_building-c', 7], ['ki_building-e', 7], ['ki_building-g', 6.5], ['ki_building-p', 6.5]];
+const BLD_KEYS = [['ki_building-a', 7.5], ['ki_building-c', 7], ['ki_building-e', 7], ['ki_building-g', 6.5], ['ki_building-p', 6.5], ['ki_detail-tank', 3.6, 1]]; // the last is a fuel tank
 function bldInit() {
   if (BLD.root) return true; if (!MODELS['g_ki_building-a']) return false;
   BLD.root = new THREE.Group(); scene.add(BLD.root);
@@ -1080,10 +1084,10 @@ function bldInit() {
     const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
     const char = CHARM.get(mesh.material) || (() => { const m = mesh.material.clone(); m.onBeforeCompile = mesh.material.onBeforeCompile; m.customProgramCacheKey = mesh.material.customProgramCacheKey; m.color.multiplyScalar(.3).lerp(new THREE.Color(.08, .07, .06), .4); m.roughness = .95; CHARM.set(mesh.material, m); return m })();
     const okM = mk(geo, mesh.material, true); for (let i = 0; i < BLD.CAP; i++) okM.setColorAt(i, BCOL.w);
-    BLD.T.push({ key, h: geo.boundingBox.max.y, ok: okM, dmg: mk(geo, char, false), ruin: mk(geo, char, false), used: new Array(BLD.CAP).fill(null) });
+    BLD.T.push({ fuel: !!BLD_KEYS.find(k => k[0] === key)[2], key, h: geo.boundingBox.max.y, ok: okM, dmg: mk(geo, char, false), ruin: mk(geo, char, false), used: new Array(BLD.CAP).fill(null) });
   }
   const rk = NAT['rock-medium-1'] || NAT['rock-medium-2'];
-  const rubM = skinShader(new THREE.MeshStandardMaterial({ color: 0x77726a, roughness: .95 }), 'pad');
+  const rubM = skinShader(new THREE.MeshStandardMaterial({ color: 0x4a4641, roughness: .95 }), 'pad'); // charred rubble, not pale boulders
   BLD.CAP *= 3; BLD.rub = mk(rk ? rk.geo : new THREE.IcosahedronGeometry(1, 1), rubM, false); BLD.CAP /= 3; // three rubble heaps per ruin
   return true;
 }
@@ -1091,24 +1095,25 @@ const _bc = new THREE.Color(), _bq = new THREE.Quaternion(), _bs = new THREE.Vec
 function bldShow(e) {
   const T = BLD.T[e.bt], i = e.bslot, zl = -e.tz;
   _bq.setFromEuler(_be.set(0, e.brot, 0));
-  _mx.compose(_bp.set(e.x, e.y, zl), _bq, _bs.set(1, 1, 1)); T.ok.setMatrixAt(i, e.bst === 0 ? _mx : ZEROM); if (e.bst === 0) { T.ok.setColorAt(i, _bc.setHex(e.bcol)); T.ok.instanceColor.needsUpdate = true }
-  _bq.setFromEuler(_be.set(e.btx, e.brot, e.btz)); _mx.compose(_bp.set(e.x, e.y - .4, zl), _bq, _bs.set(1, .62, 1)); T.dmg.setMatrixAt(i, e.bst === 1 ? _mx : ZEROM);
+  const sc = e.bs || 1; _mx.compose(_bp.set(e.x, e.y, zl), _bq, _bs.set(sc, sc * (e.bh || 1), sc)); T.ok.setMatrixAt(i, e.bst === 0 ? _mx : ZEROM); if (e.bst === 0) { T.ok.setColorAt(i, _bc.setHex(e.bcol)); T.ok.instanceColor.needsUpdate = true }
+  _bq.setFromEuler(_be.set(e.btx, e.brot, e.btz)); _mx.compose(_bp.set(e.x, e.y - .4 * sc, zl), _bq, _bs.set(sc, .62 * sc * (e.bh || 1), sc)); T.dmg.setMatrixAt(i, e.bst === 1 ? _mx : ZEROM);
   if (e.bst === 2 && e.rslot === undefined) { // a ruin: the burnt shell knocked down to a stump, with heaps of rubble round it (ring buffer, oldest goes first)
     const r = e.rslot = BLD.rubN = ((BLD.rubN ?? -1) + 1) % BLD.CAP;
     for (const U of BLD.T) { U.ruin.setMatrixAt(r, ZEROM); U.ruin.instanceMatrix.needsUpdate = true }
-    _bq.setFromEuler(_be.set(e.btx * 2, e.brot, e.btz * 2)); _mx.compose(_bp.set(e.x, e.y - .2, zl), _bq, _bs.set(1.04, .2, 1.04)); T.ruin.setMatrixAt(r, _mx); T.ruin.visible = true;
-    for (let k = 0; k < 3; k++) { const a = e.brot + k * 2.1 + .4, d = 1.6 + k * .5, s = 3.6 - k * .6; _bq.setFromEuler(_be.set(0, a * 3, 0)); _mx.compose(_bp.set(e.x + M.sin(a) * d, e.y - .25, zl + M.cos(a) * d), _bq, _bs.set(s, s * .45, s)); BLD.rub.setMatrixAt(r * 3 + k, _mx) }
+    _bq.setFromEuler(_be.set(e.btx * 2, e.brot, e.btz * 2)); _mx.compose(_bp.set(e.x, e.y - .2, zl), _bq, _bs.set(1.04 * sc, .2 * sc, 1.04 * sc)); T.ruin.setMatrixAt(r, _mx); T.ruin.visible = true;
+    for (let k = 0; k < 3; k++) { const a = e.brot + k * 2.1 + .4, d = (1.6 + k * .5) * sc, s = (3.6 - k * .6) * sc; _bq.setFromEuler(_be.set(0, a * 3, 0)); _mx.compose(_bp.set(e.x + M.sin(a) * d, e.y - .25, zl + M.cos(a) * d), _bq, _bs.set(s, s * .45, s)); BLD.rub.setMatrixAt(r * 3 + k, _mx) }
   }
   T.ok.instanceMatrix.needsUpdate = T.dmg.instanceMatrix.needsUpdate = T.ruin.instanceMatrix.needsUpdate = BLD.rub.instanceMatrix.needsUpdate = true;
   T.ok.visible = T.dmg.visible = BLD.rub.visible = true;
 }
-function spawnBuilding(x, tz, rot) {
+function spawnBuilding(x, tz, rot, o = {}) {
   if (!bldInit()) return null;
-  const bt = rint(0, BLD.T.length - 1), T = BLD.T[bt], i = T.used.indexOf(null); if (i < 0) return null;
-  const gd = GROUNDS.bld, hp = gd.hp * (.8 + G.diff * .3);
+  const pickT = BLD.T.map((T, k) => k).filter(k => !!BLD.T[k].fuel === !!o.fuel), bt = pick(pickT.length ? pickT : [0]), T = BLD.T[bt], i = T.used.indexOf(null); if (i < 0) return null;
+  // small sheds and outbuildings are the same kit scaled down and squat: detail traded for numbers (Jacob, Dec 12)
+  const gd = GROUNDS.bld, bs = o.fuel ? rnd(.9, 1.1) : o.small ? rnd(.5, .7) : rnd(.85, 1.05), bh = o.small ? rnd(.7, 1) : rnd(.85, 1.2), hp = gd.hp * (.8 + G.diff * .3) * (o.small ? .45 : o.fuel ? .6 : 1);
   const m = new THREE.Group(); scene.add(m); // no mesh of its own: the instanced town draws it
-  const e = { air: false, type: 'bld', bld: 1, f: gd, m, top: null, mats: [], x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r, t: 0, fireT: 1e9, alive: true, o: {}, flashT: 0, val: gd.val, xp: gd.xp, mv: 0, dir: 0, water: false,
-    bt, bslot: i, bst: 0, bcol: pick(BPAL[W.biome] || BPAL.coast), brot: rot ?? rint(0, 3) * PI / 2, btx: rnd(-.08, .08), btz: rnd(-.08, .08) };
+  const e = { air: false, type: 'bld', bld: 1, f: gd, m, top: null, mats: [], x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r * bs, t: 0, fireT: 1e9, alive: true, o: {}, flashT: 0, val: M.round(gd.val * (o.small ? .5 : 1)), xp: gd.xp, mv: 0, dir: 0, water: false,
+    bt, bslot: i, bst: 0, bs, bh, fuelB: !!T.fuel, bcol: pick(BPAL[W.biome] || BPAL.coast), brot: rot ?? rint(0, 3) * PI / 2, btx: rnd(-.08, .08), btz: rnd(-.08, .08) };
   T.used[i] = e; bldShow(e); ENEMIES.push(e); G.spawned++; return e;
 }
 function bldDamage(e) { // called after every hit on a building
@@ -1116,8 +1121,26 @@ function bldDamage(e) { // called after every hit on a building
 }
 function bldDestroy(e) {
   e.bst = 2; bldShow(e); BLD.T[e.bt].used[e.bslot] = null; e.bslot = -1; // the rubble stays (ring buffer); the slot is free again
-  sfx('collapse', .5, rnd(.9, 1.1), .25); addTrauma(.18);
-  for (let k = 0; k < 10; k++) { const a = rnd(TAU), v = rnd(3, 9); SOFT.add({ x: e.x, y: e.y + 2, z: e.z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(1.6, 2.6), s0: 3, s1: 9, f0: pick(PX.smoke), rot: rnd(TAU), r: .62, g: .59, b: .55, a0: .65, a1: 0, drag: 1.5, gs: 1 }) } // collapse dust rolls out
+  // 0.9.8: every building goes up its own way. Fuel tanks fireball; others blow their roof, go off in a string of charges,
+  // implode in a dust column, or gut with fire before falling in. Particle counts follow the FX budget (FXK).
+  const sc = e.bs || 1, x = e.x, y = e.y, z = e.z, f = FXK, v = e.fuelB ? -1 : rint(0, 3), dust = (n, sp, a) => { for (let k = 0; k < M.round(n * f); k++) { const q = rnd(TAU), w = rnd(sp * .4, sp) * sc; SOFT.add({ x: x + rnd(-1, 1) * sc, y: y + 1.5 * sc, z: z + rnd(-1, 1) * sc, vx: M.sin(q) * w, vz: M.cos(q) * w, life: rnd(1.4, 2.4), s0: 2.5 * sc, s1: 8 * sc, f0: pick(PX.smoke), rot: rnd(TAU), r: .62, g: .59, b: .55, a0: a, a1: 0, drag: 1.5, gs: 1 }) } },
+    chunks = n => { for (let k = 0; k < M.round(n * f); k++) { const q = rnd(TAU), w = rnd(6, 15) * sc; SOFT.add({ x, y: y + 2 * sc, z, vx: M.sin(q) * w, vz: M.cos(q) * w, life: rnd(.5, .9), s0: rnd(.5, .9) * sc, s1: .3, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-9, 9), r: .2, g: .19, b: .18, a0: 1, a1: .6, drag: 2 }) } };
+  if (v < 0) { // fuel tank: a rolling fireball, a pressure ring and a second burst
+    boom(x, y + .8, z, 1.9 * sc, 1); shockwave(x, y, z, 16 * sc, 1, .6, .2); sfx('bigboom', .55, rnd(.85, 1), .05); addTrauma(.16); hitStop(.04);
+    setTimeoutG(() => { boom(x + rnd(-1.5, 1.5), y + 1.4, z + rnd(-1.5, 1.5), 1.3 * sc, 1); sfx('boom', .4, rnd(.8, .9), .05) }, rnd(.14, .22));
+  } else if (v === 0) { // roof blows: one fireball high on the building, debris thrown wide
+    boom(x, y + 1.4 * sc, z, 1.35 * sc, 1); chunks(10); dust(5, 6, .5); sfx('boom', .45, rnd(.85, 1.05), .05); sfx('debris', .3, rnd(.9, 1.1), .1);
+  } else if (v === 1) { // a string of charges across the footprint
+    const n = 2 + rint(0, 2); for (let i = 0; i < n; i++) setTimeoutG(() => { boom(x + rnd(-2.2, 2.2) * sc, y + rnd(.6, 2) * sc, z + rnd(-2.2, 2.2) * sc, rnd(.75, 1.05) * sc, 1); sfx('boom', .3, rnd(.95, 1.25), .05) }, i * rnd(.08, .15));
+    dust(4, 5, .45);
+  } else if (v === 2) { // implosion: little fire, the floors drop and a dust wall rolls out
+    boom(x, y + .4, z, .75 * sc, 1); dust(12, 9, .7); sfx('collapse', .5, rnd(.85, 1), .2); shockwave(x, y, z, 11 * sc, .75, .7, .62);
+  } else { // gutted: fire bursts out of the windows, then it falls in
+    fireball(x, y + 1.6 * sc, z, 1.1 * sc, M.round(6 * f) + 2, 1); flash(x, y + 1, z, 4, 1, .6, .3, .2);
+    setTimeoutG(() => { dust(8, 7, .6); chunks(5); sfx('collapse', .45, rnd(.9, 1.1), .2) }, rnd(.3, .45));
+  }
+  if (v !== 2 && v !== 3) sfx('collapse', .3, rnd(.95, 1.15), .25);
+  addTrauma(.05 * sc);
 }
 function bldFree(e) { if (!e.bld || e.bslot < 0 || e.bst >= 2) return; e.bst = 3; bldShow(e); BLD.T[e.bt].used[e.bslot] = null; e.bslot = -1 }
 function bldClear() { if (!BLD.root) return; for (const T of BLD.T) { for (let i = 0; i < BLD.CAP; i++) { T.ok.setMatrixAt(i, ZEROM); T.dmg.setMatrixAt(i, ZEROM); T.ruin.setMatrixAt(i, ZEROM); T.used[i] = null } T.ok.instanceMatrix.needsUpdate = T.dmg.instanceMatrix.needsUpdate = T.ruin.instanceMatrix.needsUpdate = true } for (let i = 0; i < BLD.CAP * 3; i++) BLD.rub.setMatrixAt(i, ZEROM); BLD.rub.instanceMatrix.needsUpdate = true; BLD.rubN = -1 }
