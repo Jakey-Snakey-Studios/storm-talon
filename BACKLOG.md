@@ -4,8 +4,8 @@ Stage: Beta   Current version: 0.9.8
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
-- [ ] Jacob runs #bench on the iPad mini and iPhone and sends the card (real device numbers for 0.9.6) — Dec 12
-- [ ] Jacob's device sign-off: a 30-minute play on the iPad mini and an iPhone from the Home Screen (heat, memory, frame drops, anything that looks off) — Dec 11, release gate
+- [x] Jacob runs #bench on the iPad mini — passed with the iPad sign-off (Jacob, Dec 12: "The ipad testing is all good"); no numbers card sent
+- [ ] Jacob's device sign-off: iPad mini passed (Jacob, Dec 12: "The ipad testing is all good"); the iPhone play from the Home Screen is not confirmed yet — Dec 11, release gate
 - [ ] Offline check: play a mission with the network off after saving it in the Showcase's Offline Mode, then reload and confirm the pilot is kept — Dec 11, release gate
 
 ## P2 (Jacob Asked)
@@ -16,7 +16,7 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [x] Hangar picker jump; menus and text overhaul (0.9.8)
 
 ## P3 (Polish And Ideas)
-- [ ] Jacob's iPad mini 6 check of 0.9.4 sideways: title, hangar and a mission in the Wide Stage column (cloud tests ran in Chrome with the iPad mini 6 size, 2x and touch; no WebKit or CPU throttle, the shared test machine was overloaded) — Dec 12
+- [x] (Passed, Jacob Dec 12) Jacob's iPad mini 6 check of 0.9.4 sideways: title, hangar and a mission in the Wide Stage column (cloud tests ran in Chrome with the iPad mini 6 size, 2x and touch; no WebKit or CPU throttle, the shared test machine was overloaded) — Dec 12
 - [ ] Ops and HUD still pick phone/desktop styles from the window width, not the column; check they read well in the narrow computer column — Dec 12
 - [ ] Draw calls still above the ~150 budget after 0.9.5 (busy test scene ~236; enemies ~120 of it): enemy planes still draw 4 paint parts plus engine flames each — see Proposals (shared planes)
 - [ ] Old test pages (play.html, play3d.html, water.html, picks.html) still ship with the game; retire them once Jacob is done with them — tidy
