@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as SkelU from 'three/addons/utils/SkeletonUtils.js';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -32,7 +33,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.9.4', VERSION_TAG = 'Beta';
+const VERSION = '0.9.5', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -202,6 +203,11 @@ async function getJson(p) {
   }
 }
 async function loadShip(k) { const j = await getJson('models/' + k + '.json'); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
+// animated models (the Quaternius walker robots): clips by file, and a clone that keeps each copy's own skeleton.
+// A plain clone(true) of a skinned mesh still points at the original's bones, so it drew in one fixed spot (the "broken mech").
+const ANIMS = {};
+function hasSkin(o) { let k = false; o.traverse(c => { if (c.isSkinnedMesh) k = true }); return k }
+function cloneDeep(o) { return hasSkin(o) ? SkelU.clone(o) : o.clone(true) }
 // Claude artifact pages can't serve .glb or .exr files, so there the game reads base64 .json copies of the same files
 // (src/tools/pack_b64.py); GitHub Pages and local testing read the real files
 const B64 = /[?&]b64/.test(location.search) || !/github\.io$|^localhost$|^127\./.test(location.hostname);
@@ -211,7 +217,7 @@ async function fetchBin(p) {
 }
 async function loadGlb(path) { const buf = await fetchBin(path); return new Promise((res, rej) => gltfL.parse(buf, path.replace(/[^/]*$/, ''), g => res(g.scene), rej)) }
 async function loadGround(n) { const t = await texL.loadAsync('tex/ground/' + n + (n === 'road' ? '.png' : '.webp')); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; TEX['g_' + n] = t; return t }
-async function loadJsonGlb(path) { const j = await getJson(path); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
+async function loadJsonGlb(path) { const j = await getJson(path); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => { if (g.animations && g.animations.length) ANIMS[path] = g.animations; res(g.scene) }, rej)) }
 async function loadPbr(n) { // ambientCG colour + normal pair from tex/pbr; avg = mean colour, so detail can be applied around 1.0
   const [c, nm] = await Promise.all([texL.loadAsync('tex/pbr/' + n + '_c.webp'), texL.loadAsync('tex/pbr/' + n + '_n.webp')]);
   c.colorSpace = THREE.SRGBColorSpace; for (const t of [c, nm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8 }

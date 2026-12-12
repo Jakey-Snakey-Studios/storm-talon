@@ -571,6 +571,22 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
 #hgWrap[data-t=pilot] #hgR{flex:1 1 auto}
 .perkgrid{grid-template-columns:1fr 1fr 1fr;gap:6px}.perk{padding:6px 6px;min-height:0}.perk span{font-size:13px}
 .mcard{min-height:92px}}
+
+/* 0.9.5 menu pass: each title item carries a short live sublabel (XCOM-style), a status strip with the war's state,
+   and settings are grouped under kicker headings */
+#title .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#title .btn .sub{display:block;font:600 13px 'Rajdhani';letter-spacing:.08em;text-transform:none;opacity:.72;font-style:normal;line-height:1.1}
+#title .btn.pri .sub{color:#2a1a00;opacity:.8}
+#title .btn:not(.pri) .sub{color:var(--mu)}
+#title .tstat{position:absolute;left:0;right:0;bottom:calc(30px + var(--sb));display:flex;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding:0 12px;white-space:nowrap;font:600 13px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--mu);pointer-events:none}
+#title .tstat b{color:var(--am);font-weight:700}
+#title .tstat i{font-style:normal;color:#ffffff30}
+#setBox .grp{grid-column:1/-1;font:600 13px 'Rajdhani';letter-spacing:.22em;text-transform:uppercase;color:var(--am);margin:10px 0 0;padding-bottom:4px;border-bottom:1px solid #ffb00033;display:flex;align-items:center;gap:8px}
+#setBox .grp:first-child{margin-top:0}
+#setBox .grp::before{content:'';width:6px;height:6px;background:var(--am);transform:rotate(45deg)}
+@media (max-height:520px){#title .btn .sub{display:none}#title .tstat{display:none}}
+#hgView .nm{padding:18px 0 2px;background:linear-gradient(180deg,#0000,#070b10cc 70%)}
+#settings .btns{position:sticky;bottom:-20px;margin:0 -20px -20px;padding:12px 20px 16px;background:linear-gradient(180deg,#0f141800,#0f1418 40%);z-index:2}
 </style>
 <script src="jss-dev.js"></script>
 </head>
@@ -591,11 +607,12 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
   <div class="who"><span class="chip" id="tPilot">Pilot</span><span class="chip cr" id="tCred">0</span></div>
   <div class="logo">STORM TALON<small>Earth Invasion</small></div>
   <div class="menu">
-    <button class="btn pri" data-go="ops">Operations</button>
-    <button class="btn" data-go="hangar">Hangar</button>
-    <button class="btn" data-go="settings">Settings</button>
+    <button class="btn pri" data-go="ops">Operations<i class="sub" id="tsOps"></i></button>
+    <button class="btn" data-go="hangar">Hangar<i class="sub" id="tsHg"></i></button>
+    <button class="btn" data-go="settings">Settings<i class="sub">Sound · Controls · Quality</i></button>
     <button class="btn sm" data-go="credits" style="opacity:.8">Credits</button>
   </div>
+  <div class="tstat" id="tStat"></div>
   <div class="ver" id="tVer"></div>
 </div>
 
@@ -693,13 +710,13 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
   <div><b>Comms portraits:</b> "Alien Creature take 3" by Rasmus82, "Sci-Fi Soldier" by ART_LOLL, "S.W.A.T Operator Cop" by SihaGames (Sketchfab, CC BY 4.0).</div>
   <div><b>Explosions and smoke:</b> Kenney (Explosion Pack, Smoke Particles), CC0.</div>
   <div><b>Music:</b> Tanner Helland, "Assault on Mist Castle", "Retribution" and "Destiny", CC BY 4.0. Kevin MacLeod (incompetech.com), "Shiny Tech", CC BY 4.0.</div>
-  <div><b>Sound effects:</b> Sonniss GDC game audio bundles (royalty-free).</div>
+  <div><b>Sound effects:</b> Sonniss GDC game audio bundles (royalty-free), including Rescopic Sound (Sci-Fi Energy Weapons), BluezoneCorp (Sci Fi Weapon, Modern Cinematic Impact), Pole Position (Indoor Gun Acoustics 2, Metal Hit Sweeteners) and 344 Audio (Bass Drops).</div>
   <div><b>Textures:</b> ambientCG (CC0). <b>Sky lighting:</b> @pmndrs/assets HDRIs (CC0).</div>
   <div><b>More ships and tanks:</b> Helicopter Space Ship by VertaScan; MAX Delta DL Spaceship by miru302; Northstar Fighter Ship by bcfbox; Heavy VTOL Gunship by kirikom9000; Mammoth Tank Mk II by GoobNoob; Stealth Tank by artmanbox (Sketchfab, CC BY 4.0, adapted).</div>
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
-  <div><b>Radio voices:</b> Kokoro text-to-speech voices (Apache 2.0), processed for radio.</div>
+  <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.9.4:</b> the game fills a computer window (Wide Stage), iPads play sideways too, the logo always fits, the title ship flies clear of the menu, and Earth Invasion sits on a dark plate.</div>
+  <div><b>What's New In 0.9.5:</b> smoother play (no mid-fight stalls), walker robots that walk, Major Invasion-style gunfire, new radio voices, and a cleaner title and Settings.</div>
   <div style="opacity:.75">Jakey Snakey Studios · Version <span id="cVer"></span></div>
   <div class="btns"><button class="btn pri" data-close>Close</button></div>
 </div></div>

@@ -69,7 +69,18 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (b) { const g = b.dataset.go; if (g === 'settings') openSettings(); else if (g === 'credits') $('credits').classList.add('on'); else if (g === 'back') show(prevScreen === 'ops' ? 'ops' : 'title'); else show(g) }
   const c = e.target.closest('[data-close]'); if (c) c.closest('.ov').classList.remove('on');
 });
-function refreshTop() { crSet(S.cr); $('tPilot').textContent = (S.name || 'Pilot') + ' · Lv ' + S.lv }
+function refreshTop() { crSet(S.cr); $('tPilot').textContent = (S.name || 'Pilot') + ' · Lv ' + S.lv; titleSubs() }
+// title sublabels and status strip: where the war stands and what's next, in a few words
+function titleSubs() {
+  try {
+    let sec = 0; for (let i = SECTORS.length - 1; i >= 0; i--) if (unlockedSec(i)) { sec = i; break }
+    const pr = S.prog[sec] || 0, mi = M.min(pr, MISSIONS[sec].length - 1), done = Object.values(S.stars).reduce((a, b) => a + b, 0);
+    $('tsOps').textContent = (pr >= MISSIONS[sec].length ? SECTORS[sec].name + ' Cleared' : 'Next · ' + MISSIONS[sec][mi].n);
+    const j = JETS[S.jet], up = S.jets[S.jet] || {}, ups = ['a', 's', 'e', 'r'].reduce((a, k) => a + (up[k] || 0), 0);
+    $('tsHg').textContent = j.name + ' · Upgrades ' + ups + ' / 20';
+    $('tStat').innerHTML = `<span><b>${SECTORS[sec].name}</b></span><i>/</i><span>Stars <b>${done}/45</b></span>` + (S.gauntlet ? `<i>/</i><span>Gauntlet <b>${fmt(S.gauntlet)}</b></span>` : '');
+  } catch (e) { }
+}
 let msgT = null, hintT = null;
 function msg(t, sub = '', dur = 1.6) { const e = $('msg'); e.innerHTML = t + (sub ? '<small>' + sub + '</small>' : ''); e.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => e.classList.remove('on'), dur * 1000) }
 function hint(t) { const e = $('hint'); e.textContent = t; e.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => e.classList.remove('on'), 2200) }
@@ -155,7 +166,7 @@ async function launch(mode, sec, idx) {
   startMission(sec, idx, mode); G.hold = true;
   // warm up: draw a few frames hidden behind the loading screen so the first fight doesn't hitch
   for (const s of ['boom', 'bigboom', 'cannon', 'laser']) if (!SFX[s]) await loadSfx(s);
-  renderer.compile(scene, camera); $('ldBar').style.width = '70%';
+  warmUp(); renderer.compile(scene, camera); $('ldBar').style.width = '70%';
   for (let i = 0; i < 6; i++) { renderMain(); await new Promise(r => requestAnimationFrame(r)) }
   $('ldBar').style.width = '100%'; await new Promise(r => setTimeout(r, 380));
   for (const e of document.querySelectorAll('.scr')) e.classList.toggle('on', e.id === 'hud' || e.id === 'load'); SCREEN = 'hud';
@@ -299,7 +310,7 @@ function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
   const s = S.set; if (s.lock === undefined) s.lock = 1; if (s.story === undefined) s.story = 1; if (s.voice === undefined) s.voice = 1; if (s.arc === undefined) s.arc = 0; if (s.hand === undefined) s.hand = 'r'; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Arcade Mode</span>${seg('arc', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<span>Radio Voices</span>${seg('voice', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  $('setBox').innerHTML = `<div class="grp">Sound</div><span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Radio Voices</span>${seg('voice', [[1, 'On'], [0, 'Off']])}<div class="grp">Controls</div><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<div class="grp">Gameplay</div><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Arcade Mode</span>${seg('arc', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<div class="grp">Display</div><span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<div class="grp">Pilot</div><span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
@@ -403,3 +414,21 @@ $('boonBox').addEventListener('click', e => { const b = e.target.closest('[data-
 // The kit only restyles: every button keeps its id, position, size, handlers, label, counter, cooldown and Rampage charge
 if (window.JSSCTL) JSSCTL.skin({ theme: 'storm', buttons: {
   '#aBomb': { icon: 'nuke', pri: 1, labelEl: '.lb', countEl: '.n' }, '#aRoll': { icon: 'evade', labelEl: '.lb', countEl: '.n' }, '#aOd': { icon: 'special', labelEl: '.lb', countEl: '.n' } } });
+
+// Shader and texture warm-up (0.9.5): every enemy type, each model variant and its hit-flash look are built and drawn once
+// behind the loading screen, then removed. Before this, the first tank, walker or gunship of a mission compiled its
+// shaders and uploaded its pictures mid-fight: a hitch of a tenth of a second or more on the iPad, the "choppy" feel.
+let warmed = 0;
+function warmUp() {
+  if (warmed > 2) return; warmed++;
+  const keep = ENEMIES.slice(), sp = G.spawned, made = [], z0 = W.s - (P.z - 6);
+  for (const t in GROUNDS) for (let i = 0; i < 3; i++) { try { made.push(spawnGround(t, rnd(-5, 5), z0 + rnd(-5, 5), { land: 1 })) } catch (e) { } }
+  for (const t in FOES) { try { made.push(spawnAir(t, rnd(-5, 5), P.z - 8, null)) } catch (e) { } }
+  renderer.compile(scene, camera); renderMain();
+  for (const e of made) flashEnemy(e); renderMain();
+  for (const e of made) { for (const [o, m] of e.mats) o.material = m; charMats(e) } renderMain(); // burnt wreck look
+  for (const e of made) { e.flashT = 0; const J = e.m.userData.jet; if (J && !J.shared) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(0, 0, 0) } else for (const [o, m] of e.mats) o.material = m; removeEnemy(e) }
+  ENEMIES.length = 0; ENEMIES.push(...keep); G.spawned = sp;
+  // this mission's boss: built once and drawn (out of sight of the player, behind the loading screen), then thrown away
+  if (G.mis && G.mis.boss && !G.boss) { try { const ox = G.bossObj; spawnBoss(G.mis.boss); const B = G.boss; B.root.position.set(0, B.y || 0, P.z - 20); renderer.compile(scene, camera); renderMain(); scene.remove(B.root); G.bossObj = ox; G.boss = null; G.bossDue = false; $('boss').style.display = 'none'; ENEMIES.length = 0; ENEMIES.push(...keep); G.spawned = sp } catch (e) { console.warn('boss warm-up', e) } }
+}

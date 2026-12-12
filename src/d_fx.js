@@ -78,6 +78,7 @@ const SH = { vulcan: 8, laser: 1, drone: 2, plasma: 3, eOrb: 4, eBolt: 5, eGreen
 const BF = { boom: 0, flash: 9, smoke: 18, simple: 27 }; // rows of the boom sheet
 function sheet(n) { const t = texL.load('fx/' + n + '.png'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t }
 function initFx() {
+  scene.add(MZL);
   const pt = sheet('particles'), bt = sheet('boom'), bl = sheet('bullets'), it = sheet('items');
   SOFT = new Layer(600, pt, 8, 8, THREE.NormalBlending, 3, false);        // shadows, smoke, scorch
   BOOMS = new Layer(300, bt, 9, 4, THREE.NormalBlending, 60, false, 1.6); SOFT.cos = BOOMS.cos = 1;      // explosion and flash flipbooks
@@ -89,6 +90,7 @@ function initFx() {
   ESH = new Layer(900, bl, 4, 1, THREE.NormalBlending, 92, false, 1.35, 1);       // enemy shot cores, always on top
 }
 function updateFx(dt) {
+  stepMuzzleLight(dt);
   ESH.update(dt);
   // every enemy shot gets a coloured halo and a faint shadow on the ground below, for contrast on sand and snow
   const k = 1 / FIELD.k;
@@ -168,7 +170,14 @@ let trauma = 0;
 function addTrauma(t) { if (S.set.shake && !S.set.rmo) trauma = M.min(1, trauma + t) }
 // camera work: leans toward where the jet is, rolls a touch with its bank, punches in on big moments
 // (Mega Bomb, Drive, boss kills) and pulls back a little while a boss is on screen. Off with Reduce Motion.
-const CAM = { punch: 0, lean: 0, roll: 0, back: 0, dz: 0 };
+const CAM = { punch: 0, lean: 0, roll: 0, back: 0, dz: 0, kick: 0 };
+// gun recoil on the camera (Major Invasion's gunfeel): each round nudges the view back a little, sustained fire holds it there
+function camKick(k) { if (!S.set.rmo) CAM.kick = M.min(.22, CAM.kick + k) }
+// one muzzle light that rides the guns with a smoothed envelope (never one light per shot, so fire can't strobe or stack).
+// It is in the scene from the start, so the light count never changes mid-fight (no shader rebuilds).
+const MZL = new THREE.PointLight(0xffffff, 0, 13, 1.6); MZL.userData = { lvl: 0, hot: 0 };
+function muzzleLight(x, y, z, c) { MZL.position.set(x, y + 1.2, z - 1.2); MZL.userData.hot = .07; if (c) MZL.color.setRGB(c[0], c[1], c[2]) }
+function stepMuzzleLight(dt) { const u = MZL.userData; u.hot -= dt; u.lvl = u.hot > 0 ? M.min(1, u.lvl + dt * 40) : M.max(0, u.lvl - dt / .08); MZL.intensity = u.lvl * 26 * (.85 + M.random() * .15) }
 function camPunch(k) { if (!S.set.rmo) CAM.punch = M.max(CAM.punch, k) }
 function applyShake(dt) {
   const s = trauma * trauma, t = performance.now() / 1000, rm = S.set.rmo, live = G.on && P.alive && !rm;
@@ -177,10 +186,10 @@ function applyShake(dt) {
   CAM.dz = lerp(CAM.dz, live ? (P.z - FIELD.hz * .4) * .05 : 0, k);
   CAM.roll = lerp(CAM.roll, live ? (P.bank || 0) * .045 : 0, M.min(1, dt * 4));
   CAM.back = lerp(CAM.back, live && G.boss ? .07 : live && P.odT > 0 ? -.045 : 0, M.min(1, dt * 1.5));
-  CAM.punch = M.max(0, CAM.punch - dt * 2.2);
+  CAM.punch = M.max(0, CAM.punch - dt * 2.2); CAM.kick = M.max(0, CAM.kick - dt * 1.6);
   const pk = CAM.punch * CAM.punch * (3 - 2 * CAM.punch);
   camera.position.x = CAM.lean + 1.1 * s * (vnoise(t * 22, 1) - .5) * 2;
-  camera.position.z = FIELD.cz + CAM.dz + 1.1 * s * (vnoise(t * 22, 9) - .5) * 2;
+  camera.position.z = FIELD.cz + CAM.dz + CAM.kick + 1.1 * s * (vnoise(t * 22, 9) - .5) * 2;
   camera.position.y = FIELD.cy + FIELD.d * (CAM.back - pk * .1);
   camera.rotation.y = .02 * s * (vnoise(t * 20, 5) - .5);
   camera.rotation.z = CAM.roll;

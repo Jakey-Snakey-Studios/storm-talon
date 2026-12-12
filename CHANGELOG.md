@@ -2,6 +2,15 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.9.5 — 2026-12-12 · Beta
+- **Smoother play (Jacob: "a bit choppy"):** every enemy type, each of its models, its hit flash and its burnt-wreck look, and the mission's boss are now built and drawn once behind the loading screen. Before, the first tank, walker or gunship of a mission built its shaders mid-fight, which froze the game for a moment on the iPad. In the test run, the multi-second stalls (software graphics) are gone; one cheap shader is left mid-mission.
+- Terrain ahead is built a slice per frame instead of all at once (was a ~15 ms hitch every few seconds).
+- Fewer draw calls: trees and rocks are drawn once per model for the whole track (was once per model per strip), enemy planes of one type share their paint, and burnt wrecks share one material per part. Busy test scene: about 338 to 236 draw calls.
+- **The broken mech is fixed:** the walker robots were copied without their own skeletons, so each one drew frozen in a T-pose in one spot in the middle of the screen. They now stand where they are, walk while moving and idle while they aim. Their pictures are 512 px (were 2048) and their files are about a quarter of the size.
+- **Gunplay like Major Invasion:** one muzzle light rides the guns in the ship's colour, the camera kicks back a little with every round and holds while you keep firing, the stream opens slightly under sustained fire (tighter with the lock-on), overcharged rounds kick harder, rounds that hit throw sparks, plating chips and smoke with a metal clank, and the lock-on bracket blinks white on each hit. New recorded sounds from the studio library: two energy-shot takes alternating with a hall tail, a heavier overcharged shot, a plasma fly-by on near misses, a sub-bass drop under big kills and a cinematic impact when a boss dies.
+- **New radio voices:** Gen. Hank, Sgt. Dusty and the Hive were re-recorded with a more natural, expressive voice model (Chatterbox) instead of the old flat text-to-speech, with a lighter radio filter for Earth and a soft low double for the Hive instead of the robotic treatment.
+- **Menus:** title items carry a short live line (next mission, ship and upgrades, what's in Settings) and a status strip shows the sector and stars. Settings are grouped under Sound, Controls, Gameplay, Display and Pilot, with Done pinned at the bottom. The ship name in the hangar sits on a dark plate so it doesn't fight the model.
+
 ## 0.9.4 — 2026-12-12 · Beta
 - Wide Stage on computers: the 3D picture fills the whole window instead of a narrow column with black bars. The play area, menus and HUD stay in the middle column, the sides are shaded (darker during a mission), and the play field is unchanged. Short windows get a column at least 380 px wide, and the hangar uses its phone layout inside the column so its panels no longer spill past the edges.
 - The STORM TALON logo scales to the column it sits in, so it is never cut off (desktop, iPhone, iPad and short windows).

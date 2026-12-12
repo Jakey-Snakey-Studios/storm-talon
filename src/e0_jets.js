@@ -135,11 +135,15 @@ async function loadAliens3D() {
   }));
 }
 // a jet ready to fly: nose toward +z (the game's ship convention), length len
-function jet3D(key, len, scheme) {
-  const J = J3[key], P0 = JPAINT[scheme || JSCHEME[key]] || JPAINT[Object.keys(JPAINT)[0]];
-  const mats = { main: jetPaintMat(P0[0], P0[3]), sec: jetPaintMat(P0[1], null), acc: jetPaintMat(P0[2], null),
+// shared = enemy jets: every jet of one type and paint uses the same materials (0.9.5), so their parts batch together;
+// they flash on hits by swapping to a lit copy instead of changing a material all of them share
+const JMC = {};
+function jet3D(key, len, scheme, shared) {
+  const J = J3[key], P0 = JPAINT[scheme || JSCHEME[key]] || JPAINT[Object.keys(JPAINT)[0]], ck = key + '|' + (scheme || JSCHEME[key]);
+  const mats = shared && JMC[ck] ? JMC[ck] : { main: jetPaintMat(P0[0], P0[3]), sec: jetPaintMat(P0[1], null), acc: jetPaintMat(P0[2], null),
     glass: new THREE.MeshStandardMaterial({ color: 0x1b2733, roughness: .22, metalness: .2, envMapIntensity: 1.6 }), // not glassier: a sharper sun glint overflows the half-float buffer and bloom turns it into black squares
     dark: new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: .55, metalness: .75 }) };
+  if (shared) JMC[ck] = mats;
   const m = J.root.clone(true); const parts = {};
   m.traverse(o => {
     if (o.isMesh) { if (!J.keep) o.material = mats[o.material.name] || mats.main; o.castShadow = true; o.receiveShadow = true }
@@ -152,7 +156,7 @@ function jet3D(key, len, scheme) {
     const g = new THREE.Mesh(FLAMEGEO, FM); g.userData.noFlash = true; g.position.copy(n.p); g.scale.set(n.r * .9, n.r * .9, .12); g.renderOrder = 6; m.add(g); flames.push(g);
   }
   const inner = new THREE.Group(); inner.add(m);
-  inner.userData.jet = { key, len, parts, flames, tip: J.tip, fus: J.fus, alien: J.alien, nozzles: J.nozzles, mats, thr: .5, vap: 0 };
+  inner.userData.jet = { key, len, parts, flames, tip: J.tip, fus: J.fus, alien: J.alien, nozzles: J.nozzles, mats, thr: .5, vap: 0, shared: !!shared };
   inner.userData.flashMat = FLASHMAT;
   return inner;
 }

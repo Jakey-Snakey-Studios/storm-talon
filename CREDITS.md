@@ -52,7 +52,8 @@ Gun, turret and rocket pod models: Quaternius (quaternius.com), CC0 public domai
 ## Added For 0.9.0
 - Stealth Tank by artmanbox and Mammoth Tank Mk II by GoobNoob (Sketchfab, CC BY 4.0) are the heavy ground units; both listed above and now also in the in-game Credits.
 - Button icons: game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0 (https://game-icons.net), via the studio Control Kit (src/jss_ctl.js).
-- Radio voices: Kokoro text-to-speech (Apache 2.0), voices af_nicole, am_adam and am_eric, processed for radio (voice/).
+- Radio voices (0.9.5): performed with Chatterbox TTS by Resemble AI (MIT), voice-matched to Kokoro (Apache 2.0) voices af_nicole, am_adam and am_eric; light radio filter for Earth, a soft low double and room for the Hive (voice/). Chatterbox adds Resemble's inaudible Perth watermark.
+- Gunfire and impacts (0.9.5, Sonniss GDC bundles): Rescopic Sound Sci-Fi Energy Weapons (Shot Pulse YR 05, Flyby Plasma J 01), BluezoneCorp Sci Fi Weapon (gun shot 008, cannon shot 002), Pole Position Indoor Gun Acoustics 2 (AK5 Large Hall tail), Pole Position Metal Hit Sweeteners (Iron Thick), 344 Audio Bass Drops & Downers Vol. 1 (Fast 16), BluezoneCorp Modern Cinematic Impact (boom 003).
 
 ## Meshy Models (Dec 12, 2026)
 - Tank, bunker, fuel tower, SAM launcher and patrol boat (`models/meshy/`) were generated for Jakey Snakey Studios with Meshy (Premium plan, studio-owned output).

@@ -91,7 +91,7 @@ function shipMesh(model, len, tex) {
 }
 function propProto(name, len, axis = 'z') {
   const key = name + len; if (PROTO[key]) return PROTO[key];
-  const g = MODELS[name].clone(true); const b = new THREE.Box3().setFromObject(g), c = b.getCenter(V3()), s = b.getSize(V3());
+  const g = cloneDeep(MODELS[name]); g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g, true), c = b.getCenter(V3()), s = b.getSize(V3());
   const k = len / (axis === 'z' ? M.max(s.z, s.x) : s.y); g.position.set(-c.x * k, -b.min.y * k, -c.z * k); g.scale.setScalar(k);
   const w = new THREE.Group(); w.add(g); return PROTO[key] = { g: w, s: s.multiplyScalar(k) };
 }
@@ -141,7 +141,7 @@ function gmodel(type) {
   const [name, len] = pick(opts.length ? opts : GMOD[type]);
   if (/^ms_/.test(name)) return meshyLook(propProto('g_' + name, len).g.clone(true), name, SKINKIND[type] || 'bld');
   if (PSPR[name]) return spriteProp(name, len);
-  const p = propProto('g_' + name, len); const g = p.g.clone(true);
+  const p = propProto('g_' + name, len); const g = cloneDeep(p.g); if (ANIMS['models/ground/' + name + '.json']) g.userData.clips = 'models/ground/' + name + '.json';
   if (type === 'tank') g.traverse(o => { if (o.isMesh) o.material = camoMat(o.material.name, o.material) });
   // KayKit space-base pieces read sci-fi in their stock blues and whites: repaint them in military tones
   if (/^kk_|^ks_/.test(name)) milPaint(g);
@@ -242,6 +242,16 @@ function pulseHit(x, z, p, hv) {
   FXA.add({ x, y: AIR + .7, z, life: .14, s0: .8, s1: 3.6 * k, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: .85, a1: 0 });
   for (let i = 0; i < 2 + (hv ? 2 : 0); i++) { const a = rnd(TAU), v = rnd(10, 24); FXA.add({ x, y: AIR + .7, z, vx: M.sin(a) * v, vz: -M.cos(a) * v, rot: a, life: rnd(.1, .22), s0: rnd(1.2, 2), s1: .2, sx: .16, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0, drag: 6 }) }
 }
+// rounds biting into armour (Major Invasion's impact recipe): hot sparks thrown back toward the gun, dark plating chips
+// tumbling away, a puff of smoke, a metal clank now and then, and the lock bracket blinks white so every hit registers
+function armourHit(x, z, p, e) {
+  const n = FXK > .7 ? 3 : 2;
+  for (let i = 0; i < n; i++) { const a = rnd(-1.1, 1.1) + (p.vz > 0 ? 0 : PI), v = rnd(14, 30); FXA.add({ x, y: AIR + .8, z, vx: M.sin(a) * v, vz: -M.cos(a) * v, rot: a, life: rnd(.08, .18), s0: rnd(.9, 1.5), s1: .15, sx: .12, f0: PX.streak, r: 1, g: rnd(.7, .85), b: .4, a0: 1, a1: 0, drag: 5 }) }
+  if (M.random() < .35 * FXK) { const a = rnd(TAU), v = rnd(5, 11); SOFT.add({ x, y: AIR + .6, z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.4, .7), s0: rnd(.25, .45), s1: .2, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-14, 14), r: .16, g: .15, b: .14, a0: 1, a1: 0, drag: 3 }) }
+  if (M.random() < .25 * FXK) SOFT.add({ x, y: AIR + .5, z, vz: W.spd * .3, life: .6, s0: .6, s1: 1.8, f0: pick(PX.smoke), rot: rnd(TAU), r: .45, g: .44, b: .42, a0: .35, a1: 0 });
+  sfx('mhit', e.r > 2.3 ? .13 : .09, rnd(1.2, 1.7), .085);
+  if (e === P.lock) P.lockHit = .06;
+}
 // ---- auto lock-on: a narrow window straight ahead. The nearest target inside it gets a bracket and every barrel
 // toes in on it, so the fire converges into one focused stream. Outside the window the guns fire straight.
 const LOCK = { win: .15, keep: .22, max: .2 };
@@ -257,7 +267,7 @@ function lockScan(dt) {
   if (best !== P.lock) { P.lock = best; P.lockT = 0; if (best && G.t - (P.lockS || 0) > .35) { P.lockS = G.t; sfx('click', .16, 2.1) } }
   if (!best) return; P.lockT += dt;
   // bracket: four corner ticks that snap in, in the ship's colour
-  const c = P.pcol || (P.pcol = alienCol()), k = M.min(1, P.lockT / .12), R = ((best.r || 1.2) + .9) * (1.9 - .9 * ease(k)), rot = G.t * 1.4;
+  P.lockHit = M.max(0, (P.lockHit || 0) - dt); const c = P.lockHit > 0 ? [1, 1, 1] : P.pcol || (P.pcol = alienCol()), k = M.min(1, P.lockT / .12), R = ((best.r || 1.2) + .9) * (1.9 - .9 * ease(k)), rot = G.t * 1.4;
   for (let i = 0; i < 4; i++) { const a = rot + i * PI / 2; FXA.once({ x: best.sx + M.cos(a) * R, y: AIR + .4, z: best.sz + M.sin(a) * R, s: 2.4, sx: .3, f: PX.streak, rot: a + PI / 2, r: c[0], g: c[1], b: c[2], a: .7 + .3 * k }) }
   FXA.once({ x: best.sx, y: AIR + .35, z: best.sz, s: R * 2.5, f: PX.ring, r: c[0], g: c[1], b: c[2], a: .22 + .2 * k });
 }
@@ -277,9 +287,12 @@ function fireWeapons(dt) {
       lanes.forEach(([ox, a], i) => { if (i % 2 !== half && lanes.length > 1) return;
         // every round is a little different, and every few an overcharged one goes out: the stream never looks stamped
         const hv = pw || (P.rnd + i * 3) % 7 === 0 ? 1 : 0;
-        pShot(x + ox, z - rnd(0, 2), (P.lock ? lockAim(x + ox, z) : a) + rnd(-.004, .004), 330 * rnd(.94, 1.06), 3.4 * dK, { w: 'pulse', len: rnd(1.6, 2.4), len1: rnd(8, 12) * (hv ? 1.3 : 1), wk: hv ? 1.9 : rnd(.8, 1.25), hv, f: SH.vulcan, life: .3, fast: 1, col: pc });
-        pulseFlash(x + ox * .6, AIR + .6, z - .7, pc, hv) });
-      snd = 'pulse'; P.recoil = .16;    } else if (st.p === 'laser') {
+        // spread bloom: sustained fire walks the stream open a little; the lock-on keeps it tight
+        const spr = .004 + (P.bloom || 0) * (P.lock ? .0025 : .0055);
+        pShot(x + ox, z - rnd(0, 2), (P.lock ? lockAim(x + ox, z) : a) + rnd(-spr, spr), 330 * rnd(.94, 1.06), 3.4 * dK, { w: 'pulse', len: rnd(1.6, 2.4), len1: rnd(8, 12) * (hv ? 1.3 : 1), wk: hv ? 1.9 : rnd(.8, 1.25), hv, f: SH.vulcan, life: .3, fast: 1, col: pc });
+        pulseFlash(x + ox * .6, AIR + .6, z - .7, pc, hv); if (hv) { sfx('hvshot', .2, rnd(1.15, 1.3), .12); camKick(.05) } });
+      P.bloom = M.min(6, (P.bloom || 0) + .5); muzzleLight(x, AIR, z, pc); camKick(.018);
+      snd = 'pulse'; P.recoil = .22;    } else if (st.p === 'laser') {
       P.fireT += .3 / rofK;
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1, w = .32 + L * .05;
       for (let i = 0; i < n; i++) pShot(x + (i - (n - 1) / 2) * .9, z, lockAim(x + (i - (n - 1) / 2) * .9, z), 90, (12 + L * 2.5) * dK, { w: 'laser', len: 4 + w * 2, f: SH.laser, pierce: 1 + M.floor(L / 2), hr: 1 });
@@ -292,8 +305,10 @@ function fireWeapons(dt) {
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1;
       for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .12; pShot(x + a * 4, z, P.lock ? lockAim(x + a * 4, z) : a, 44, (16 + L * 3) * dK, { w: 'plasma', len: 2.4 + L * .15, f: SH.plasma, splash: 3 + L * .3, sdmg: (7 + L * 2) * dK, hr: 1.2 }) }
     }
-    if (snd === 'pulse') { sfx('gun', .22, rnd(1.35, 1.5), .05); sfx('elaser', .07, rnd(2.2, 2.6), .07) }
+    // recorded sound, layered like Major Invasion's rifle: an energy shot (two takes, alternating), with a hall tail now and then
+    if (snd === 'pulse') { sfx(P.rnd % 2 ? 'pshot' : 'pshot2', .3, rnd(.95, 1.12), .03); if (P.rnd % 5 === 0) sfx('ptail', .22, rnd(.95, 1.05), .3) }
     else sfx(snd, snd === 'cannon' ? .3 : .38, st.p === 'scatter' ? .8 : 1, .05);
+    if (st.p !== 'vulcan') { muzzleLight(x, AIR, z, st.p === 'laser' || st.p === 'plasma' ? [.5, .8, 1] : [1, .78, .4]); camKick(st.p === 'plasma' ? .08 : .05); P.recoil = .3; P.bloom = M.min(6, (P.bloom || 0) + 1.5) }
     if (st.p !== 'vulcan') for (const sx of [-.45, .45]) muzzle(x + sx, AIR + .5, z - .5, 0, 1.3, st.p === 'laser' || st.p === 'plasma' ? .5 : 1, st.p === 'laser' || st.p === 'plasma' ? .8 : .78, st.p === 'laser' || st.p === 'plasma' ? 1 : .4);
   }
   // secondary
@@ -380,7 +395,7 @@ function updatePlayer(dt) {
   // flight controls: surfaces follow the stick, burner lights up when pushing forward or in Drive
   const od = P.odT > 0, pz = (P.z - (P.pz ?? P.z)) / M.max(dt, 1e-3); P.pz = P.z;
   P.pitch = lerp(P.pitch || 0, clamp(-pz / 40, -.35, .35), M.min(1, dt * 8));
-  P.body.rotation.x = -P.pitch * .5; P.recoil = M.max(0, (P.recoil || 0) - dt * 2); P.body.position.z = P.recoil * (M.random() * .6 + .4); // cannon kick
+  P.body.rotation.x = -P.pitch * .5; P.recoil = M.max(0, (P.recoil || 0) - dt * 2); P.bloom = M.max(0, (P.bloom || 0) - dt * 4); P.body.position.z = P.recoil * (M.random() * .6 + .4); // cannon kick
   kitAnim(P.body.userData.jet, dt, P.firing); shipTrail(dt);
   animJet(P.body, dt, clamp(-P.vx / 25, -1, 1), clamp(-pz / 30, -1, 1), clamp(-P.vx / 40, -1, 1), od ? 1.6 : pz < -4 ? 1.25 : .75);
   jetVapour(P.body, P.x, AIR, P.z, M.max(0, M.abs(P.bank) - .35) * 2.2 + (od ? .5 : 0));
@@ -555,7 +570,7 @@ const ENEMIES = [];
 function onScreen(e) { return e.sz > -FIELD.hz - 2 && e.sz < FIELD.hz + 2 && M.abs(e.sx) < FIELD.vw / 2 }
 function spawnAir(type, x, z, path, o = {}) {
   const f = FOES[type], dK = G.diff;
-  const m = f.spr && J3[f.spr] ? jet3D(f.spr, f.len) : shipMesh(f.model, f.len, f.tex); if (m.userData.jet) { bakeStill(m, null); let big = null; m.traverse(c => { if (c.isMesh && c.castShadow && (!big || c.geometry.attributes.position.count > big.geometry.attributes.position.count)) big = c }); m.traverse(c => { if (c.isMesh && c !== big) c.castShadow = false }) } scene.add(m); // enemy jets: control surfaces are too small to see from up here, so the body is one mesh per paint, and only the airframe casts the shadow
+  const m = f.spr && J3[f.spr] ? jet3D(f.spr, f.len, null, true) : shipMesh(f.model, f.len, f.tex); if (m.userData.jet) { bakeStill(m, null); m.traverse(c => { if (c.isMesh && !c.userData.noFlash) c.userData.flashMat = litCopy(c.material) }); let big = null; m.traverse(c => { if (c.isMesh && c.castShadow && (!big || c.geometry.attributes.position.count > big.geometry.attributes.position.count)) big = c }); m.traverse(c => { if (c.isMesh && c !== big) c.castShadow = false }) } scene.add(m); // enemy jets: control surfaces are too small to see from up here, so the body is one mesh per paint, and only the airframe casts the shadow
   if (o.sc) m.scale.multiplyScalar(o.sc);
   const mats = []; m.traverse(c => { if (c.isMesh && !c.userData.noFlash) mats.push([c, c.material]) });
   const hp = f.hp * toughK(f.hp) * (.75 + dK * .35) * (o.hpK || 1);
@@ -593,6 +608,9 @@ function spawnGround(type, x, tz, o = {}) {
   const hp = gd.hp * M.max(1.4, toughK(gd.hp) * .8) * (.8 + G.diff * .3);
   const e = { air: false, type, f: gd, m, top: b.top, mats, x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r, t: 0, fireT: rnd(.6, 1.5), alive: true, o, flashT: 0, val: gd.val, xp: gd.xp, mv: o.mv || 0, dir: o.dir || 0, water: type === 'boat' || type === 'gunboat' || type === 'cargo' };
   if (e.water) e.y = 0; if (type === 'truck' || type === 'tank' || type === 'stealth' || type === 'mammoth') e.m.rotation.y = e.dir; if ((type === 'mech' || type === 'walker') && o.land) e.m.rotation.y = PI - e.dir;
+  // walker robots are animated (Quaternius rigs): walk while moving, idle and turn to aim while parked
+  let ck = null; m.traverse(c => { if (c.userData.clips) ck = c });
+  if (ck) { e.mix = new THREE.AnimationMixer(ck); const cl = ANIMS[ck.userData.clips], by = n => cl.find(c => c.name.endsWith('|' + n)); e.aW = by('Walk') && e.mix.clipAction(by('Walk')); e.aI = by('Idle') && e.mix.clipAction(by('Idle')); const a0 = e.mv ? e.aW : e.aI; if (a0) { a0.play(); a0.time = rnd(0, 2) } e.mix.update(0) }
   m.position.set(x, e.y, e.z); ENEMIES.push(e); G.spawned++; return e;
 }
 function removeEnemy(e) { e.alive = false; scene.remove(e.m) }
@@ -613,7 +631,9 @@ function husk(e) {
   for (let i = 0; i < (big ? 14 : 5); i++) { const a = rnd(TAU), v = rnd(4, 14) * s; SOFT.add({ x: e.x, y: e.y + 1, z: e.z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.5, 1.1), s0: rnd(.4, .9), s1: .3, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-12, 12), r: .1, g: .09, b: .08, a0: 1, a1: 0, drag: 2.5, gs: 1 }) }
 }
 // burnt: keep each part's own texture, darkened and soot-rough (not a flat black blob)
-function charMats(e) { for (const [o, m0] of e.mats) { const m = (m0 || o.material).clone(); if (m.color) m.color.multiplyScalar(.32).lerp(new THREE.Color(.09, .08, .07), .35); if ('roughness' in m) m.roughness = .95; if (m.emissive) m.emissive.setRGB(0, 0, 0); o.material = m } }
+const LITM = new WeakMap(); function litCopy(m) { let c = LITM.get(m); if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; if (c.emissive) c.emissive.setRGB(.55, .3, .12); LITM.set(m, c) } return c }
+const CHARM = new WeakMap(); // one burnt copy per source material, shared by every wreck (was a new material per kill)
+function charMats(e) { for (const [o, m0] of e.mats) { const src = m0 || o.material; let m = CHARM.get(src); if (!m) { m = src.clone(); m.onBeforeCompile = src.onBeforeCompile; if (m.color) m.color.multiplyScalar(.32).lerp(new THREE.Color(.09, .08, .07), .35); if ('roughness' in m) m.roughness = .95; if (m.emissive) m.emissive.setRGB(0, 0, 0); CHARM.set(src, m) } o.material = m } }
 function updateWrecks(dt) {
   for (let i = WRECKS.length - 1; i >= 0; i--) {
     const w = WRECKS[i]; w.t += dt; w.vy -= 16 * dt; w.x += w.vx * dt; w.z += (w.vz + W.spd * w.t * .6) * dt; w.y += w.vy * dt;
@@ -759,11 +779,13 @@ function updateGround(e, dt) {
   }
   e.z = W.s - e.tz;
   proj(e.x, e.y, e.z); e.sx = PJ.sx; e.sz = PJ.sz;
-  e.m.position.set(e.x, e.y + ((e.type === 'mech' || e.type === 'walker') && e.mv ? M.abs(M.sin(e.t * 5)) * .25 : 0), e.z);
-  if ((e.type === 'mech' || e.type === 'walker') && e.mv) e.m.rotation.z = M.sin(e.t * 5) * .06;
+  const bob = !e.mix && (e.type === 'mech' || e.type === 'walker') && e.mv;
+  e.m.position.set(e.x, e.y + (bob ? M.abs(M.sin(e.t * 5)) * .25 : 0), e.z);
+  if (bob) e.m.rotation.z = M.sin(e.t * 5) * .06;
+  if (e.mix && onScreen(e)) e.mix.update(dt * (e.mv ? M.min(1.6, e.mv / 1.1) : 1));
   if (e.water) { e.m.rotation.y = PI - e.dir; e.m.position.y = M.sin(e.t * 2 + e.x) * .08; if (e.mv && M.random() < .4) SOFT.add({ x: e.x + rnd(-.5, .5), y: .1, z: e.z + 1.5, life: 1.2, s0: 1, s1: 2.6, f0: 7, r: .9, g: .95, b: 1, a0: .5, a1: 0, gs: 1 }) }
   if (e.type === 'factory' && M.random() < dt * 3) SOFT.add({ x: e.x + rnd(-1, 1), y: e.y + 5, z: e.z - 1, vx: 1.2, vz: -1.5, life: 3, s0: 1.6, s1: 5, f0: 7, r: .55, g: .55, b: .55, a0: .45, a1: 0, gs: 1, rot: rnd(TAU) });
-  if (e.top && P.alive) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(gX(P.x) - e.x, gZ(P.z) - e.z); e.top.rotation.y = a - e.m.rotation.y } }
+  if (e.top && P.alive && !(e.mix && e.mv)) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(gX(P.x) - e.x, gZ(P.z) - e.z); e.top.rotation.y = a - e.m.rotation.y } }
   if (e.z > gZ(FIELD.hz) + 12) { removeEnemy(e); return }
   if (e.sz > -FIELD.hz + 1 && e.sz < FIELD.hz * .6 && M.abs(e.sx) < FIELD.hx && P.alive) {
     if (e.top) { e.pewT = (e.pewT ?? rnd(.1, .5)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(3, 5)); e.pewT = rnd(.7, 1.3) } }
@@ -794,8 +816,8 @@ function setTimeoutG(f, t) { TIMERS.push({ f, t }) }
 function updateTimers(dt) { for (let i = TIMERS.length - 1; i >= 0; i--) { TIMERS[i].t -= dt; if (TIMERS[i].t <= 0) { const f = TIMERS[i].f; TIMERS.splice(i, 1); f() } } }
 
 // hits: jets glow hot for a frame (their own paint, lit from inside) instead of turning into a white cut-out
-function flashEnemy(e) { if (e.flashT > 0) return; e.flashT = .05; const J = e.m.userData.jet; if (J) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(.55, .3, .12) } else for (const [o] of e.mats) o.material = o.userData.flashMat || FLASHMAT }
-function unflash(e, dt) { if (e.flashT > 0) { e.flashT -= dt; if (e.flashT <= 0) { const J = e.m.userData.jet; if (J) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(0, 0, 0) } else for (const [o, m] of e.mats) o.material = m } } }
+function flashEnemy(e) { if (e.flashT > 0) return; e.flashT = .05; const J = e.m.userData.jet; if (J && !J.shared) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(.55, .3, .12) } else for (const [o] of e.mats) o.material = o.userData.flashMat || FLASHMAT }
+function unflash(e, dt) { if (e.flashT > 0) { e.flashT -= dt; if (e.flashT <= 0) { const J = e.m.userData.jet; if (J && !J.shared) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(0, 0, 0) } else for (const [o, m] of e.mats) o.material = m } } }
 function hitEnemy(e, d, x, z, noFx) {
   if (!e.alive || e.dis) return;
   if (e.sz < -FIELD.hz + 2.5) return;
@@ -816,7 +838,7 @@ function killEnemy(e) {
   const big = e.air ? (e.r > 2.5 ? 2.1 : e.r > 1.8 ? 1.4 : 1.05) : (e.r > 2.4 ? 1.9 : 1.25);
   if (e.air) { boom(e.x, AIR + 1, e.z, big); smoke(e.x, AIR, e.z, 2, 2) }
   else { boom(e.x, e.y + .5, e.z, big, 1); smoke(e.x, e.y + .5, e.z, 3, 2.4, 1); if (e.water) for (let i = 0; i < 8; i++) SOFT.add({ x: e.x + rnd(-2, 2), y: .2, z: e.z + rnd(-2, 2), vz: 0, life: 1.4, s0: 1, s1: 4, f0: 7, r: .9, g: .95, b: 1, a0: .7, a1: 0, gs: 1 }) }
-  sfx(big > 1.4 ? 'bigboom' : (!e.air && (e.type === 'tank' || e.type === 'truck' || e.water)) ? 'carboom' : 'boom', big > 1.4 ? .75 : .5, rnd(.9, 1.12), .05); addTrauma(big > 1.4 ? .3 : .08); if (big > 1.4) { buzz(2); hitStop(.05); sfx('nuke', .28, .55, .15) }
+  sfx(big > 1.4 ? 'bigboom' : (!e.air && (e.type === 'tank' || e.type === 'truck' || e.water)) ? 'carboom' : 'boom', big > 1.4 ? .75 : .5, rnd(.9, 1.12), .05); addTrauma(big > 1.4 ? .3 : .08); if (big > 1.4) { buzz(2); hitStop(.05); sfx('sub', .5, rnd(.95, 1.05), .15) } else if (big > 1.2) hitStop(.025)
   // Raptor's chain reactions: ground kills throw blast damage at their neighbours; fuel and depots go up big
   if (!e.air) { const big = e.type === 'fuel' || e.type === 'depot', R = big ? 7.5 : 3.8, D = big ? 60 : 16, cd = (e.chainD || 0) + 1;
     if (big) { shockwave(e.x, e.y, e.z, 14, 1, .6, .2); addTrauma(.22); hitStop(.06); setTimeoutG(() => { boom(e.x + rnd(-1.5, 1.5), e.y + .8, e.z + rnd(-1.5, 1.5), 1.5, 1); sfx('bigboom', .45, rnd(.8, .9), .05) }, .16) } // fuel and depots go up in a second, larger fireball
@@ -850,7 +872,7 @@ function shotsVsEnemies() {
       if (!e.alive || e.dis || (p.hit && p.hit.includes(e)) || e.sz < -FIELD.hz + 2.5) continue; // not on screen yet: shots fly past
       const r = e.r + p.hr; if ((p.fast ? segD2(e.sx, e.sz, p) : (e.sx - p.x) ** 2 + (e.sz - p.z) ** 2) > r * r) continue;
       hitEnemy(e, p.dmg, p.x, p.z); G.hits++; metaHit(e, p);
-      if (p.fast) pulseHit(e.sx + rnd(-.5, .5) * e.r, e.sz + rnd(.2, .9) * e.r, p, p.hv);
+      if (p.fast) { const hx = e.sx + rnd(-.5, .5) * e.r, hz = e.sz + rnd(.2, .9) * e.r; pulseHit(hx, hz, p, p.hv); armourHit(hx, hz, p, e) }
       if (p.splash) splash(p.x, p.z, p.splash, p.sdmg, e);
       if (p.pierce > 0) { p.pierce--; (p.hit || (p.hit = [])).push(e) } else { p.dead = true; dropMiss(p); break }
     }
@@ -884,7 +906,7 @@ function shotsVsPlayer() {
     if (p.z > FIELD.hz + 3 || p.z < -FIELD.hz - 6 || M.abs(p.x) > FIELD.vw / 2 + 3) { p.dead = true; continue }
     const d2 = segD2(P.x, P.z, p), hr = .55 + p.hr; // fast rounds: test the stretch they covered this frame
     if (d2 < hr * hr) { if (p.fake) continue; if (damagePlayer(p.dmg * (G.dmgK || 1))) { p.dead = true; boom(p.x, AIR + .6, p.z, .35) } continue }
-    if (!p.gr && d2 < 6.5 && P.roll <= 0) { p.gr = 1; metaGraze(p.fake); if (gz) P.od = M.min(100, P.od + (p.fake ? .5 : 1.4) * gz); FXA.add({ x: p.x, y: AIR + 1, z: p.z, life: .25, s0: .9, s1: .1, f0: 4, r: .8, g: .5, b: 1, a0: 1, a1: 0 }) }
+    if (!p.gr && d2 < 6.5 && P.roll <= 0) { p.gr = 1; sfx('flyby', .14, rnd(1.4, 1.9), .7); metaGraze(p.fake); if (gz) P.od = M.min(100, P.od + (p.fake ? .5 : 1.4) * gz); FXA.add({ x: p.x, y: AIR + 1, z: p.z, life: .25, s0: .9, s1: .1, f0: 4, r: .8, g: .5, b: 1, a0: 1, a1: 0 }) }
   }
   // ramming air units hurts
   for (const e of ENEMIES) if (e.alive && e.air && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < (e.r * .8 + .8) ** 2) { if (damagePlayer(22)) hitEnemy(e, 40, e.x, e.z) }

@@ -575,6 +575,22 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
 #hgWrap[data-t=pilot] #hgR{flex:1 1 auto}
 .perkgrid{grid-template-columns:1fr 1fr 1fr;gap:6px}.perk{padding:6px 6px;min-height:0}.perk span{font-size:13px}
 .mcard{min-height:92px}}
+
+/* 0.9.5 menu pass: each title item carries a short live sublabel (XCOM-style), a status strip with the war's state,
+   and settings are grouped under kicker headings */
+#title .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#title .btn .sub{display:block;font:600 13px 'Rajdhani';letter-spacing:.08em;text-transform:none;opacity:.72;font-style:normal;line-height:1.1}
+#title .btn.pri .sub{color:#2a1a00;opacity:.8}
+#title .btn:not(.pri) .sub{color:var(--mu)}
+#title .tstat{position:absolute;left:0;right:0;bottom:calc(30px + var(--sb));display:flex;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding:0 12px;white-space:nowrap;font:600 13px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--mu);pointer-events:none}
+#title .tstat b{color:var(--am);font-weight:700}
+#title .tstat i{font-style:normal;color:#ffffff30}
+#setBox .grp{grid-column:1/-1;font:600 13px 'Rajdhani';letter-spacing:.22em;text-transform:uppercase;color:var(--am);margin:10px 0 0;padding-bottom:4px;border-bottom:1px solid #ffb00033;display:flex;align-items:center;gap:8px}
+#setBox .grp:first-child{margin-top:0}
+#setBox .grp::before{content:'';width:6px;height:6px;background:var(--am);transform:rotate(45deg)}
+@media (max-height:520px){#title .btn .sub{display:none}#title .tstat{display:none}}
+#hgView .nm{padding:18px 0 2px;background:linear-gradient(180deg,#0000,#070b10cc 70%)}
+#settings .btns{position:sticky;bottom:-20px;margin:0 -20px -20px;padding:12px 20px 16px;background:linear-gradient(180deg,#0f141800,#0f1418 40%);z-index:2}
 </style>
 <script src="jss-dev.js"></script>
 </head>
@@ -595,11 +611,12 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
   <div class="who"><span class="chip" id="tPilot">Pilot</span><span class="chip cr" id="tCred">0</span></div>
   <div class="logo">STORM TALON<small>Earth Invasion</small></div>
   <div class="menu">
-    <button class="btn pri" data-go="ops">Operations</button>
-    <button class="btn" data-go="hangar">Hangar</button>
-    <button class="btn" data-go="settings">Settings</button>
+    <button class="btn pri" data-go="ops">Operations<i class="sub" id="tsOps"></i></button>
+    <button class="btn" data-go="hangar">Hangar<i class="sub" id="tsHg"></i></button>
+    <button class="btn" data-go="settings">Settings<i class="sub">Sound · Controls · Quality</i></button>
     <button class="btn sm" data-go="credits" style="opacity:.8">Credits</button>
   </div>
+  <div class="tstat" id="tStat"></div>
   <div class="ver" id="tVer"></div>
 </div>
 
@@ -697,13 +714,13 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
   <div><b>Comms portraits:</b> "Alien Creature take 3" by Rasmus82, "Sci-Fi Soldier" by ART_LOLL, "S.W.A.T Operator Cop" by SihaGames (Sketchfab, CC BY 4.0).</div>
   <div><b>Explosions and smoke:</b> Kenney (Explosion Pack, Smoke Particles), CC0.</div>
   <div><b>Music:</b> Tanner Helland, "Assault on Mist Castle", "Retribution" and "Destiny", CC BY 4.0. Kevin MacLeod (incompetech.com), "Shiny Tech", CC BY 4.0.</div>
-  <div><b>Sound effects:</b> Sonniss GDC game audio bundles (royalty-free).</div>
+  <div><b>Sound effects:</b> Sonniss GDC game audio bundles (royalty-free), including Rescopic Sound (Sci-Fi Energy Weapons), BluezoneCorp (Sci Fi Weapon, Modern Cinematic Impact), Pole Position (Indoor Gun Acoustics 2, Metal Hit Sweeteners) and 344 Audio (Bass Drops).</div>
   <div><b>Textures:</b> ambientCG (CC0). <b>Sky lighting:</b> @pmndrs/assets HDRIs (CC0).</div>
   <div><b>More ships and tanks:</b> Helicopter Space Ship by VertaScan; MAX Delta DL Spaceship by miru302; Northstar Fighter Ship by bcfbox; Heavy VTOL Gunship by kirikom9000; Mammoth Tank Mk II by GoobNoob; Stealth Tank by artmanbox (Sketchfab, CC BY 4.0, adapted).</div>
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
-  <div><b>Radio voices:</b> Kokoro text-to-speech voices (Apache 2.0), processed for radio.</div>
+  <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.9.4:</b> the game fills a computer window (Wide Stage), iPads play sideways too, the logo always fits, the title ship flies clear of the menu, and Earth Invasion sits on a dark plate.</div>
+  <div><b>What's New In 0.9.5:</b> smoother play (no mid-fight stalls), walker robots that walk, Major Invasion-style gunfire, new radio voices, and a cleaner title and Settings.</div>
   <div style="opacity:.75">Jakey Snakey Studios · Version <span id="cVer"></span></div>
   <div class="btns"><button class="btn pri" data-close>Close</button></div>
 </div></div>
@@ -715,6 +732,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as SkelU from 'three/addons/utils/SkeletonUtils.js';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -745,7 +763,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.9.4', VERSION_TAG = 'Beta';
+const VERSION = '0.9.5', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -915,6 +933,11 @@ async function getJson(p) {
   }
 }
 async function loadShip(k) { const j = await getJson('models/' + k + '.json'); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
+// animated models (the Quaternius walker robots): clips by file, and a clone that keeps each copy's own skeleton.
+// A plain clone(true) of a skinned mesh still points at the original's bones, so it drew in one fixed spot (the "broken mech").
+const ANIMS = {};
+function hasSkin(o) { let k = false; o.traverse(c => { if (c.isSkinnedMesh) k = true }); return k }
+function cloneDeep(o) { return hasSkin(o) ? SkelU.clone(o) : o.clone(true) }
 // Claude artifact pages can't serve .glb or .exr files, so there the game reads base64 .json copies of the same files
 // (src/tools/pack_b64.py); GitHub Pages and local testing read the real files
 const B64 = /[?&]b64/.test(location.search) || !/github\.io$|^localhost$|^127\./.test(location.hostname);
@@ -924,7 +947,7 @@ async function fetchBin(p) {
 }
 async function loadGlb(path) { const buf = await fetchBin(path); return new Promise((res, rej) => gltfL.parse(buf, path.replace(/[^/]*$/, ''), g => res(g.scene), rej)) }
 async function loadGround(n) { const t = await texL.loadAsync('tex/ground/' + n + (n === 'road' ? '.png' : '.webp')); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; TEX['g_' + n] = t; return t }
-async function loadJsonGlb(path) { const j = await getJson(path); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
+async function loadJsonGlb(path) { const j = await getJson(path); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => { if (g.animations && g.animations.length) ANIMS[path] = g.animations; res(g.scene) }, rej)) }
 async function loadPbr(n) { // ambientCG colour + normal pair from tex/pbr; avg = mean colour, so detail can be applied around 1.0
   const [c, nm] = await Promise.all([texL.loadAsync('tex/pbr/' + n + '_c.webp'), texL.loadAsync('tex/pbr/' + n + '_n.webp')]);
   c.colorSpace = THREE.SRGBColorSpace; for (const t of [c, nm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8 }
@@ -1410,19 +1433,29 @@ function makeChunk() {
   const m = new THREE.Mesh(g, terrMat); m.matrixAutoUpdate = true; scene.add(m);
   // trees and rocks: Quaternius Stylized Nature MegaKit models (CC0), one instanced mesh per model per chunk
   const nat = {};
-  for (const k in NAT) { const N = NAT[k], im = new THREE.InstancedMesh(N.geo, N.mats, N.rock ? 10 : 15); im.count = 0; im.visible = false; im.castShadow = true; im.receiveShadow = !!N.rock; if (N.depth) im.customDepthMaterial = N.depth; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); nat[k] = im }
+  // trees and rocks share one instanced mesh per model across all six strips (0.9.5): it was one per model per strip,
+  // about 90 draw calls with shadows in a busy frame. Each strip owns a block of instances; the whole set scrolls together.
+  if (!NATG.root) { NATG.root = new THREE.Group(); scene.add(NATG.root);
+    for (const k in NAT) { const N = NAT[k], cap = N.rock ? 10 : 15, im = new THREE.InstancedMesh(N.geo, N.mats, cap * 6); im.frustumCulled = false; im.visible = false; im.castShadow = true; im.receiveShadow = !!N.rock; if (N.depth) im.customDepthMaterial = N.depth; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < cap * 6; i++) im.setMatrixAt(i, ZEROM); NATG.root.add(im); NATG.im[k] = im; NATG.cap[k] = cap; NATG.used[k] = new Array(6).fill(0) } }
+  const ci = NATG.n++; for (const k in NAT) nat[k] = { ci };
   const RS = 41, rg = new THREE.BufferGeometry(), rp = new Float32Array(RS * 2 * 3), ru = new Float32Array(RS * 2 * 2), ri = [];
   for (let i = 0; i < RS - 1; i++) { const a = i * 2; ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
   rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.BufferAttribute(ru, 2)); rg.setIndex(ri);
   const road = new THREE.Mesh(rg, ROADMAT); road.renderOrder = 2; road.receiveShadow = true; scene.add(road);
   m.receiveShadow = true;
-  return { m, g, nat, road, t0: 0 };
+  return { m, g, nat, road, t0: 0, ci };
 }
 const _mx = new THREE.Matrix4(), _q = new THREE.Quaternion(), _sv = V3(), _pv = V3(), _up = V3(0, 1, 0);
-function buildChunk(ch, t0) {
+// Terrain is rebuilt a slice at a time (0.9.5): building a whole 6,000-vertex strip in one frame cost ~15 ms and showed
+// as a stutter every few seconds. The strip being built sits far up the track and stays hidden until it's done.
+let BASEP = null;
+function buildChunk(ch, t0) { const j = buildChunkJob(ch, t0); while (!j.next().done); }
+function* buildChunkJob(ch, t0) {
   ch.t0 = t0; const g = ch.g, P = g.attributes.position, C = g.attributes.color, AW = g.attributes.aW, AT = g.attributes.aT, sea = W.B.sea;
-  const base = new THREE.PlaneGeometry(CW, CL, NX, NZ); base.rotateX(-PI / 2); const BP = base.attributes.position;
+  if (!BASEP) { const base = new THREE.PlaneGeometry(CW, CL, NX, NZ); base.rotateX(-PI / 2); BASEP = base.attributes.position.clone(); base.dispose() } const BP = BASEP;
+  const slice = M.ceil(P.count / 4);
   for (let i = 0; i < P.count; i++) {
+    if (i && i % slice === 0) yield;
     const x = BP.getX(i), lz = BP.getZ(i), t = t0 + CL / 2 - lz; // lz=-CL/2 is the far edge
     let h = H01(x, t);
     const rx = roadX(t), rd = M.abs(x - rx);
@@ -1446,12 +1479,14 @@ function buildChunk(ch, t0) {
       rp.setXYZ(i * 2, x - nx * hw, y, lz - nz * hw); rp.setXYZ(i * 2 + 1, x + nx * hw, y, lz + nz * hw);
       ru.setXY(i * 2, 0, t / 6); ru.setXY(i * 2 + 1, 1, t / 6);
     }
-    rp.needsUpdate = ru.needsUpdate = true; R.geometry.computeVertexNormals(); R.geometry.computeBoundingSphere(); R.visible = any }
-  base.dispose(); P.needsUpdate = true; C.needsUpdate = true; AW.needsUpdate = true; AT.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+    rp.needsUpdate = ru.needsUpdate = true; R.geometry.computeVertexNormals(); R.geometry.computeBoundingSphere(); R.visible = any; ch.roadOn = any }
+  yield; P.needsUpdate = true; C.needsUpdate = true; AW.needsUpdate = true; AT.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+  yield;
   // trees and rocks: a few models per region, scattered on land, kept off the road and the shore
   const r = RNG((t0 * 7 + W.seed * 991) | 0), set = NATSET[W.biome], cnt = {};
-  for (const k in ch.nat) cnt[k] = 0;
-  const put = (k, x, y, lz, s, rx = 0) => { const im = ch.nat[k]; if (!im || cnt[k] >= im.instanceMatrix.count) return; _q.setFromEuler(_eu.set(rx, r() * TAU, rx * .5)); _mx.compose(_pv.set(x, y, lz), _q, _sv.set(s, s, s)); im.setMatrixAt(cnt[k]++, _mx) };
+  for (const k in NATG.im) cnt[k] = 0;
+  const zo = -(t0 + CL / 2), ci = ch.ci;
+  const put = (k, x, y, lz, s, rx = 0) => { const im = NATG.im[k]; if (!im || cnt[k] >= NATG.cap[k]) return; _q.setFromEuler(_eu.set(rx, r() * TAU, rx * .5)); _mx.compose(_pv.set(x, y, lz + zo), _q, _sv.set(s, s, s)); im.setMatrixAt(ci * NATG.cap[k] + cnt[k]++, _mx) };
   for (let k = 0; k < 220; k++) {
     const x = (r() - .5) * CW, lz = (r() - .5) * CL, t = t0 + CL / 2 - lz, h = H01(x, t);
     if (h < W.B.sea + .05 || h > .86 || M.abs(x - roadX(t)) < 4) continue;
@@ -1466,10 +1501,11 @@ function buildChunk(ch, t0) {
     if (h < W.B.sea + .03 || r() > W.B.rock * 1.6 + .1 || M.abs(x - roadX(t)) < 3.5) continue;
     put(set.r[M.floor(r() * set.r.length)], x, hY(h) - .3, lz, (.9 + r() * 1.6), r() * .3);
   }
-  for (const k in ch.nat) { const im = ch.nat[k]; im.count = cnt[k]; im.visible = cnt[k] > 0; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere() }
+  for (const k in NATG.im) { const im = NATG.im[k], c = NATG.cap[k], n = cnt[k] || 0; for (let i = n; i < c; i++) im.setMatrixAt(ci * c + i, ZEROM); NATG.used[k][ci] = n; im.visible = NATG.used[k].some(v => v > 0); im.instanceMatrix.needsUpdate = true }
 }
 // Quaternius Stylized Nature MegaKit (CC0): textured trees with leaf cards and rocks, thinned for mobile
 // (src/tools/thin_trees.py). Each model becomes one geometry with a bark group and a leaf group.
+const NATG = { root: null, im: {}, cap: {}, used: {}, n: 0 }, ZEROM = new THREE.Matrix4().makeScale(0, 0, 0);
 const NAT = {}, NAT_H = 4.6, _eu = new THREE.Euler();
 const TREE = {}, ROCK = {}; // older Kenney sets, still used for the hangar and title props
 const NATSET = {
@@ -1573,17 +1609,17 @@ function resetWorld(b, seed, s = 0) {
   // 6 chunks: the tilted camera sees far up the screen, so keep plenty built ahead (5 left the top edge popping in)
   if (!W.chunks.length) for (let i = 0; i < 6; i++) W.chunks.push(makeChunk());
   W.next = M.floor((s - 50) / CL) * CL;
-  for (const ch of W.chunks) { buildChunk(ch, W.next); W.next += CL }
+  W.job = null; for (const ch of W.chunks) { buildChunk(ch, W.next); chunkVis(ch, true); W.next += CL }
   placeChunks();
 }
-function placeChunks() { for (const ch of W.chunks) { const z = W.s - (ch.t0 + CL / 2); ch.m.position.z = z; for (const k in ch.nat) ch.nat[k].position.z = z; ch.road.position.z = z } }
-let chunkQ = 0;
+function placeChunks() { if (NATG.root) NATG.root.position.z = W.s; for (const ch of W.chunks) { const z = W.s - (ch.t0 + CL / 2); ch.m.position.z = z; ch.road.position.z = z } }
+function chunkVis(ch, on) { ch.m.visible = on; ch.road.visible = on && !!ch.roadOn }
 function updateWorld(dt) {
   W.s += W.spd * dt; W.t += dt;
   // recycle the chunk that slid off the bottom (at most one rebuild per frame)
   const bottom = W.s - gZ(FIELD.hz) - 22; // just past the bottom edge of the screen, so the spare chunks sit ahead
-  for (const ch of W.chunks) if (ch.t0 + CL < bottom && chunkQ <= 0) { buildChunk(ch, W.next); W.next += CL; chunkQ = 2; break }
-  chunkQ--;
+  if (W.job) { if (W.job.next().done) { W.job = null; chunkVis(W.jobCh, true) } }
+  else for (const ch of W.chunks) if (ch.t0 + CL < bottom) { chunkVis(ch, false); W.job = buildChunkJob(ch, W.next); W.jobCh = ch; W.next += CL; W.job.next(); break }
   placeChunks();
   waterMat.uniforms.uT.value = W.t; waterMat.uniforms.uS.value = W.s % 4096; // keeps the numbers small for the iPad's GPU; wraps once every ~10 minutes of flight instead of drawing a seam across the sea at every start TERR.uCl.value = W.t;
   for (const c of CLOUDS) { c.position.z += (W.spd * 1.7 + c.userData.v * 3) * dt; if (c.position.z > FIELD.vh * .5 + 40) { c.position.z = -FIELD.vh * .5 - 40 - rnd(0, 30); c.position.x = rnd(-50, 50) } }
@@ -1669,6 +1705,7 @@ const SH = { vulcan: 8, laser: 1, drone: 2, plasma: 3, eOrb: 4, eBolt: 5, eGreen
 const BF = { boom: 0, flash: 9, smoke: 18, simple: 27 }; // rows of the boom sheet
 function sheet(n) { const t = texL.load('fx/' + n + '.png'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t }
 function initFx() {
+  scene.add(MZL);
   const pt = sheet('particles'), bt = sheet('boom'), bl = sheet('bullets'), it = sheet('items');
   SOFT = new Layer(600, pt, 8, 8, THREE.NormalBlending, 3, false);        // shadows, smoke, scorch
   BOOMS = new Layer(300, bt, 9, 4, THREE.NormalBlending, 60, false, 1.6); SOFT.cos = BOOMS.cos = 1;      // explosion and flash flipbooks
@@ -1680,6 +1717,7 @@ function initFx() {
   ESH = new Layer(900, bl, 4, 1, THREE.NormalBlending, 92, false, 1.35, 1);       // enemy shot cores, always on top
 }
 function updateFx(dt) {
+  stepMuzzleLight(dt);
   ESH.update(dt);
   // every enemy shot gets a coloured halo and a faint shadow on the ground below, for contrast on sand and snow
   const k = 1 / FIELD.k;
@@ -1759,7 +1797,14 @@ let trauma = 0;
 function addTrauma(t) { if (S.set.shake && !S.set.rmo) trauma = M.min(1, trauma + t) }
 // camera work: leans toward where the jet is, rolls a touch with its bank, punches in on big moments
 // (Mega Bomb, Drive, boss kills) and pulls back a little while a boss is on screen. Off with Reduce Motion.
-const CAM = { punch: 0, lean: 0, roll: 0, back: 0, dz: 0 };
+const CAM = { punch: 0, lean: 0, roll: 0, back: 0, dz: 0, kick: 0 };
+// gun recoil on the camera (Major Invasion's gunfeel): each round nudges the view back a little, sustained fire holds it there
+function camKick(k) { if (!S.set.rmo) CAM.kick = M.min(.22, CAM.kick + k) }
+// one muzzle light that rides the guns with a smoothed envelope (never one light per shot, so fire can't strobe or stack).
+// It is in the scene from the start, so the light count never changes mid-fight (no shader rebuilds).
+const MZL = new THREE.PointLight(0xffffff, 0, 13, 1.6); MZL.userData = { lvl: 0, hot: 0 };
+function muzzleLight(x, y, z, c) { MZL.position.set(x, y + 1.2, z - 1.2); MZL.userData.hot = .07; if (c) MZL.color.setRGB(c[0], c[1], c[2]) }
+function stepMuzzleLight(dt) { const u = MZL.userData; u.hot -= dt; u.lvl = u.hot > 0 ? M.min(1, u.lvl + dt * 40) : M.max(0, u.lvl - dt / .08); MZL.intensity = u.lvl * 26 * (.85 + M.random() * .15) }
 function camPunch(k) { if (!S.set.rmo) CAM.punch = M.max(CAM.punch, k) }
 function applyShake(dt) {
   const s = trauma * trauma, t = performance.now() / 1000, rm = S.set.rmo, live = G.on && P.alive && !rm;
@@ -1768,10 +1813,10 @@ function applyShake(dt) {
   CAM.dz = lerp(CAM.dz, live ? (P.z - FIELD.hz * .4) * .05 : 0, k);
   CAM.roll = lerp(CAM.roll, live ? (P.bank || 0) * .045 : 0, M.min(1, dt * 4));
   CAM.back = lerp(CAM.back, live && G.boss ? .07 : live && P.odT > 0 ? -.045 : 0, M.min(1, dt * 1.5));
-  CAM.punch = M.max(0, CAM.punch - dt * 2.2);
+  CAM.punch = M.max(0, CAM.punch - dt * 2.2); CAM.kick = M.max(0, CAM.kick - dt * 1.6);
   const pk = CAM.punch * CAM.punch * (3 - 2 * CAM.punch);
   camera.position.x = CAM.lean + 1.1 * s * (vnoise(t * 22, 1) - .5) * 2;
-  camera.position.z = FIELD.cz + CAM.dz + 1.1 * s * (vnoise(t * 22, 9) - .5) * 2;
+  camera.position.z = FIELD.cz + CAM.dz + CAM.kick + 1.1 * s * (vnoise(t * 22, 9) - .5) * 2;
   camera.position.y = FIELD.cy + FIELD.d * (CAM.back - pk * .1);
   camera.rotation.y = .02 * s * (vnoise(t * 20, 5) - .5);
   camera.rotation.z = CAM.roll;
@@ -1923,11 +1968,15 @@ async function loadAliens3D() {
   }));
 }
 // a jet ready to fly: nose toward +z (the game's ship convention), length len
-function jet3D(key, len, scheme) {
-  const J = J3[key], P0 = JPAINT[scheme || JSCHEME[key]] || JPAINT[Object.keys(JPAINT)[0]];
-  const mats = { main: jetPaintMat(P0[0], P0[3]), sec: jetPaintMat(P0[1], null), acc: jetPaintMat(P0[2], null),
+// shared = enemy jets: every jet of one type and paint uses the same materials (0.9.5), so their parts batch together;
+// they flash on hits by swapping to a lit copy instead of changing a material all of them share
+const JMC = {};
+function jet3D(key, len, scheme, shared) {
+  const J = J3[key], P0 = JPAINT[scheme || JSCHEME[key]] || JPAINT[Object.keys(JPAINT)[0]], ck = key + '|' + (scheme || JSCHEME[key]);
+  const mats = shared && JMC[ck] ? JMC[ck] : { main: jetPaintMat(P0[0], P0[3]), sec: jetPaintMat(P0[1], null), acc: jetPaintMat(P0[2], null),
     glass: new THREE.MeshStandardMaterial({ color: 0x1b2733, roughness: .22, metalness: .2, envMapIntensity: 1.6 }), // not glassier: a sharper sun glint overflows the half-float buffer and bloom turns it into black squares
     dark: new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: .55, metalness: .75 }) };
+  if (shared) JMC[ck] = mats;
   const m = J.root.clone(true); const parts = {};
   m.traverse(o => {
     if (o.isMesh) { if (!J.keep) o.material = mats[o.material.name] || mats.main; o.castShadow = true; o.receiveShadow = true }
@@ -1940,7 +1989,7 @@ function jet3D(key, len, scheme) {
     const g = new THREE.Mesh(FLAMEGEO, FM); g.userData.noFlash = true; g.position.copy(n.p); g.scale.set(n.r * .9, n.r * .9, .12); g.renderOrder = 6; m.add(g); flames.push(g);
   }
   const inner = new THREE.Group(); inner.add(m);
-  inner.userData.jet = { key, len, parts, flames, tip: J.tip, fus: J.fus, alien: J.alien, nozzles: J.nozzles, mats, thr: .5, vap: 0 };
+  inner.userData.jet = { key, len, parts, flames, tip: J.tip, fus: J.fus, alien: J.alien, nozzles: J.nozzles, mats, thr: .5, vap: 0, shared: !!shared };
   inner.userData.flashMat = FLASHMAT;
   return inner;
 }
@@ -2299,7 +2348,7 @@ function shipMesh(model, len, tex) {
 }
 function propProto(name, len, axis = 'z') {
   const key = name + len; if (PROTO[key]) return PROTO[key];
-  const g = MODELS[name].clone(true); const b = new THREE.Box3().setFromObject(g), c = b.getCenter(V3()), s = b.getSize(V3());
+  const g = cloneDeep(MODELS[name]); g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g, true), c = b.getCenter(V3()), s = b.getSize(V3());
   const k = len / (axis === 'z' ? M.max(s.z, s.x) : s.y); g.position.set(-c.x * k, -b.min.y * k, -c.z * k); g.scale.setScalar(k);
   const w = new THREE.Group(); w.add(g); return PROTO[key] = { g: w, s: s.multiplyScalar(k) };
 }
@@ -2349,7 +2398,7 @@ function gmodel(type) {
   const [name, len] = pick(opts.length ? opts : GMOD[type]);
   if (/^ms_/.test(name)) return meshyLook(propProto('g_' + name, len).g.clone(true), name, SKINKIND[type] || 'bld');
   if (PSPR[name]) return spriteProp(name, len);
-  const p = propProto('g_' + name, len); const g = p.g.clone(true);
+  const p = propProto('g_' + name, len); const g = cloneDeep(p.g); if (ANIMS['models/ground/' + name + '.json']) g.userData.clips = 'models/ground/' + name + '.json';
   if (type === 'tank') g.traverse(o => { if (o.isMesh) o.material = camoMat(o.material.name, o.material) });
   // KayKit space-base pieces read sci-fi in their stock blues and whites: repaint them in military tones
   if (/^kk_|^ks_/.test(name)) milPaint(g);
@@ -2450,6 +2499,16 @@ function pulseHit(x, z, p, hv) {
   FXA.add({ x, y: AIR + .7, z, life: .14, s0: .8, s1: 3.6 * k, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: .85, a1: 0 });
   for (let i = 0; i < 2 + (hv ? 2 : 0); i++) { const a = rnd(TAU), v = rnd(10, 24); FXA.add({ x, y: AIR + .7, z, vx: M.sin(a) * v, vz: -M.cos(a) * v, rot: a, life: rnd(.1, .22), s0: rnd(1.2, 2), s1: .2, sx: .16, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0, drag: 6 }) }
 }
+// rounds biting into armour (Major Invasion's impact recipe): hot sparks thrown back toward the gun, dark plating chips
+// tumbling away, a puff of smoke, a metal clank now and then, and the lock bracket blinks white so every hit registers
+function armourHit(x, z, p, e) {
+  const n = FXK > .7 ? 3 : 2;
+  for (let i = 0; i < n; i++) { const a = rnd(-1.1, 1.1) + (p.vz > 0 ? 0 : PI), v = rnd(14, 30); FXA.add({ x, y: AIR + .8, z, vx: M.sin(a) * v, vz: -M.cos(a) * v, rot: a, life: rnd(.08, .18), s0: rnd(.9, 1.5), s1: .15, sx: .12, f0: PX.streak, r: 1, g: rnd(.7, .85), b: .4, a0: 1, a1: 0, drag: 5 }) }
+  if (M.random() < .35 * FXK) { const a = rnd(TAU), v = rnd(5, 11); SOFT.add({ x, y: AIR + .6, z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.4, .7), s0: rnd(.25, .45), s1: .2, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-14, 14), r: .16, g: .15, b: .14, a0: 1, a1: 0, drag: 3 }) }
+  if (M.random() < .25 * FXK) SOFT.add({ x, y: AIR + .5, z, vz: W.spd * .3, life: .6, s0: .6, s1: 1.8, f0: pick(PX.smoke), rot: rnd(TAU), r: .45, g: .44, b: .42, a0: .35, a1: 0 });
+  sfx('mhit', e.r > 2.3 ? .13 : .09, rnd(1.2, 1.7), .085);
+  if (e === P.lock) P.lockHit = .06;
+}
 // ---- auto lock-on: a narrow window straight ahead. The nearest target inside it gets a bracket and every barrel
 // toes in on it, so the fire converges into one focused stream. Outside the window the guns fire straight.
 const LOCK = { win: .15, keep: .22, max: .2 };
@@ -2465,7 +2524,7 @@ function lockScan(dt) {
   if (best !== P.lock) { P.lock = best; P.lockT = 0; if (best && G.t - (P.lockS || 0) > .35) { P.lockS = G.t; sfx('click', .16, 2.1) } }
   if (!best) return; P.lockT += dt;
   // bracket: four corner ticks that snap in, in the ship's colour
-  const c = P.pcol || (P.pcol = alienCol()), k = M.min(1, P.lockT / .12), R = ((best.r || 1.2) + .9) * (1.9 - .9 * ease(k)), rot = G.t * 1.4;
+  P.lockHit = M.max(0, (P.lockHit || 0) - dt); const c = P.lockHit > 0 ? [1, 1, 1] : P.pcol || (P.pcol = alienCol()), k = M.min(1, P.lockT / .12), R = ((best.r || 1.2) + .9) * (1.9 - .9 * ease(k)), rot = G.t * 1.4;
   for (let i = 0; i < 4; i++) { const a = rot + i * PI / 2; FXA.once({ x: best.sx + M.cos(a) * R, y: AIR + .4, z: best.sz + M.sin(a) * R, s: 2.4, sx: .3, f: PX.streak, rot: a + PI / 2, r: c[0], g: c[1], b: c[2], a: .7 + .3 * k }) }
   FXA.once({ x: best.sx, y: AIR + .35, z: best.sz, s: R * 2.5, f: PX.ring, r: c[0], g: c[1], b: c[2], a: .22 + .2 * k });
 }
@@ -2485,9 +2544,12 @@ function fireWeapons(dt) {
       lanes.forEach(([ox, a], i) => { if (i % 2 !== half && lanes.length > 1) return;
         // every round is a little different, and every few an overcharged one goes out: the stream never looks stamped
         const hv = pw || (P.rnd + i * 3) % 7 === 0 ? 1 : 0;
-        pShot(x + ox, z - rnd(0, 2), (P.lock ? lockAim(x + ox, z) : a) + rnd(-.004, .004), 330 * rnd(.94, 1.06), 3.4 * dK, { w: 'pulse', len: rnd(1.6, 2.4), len1: rnd(8, 12) * (hv ? 1.3 : 1), wk: hv ? 1.9 : rnd(.8, 1.25), hv, f: SH.vulcan, life: .3, fast: 1, col: pc });
-        pulseFlash(x + ox * .6, AIR + .6, z - .7, pc, hv) });
-      snd = 'pulse'; P.recoil = .16;    } else if (st.p === 'laser') {
+        // spread bloom: sustained fire walks the stream open a little; the lock-on keeps it tight
+        const spr = .004 + (P.bloom || 0) * (P.lock ? .0025 : .0055);
+        pShot(x + ox, z - rnd(0, 2), (P.lock ? lockAim(x + ox, z) : a) + rnd(-spr, spr), 330 * rnd(.94, 1.06), 3.4 * dK, { w: 'pulse', len: rnd(1.6, 2.4), len1: rnd(8, 12) * (hv ? 1.3 : 1), wk: hv ? 1.9 : rnd(.8, 1.25), hv, f: SH.vulcan, life: .3, fast: 1, col: pc });
+        pulseFlash(x + ox * .6, AIR + .6, z - .7, pc, hv); if (hv) { sfx('hvshot', .2, rnd(1.15, 1.3), .12); camKick(.05) } });
+      P.bloom = M.min(6, (P.bloom || 0) + .5); muzzleLight(x, AIR, z, pc); camKick(.018);
+      snd = 'pulse'; P.recoil = .22;    } else if (st.p === 'laser') {
       P.fireT += .3 / rofK;
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1, w = .32 + L * .05;
       for (let i = 0; i < n; i++) pShot(x + (i - (n - 1) / 2) * .9, z, lockAim(x + (i - (n - 1) / 2) * .9, z), 90, (12 + L * 2.5) * dK, { w: 'laser', len: 4 + w * 2, f: SH.laser, pierce: 1 + M.floor(L / 2), hr: 1 });
@@ -2500,8 +2562,10 @@ function fireWeapons(dt) {
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1;
       for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .12; pShot(x + a * 4, z, P.lock ? lockAim(x + a * 4, z) : a, 44, (16 + L * 3) * dK, { w: 'plasma', len: 2.4 + L * .15, f: SH.plasma, splash: 3 + L * .3, sdmg: (7 + L * 2) * dK, hr: 1.2 }) }
     }
-    if (snd === 'pulse') { sfx('gun', .22, rnd(1.35, 1.5), .05); sfx('elaser', .07, rnd(2.2, 2.6), .07) }
+    // recorded sound, layered like Major Invasion's rifle: an energy shot (two takes, alternating), with a hall tail now and then
+    if (snd === 'pulse') { sfx(P.rnd % 2 ? 'pshot' : 'pshot2', .3, rnd(.95, 1.12), .03); if (P.rnd % 5 === 0) sfx('ptail', .22, rnd(.95, 1.05), .3) }
     else sfx(snd, snd === 'cannon' ? .3 : .38, st.p === 'scatter' ? .8 : 1, .05);
+    if (st.p !== 'vulcan') { muzzleLight(x, AIR, z, st.p === 'laser' || st.p === 'plasma' ? [.5, .8, 1] : [1, .78, .4]); camKick(st.p === 'plasma' ? .08 : .05); P.recoil = .3; P.bloom = M.min(6, (P.bloom || 0) + 1.5) }
     if (st.p !== 'vulcan') for (const sx of [-.45, .45]) muzzle(x + sx, AIR + .5, z - .5, 0, 1.3, st.p === 'laser' || st.p === 'plasma' ? .5 : 1, st.p === 'laser' || st.p === 'plasma' ? .8 : .78, st.p === 'laser' || st.p === 'plasma' ? 1 : .4);
   }
   // secondary
@@ -2588,7 +2652,7 @@ function updatePlayer(dt) {
   // flight controls: surfaces follow the stick, burner lights up when pushing forward or in Drive
   const od = P.odT > 0, pz = (P.z - (P.pz ?? P.z)) / M.max(dt, 1e-3); P.pz = P.z;
   P.pitch = lerp(P.pitch || 0, clamp(-pz / 40, -.35, .35), M.min(1, dt * 8));
-  P.body.rotation.x = -P.pitch * .5; P.recoil = M.max(0, (P.recoil || 0) - dt * 2); P.body.position.z = P.recoil * (M.random() * .6 + .4); // cannon kick
+  P.body.rotation.x = -P.pitch * .5; P.recoil = M.max(0, (P.recoil || 0) - dt * 2); P.bloom = M.max(0, (P.bloom || 0) - dt * 4); P.body.position.z = P.recoil * (M.random() * .6 + .4); // cannon kick
   kitAnim(P.body.userData.jet, dt, P.firing); shipTrail(dt);
   animJet(P.body, dt, clamp(-P.vx / 25, -1, 1), clamp(-pz / 30, -1, 1), clamp(-P.vx / 40, -1, 1), od ? 1.6 : pz < -4 ? 1.25 : .75);
   jetVapour(P.body, P.x, AIR, P.z, M.max(0, M.abs(P.bank) - .35) * 2.2 + (od ? .5 : 0));
@@ -2763,7 +2827,7 @@ const ENEMIES = [];
 function onScreen(e) { return e.sz > -FIELD.hz - 2 && e.sz < FIELD.hz + 2 && M.abs(e.sx) < FIELD.vw / 2 }
 function spawnAir(type, x, z, path, o = {}) {
   const f = FOES[type], dK = G.diff;
-  const m = f.spr && J3[f.spr] ? jet3D(f.spr, f.len) : shipMesh(f.model, f.len, f.tex); if (m.userData.jet) { bakeStill(m, null); let big = null; m.traverse(c => { if (c.isMesh && c.castShadow && (!big || c.geometry.attributes.position.count > big.geometry.attributes.position.count)) big = c }); m.traverse(c => { if (c.isMesh && c !== big) c.castShadow = false }) } scene.add(m); // enemy jets: control surfaces are too small to see from up here, so the body is one mesh per paint, and only the airframe casts the shadow
+  const m = f.spr && J3[f.spr] ? jet3D(f.spr, f.len, null, true) : shipMesh(f.model, f.len, f.tex); if (m.userData.jet) { bakeStill(m, null); m.traverse(c => { if (c.isMesh && !c.userData.noFlash) c.userData.flashMat = litCopy(c.material) }); let big = null; m.traverse(c => { if (c.isMesh && c.castShadow && (!big || c.geometry.attributes.position.count > big.geometry.attributes.position.count)) big = c }); m.traverse(c => { if (c.isMesh && c !== big) c.castShadow = false }) } scene.add(m); // enemy jets: control surfaces are too small to see from up here, so the body is one mesh per paint, and only the airframe casts the shadow
   if (o.sc) m.scale.multiplyScalar(o.sc);
   const mats = []; m.traverse(c => { if (c.isMesh && !c.userData.noFlash) mats.push([c, c.material]) });
   const hp = f.hp * toughK(f.hp) * (.75 + dK * .35) * (o.hpK || 1);
@@ -2801,6 +2865,9 @@ function spawnGround(type, x, tz, o = {}) {
   const hp = gd.hp * M.max(1.4, toughK(gd.hp) * .8) * (.8 + G.diff * .3);
   const e = { air: false, type, f: gd, m, top: b.top, mats, x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r, t: 0, fireT: rnd(.6, 1.5), alive: true, o, flashT: 0, val: gd.val, xp: gd.xp, mv: o.mv || 0, dir: o.dir || 0, water: type === 'boat' || type === 'gunboat' || type === 'cargo' };
   if (e.water) e.y = 0; if (type === 'truck' || type === 'tank' || type === 'stealth' || type === 'mammoth') e.m.rotation.y = e.dir; if ((type === 'mech' || type === 'walker') && o.land) e.m.rotation.y = PI - e.dir;
+  // walker robots are animated (Quaternius rigs): walk while moving, idle and turn to aim while parked
+  let ck = null; m.traverse(c => { if (c.userData.clips) ck = c });
+  if (ck) { e.mix = new THREE.AnimationMixer(ck); const cl = ANIMS[ck.userData.clips], by = n => cl.find(c => c.name.endsWith('|' + n)); e.aW = by('Walk') && e.mix.clipAction(by('Walk')); e.aI = by('Idle') && e.mix.clipAction(by('Idle')); const a0 = e.mv ? e.aW : e.aI; if (a0) { a0.play(); a0.time = rnd(0, 2) } e.mix.update(0) }
   m.position.set(x, e.y, e.z); ENEMIES.push(e); G.spawned++; return e;
 }
 function removeEnemy(e) { e.alive = false; scene.remove(e.m) }
@@ -2821,7 +2888,9 @@ function husk(e) {
   for (let i = 0; i < (big ? 14 : 5); i++) { const a = rnd(TAU), v = rnd(4, 14) * s; SOFT.add({ x: e.x, y: e.y + 1, z: e.z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.5, 1.1), s0: rnd(.4, .9), s1: .3, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-12, 12), r: .1, g: .09, b: .08, a0: 1, a1: 0, drag: 2.5, gs: 1 }) }
 }
 // burnt: keep each part's own texture, darkened and soot-rough (not a flat black blob)
-function charMats(e) { for (const [o, m0] of e.mats) { const m = (m0 || o.material).clone(); if (m.color) m.color.multiplyScalar(.32).lerp(new THREE.Color(.09, .08, .07), .35); if ('roughness' in m) m.roughness = .95; if (m.emissive) m.emissive.setRGB(0, 0, 0); o.material = m } }
+const LITM = new WeakMap(); function litCopy(m) { let c = LITM.get(m); if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; if (c.emissive) c.emissive.setRGB(.55, .3, .12); LITM.set(m, c) } return c }
+const CHARM = new WeakMap(); // one burnt copy per source material, shared by every wreck (was a new material per kill)
+function charMats(e) { for (const [o, m0] of e.mats) { const src = m0 || o.material; let m = CHARM.get(src); if (!m) { m = src.clone(); m.onBeforeCompile = src.onBeforeCompile; if (m.color) m.color.multiplyScalar(.32).lerp(new THREE.Color(.09, .08, .07), .35); if ('roughness' in m) m.roughness = .95; if (m.emissive) m.emissive.setRGB(0, 0, 0); CHARM.set(src, m) } o.material = m } }
 function updateWrecks(dt) {
   for (let i = WRECKS.length - 1; i >= 0; i--) {
     const w = WRECKS[i]; w.t += dt; w.vy -= 16 * dt; w.x += w.vx * dt; w.z += (w.vz + W.spd * w.t * .6) * dt; w.y += w.vy * dt;
@@ -2967,11 +3036,13 @@ function updateGround(e, dt) {
   }
   e.z = W.s - e.tz;
   proj(e.x, e.y, e.z); e.sx = PJ.sx; e.sz = PJ.sz;
-  e.m.position.set(e.x, e.y + ((e.type === 'mech' || e.type === 'walker') && e.mv ? M.abs(M.sin(e.t * 5)) * .25 : 0), e.z);
-  if ((e.type === 'mech' || e.type === 'walker') && e.mv) e.m.rotation.z = M.sin(e.t * 5) * .06;
+  const bob = !e.mix && (e.type === 'mech' || e.type === 'walker') && e.mv;
+  e.m.position.set(e.x, e.y + (bob ? M.abs(M.sin(e.t * 5)) * .25 : 0), e.z);
+  if (bob) e.m.rotation.z = M.sin(e.t * 5) * .06;
+  if (e.mix && onScreen(e)) e.mix.update(dt * (e.mv ? M.min(1.6, e.mv / 1.1) : 1));
   if (e.water) { e.m.rotation.y = PI - e.dir; e.m.position.y = M.sin(e.t * 2 + e.x) * .08; if (e.mv && M.random() < .4) SOFT.add({ x: e.x + rnd(-.5, .5), y: .1, z: e.z + 1.5, life: 1.2, s0: 1, s1: 2.6, f0: 7, r: .9, g: .95, b: 1, a0: .5, a1: 0, gs: 1 }) }
   if (e.type === 'factory' && M.random() < dt * 3) SOFT.add({ x: e.x + rnd(-1, 1), y: e.y + 5, z: e.z - 1, vx: 1.2, vz: -1.5, life: 3, s0: 1.6, s1: 5, f0: 7, r: .55, g: .55, b: .55, a0: .45, a1: 0, gs: 1, rot: rnd(TAU) });
-  if (e.top && P.alive) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(gX(P.x) - e.x, gZ(P.z) - e.z); e.top.rotation.y = a - e.m.rotation.y } }
+  if (e.top && P.alive && !(e.mix && e.mv)) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(gX(P.x) - e.x, gZ(P.z) - e.z); e.top.rotation.y = a - e.m.rotation.y } }
   if (e.z > gZ(FIELD.hz) + 12) { removeEnemy(e); return }
   if (e.sz > -FIELD.hz + 1 && e.sz < FIELD.hz * .6 && M.abs(e.sx) < FIELD.hx && P.alive) {
     if (e.top) { e.pewT = (e.pewT ?? rnd(.1, .5)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(3, 5)); e.pewT = rnd(.7, 1.3) } }
@@ -3002,8 +3073,8 @@ function setTimeoutG(f, t) { TIMERS.push({ f, t }) }
 function updateTimers(dt) { for (let i = TIMERS.length - 1; i >= 0; i--) { TIMERS[i].t -= dt; if (TIMERS[i].t <= 0) { const f = TIMERS[i].f; TIMERS.splice(i, 1); f() } } }
 
 // hits: jets glow hot for a frame (their own paint, lit from inside) instead of turning into a white cut-out
-function flashEnemy(e) { if (e.flashT > 0) return; e.flashT = .05; const J = e.m.userData.jet; if (J) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(.55, .3, .12) } else for (const [o] of e.mats) o.material = o.userData.flashMat || FLASHMAT }
-function unflash(e, dt) { if (e.flashT > 0) { e.flashT -= dt; if (e.flashT <= 0) { const J = e.m.userData.jet; if (J) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(0, 0, 0) } else for (const [o, m] of e.mats) o.material = m } } }
+function flashEnemy(e) { if (e.flashT > 0) return; e.flashT = .05; const J = e.m.userData.jet; if (J && !J.shared) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(.55, .3, .12) } else for (const [o] of e.mats) o.material = o.userData.flashMat || FLASHMAT }
+function unflash(e, dt) { if (e.flashT > 0) { e.flashT -= dt; if (e.flashT <= 0) { const J = e.m.userData.jet; if (J && !J.shared) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(0, 0, 0) } else for (const [o, m] of e.mats) o.material = m } } }
 function hitEnemy(e, d, x, z, noFx) {
   if (!e.alive || e.dis) return;
   if (e.sz < -FIELD.hz + 2.5) return;
@@ -3024,7 +3095,7 @@ function killEnemy(e) {
   const big = e.air ? (e.r > 2.5 ? 2.1 : e.r > 1.8 ? 1.4 : 1.05) : (e.r > 2.4 ? 1.9 : 1.25);
   if (e.air) { boom(e.x, AIR + 1, e.z, big); smoke(e.x, AIR, e.z, 2, 2) }
   else { boom(e.x, e.y + .5, e.z, big, 1); smoke(e.x, e.y + .5, e.z, 3, 2.4, 1); if (e.water) for (let i = 0; i < 8; i++) SOFT.add({ x: e.x + rnd(-2, 2), y: .2, z: e.z + rnd(-2, 2), vz: 0, life: 1.4, s0: 1, s1: 4, f0: 7, r: .9, g: .95, b: 1, a0: .7, a1: 0, gs: 1 }) }
-  sfx(big > 1.4 ? 'bigboom' : (!e.air && (e.type === 'tank' || e.type === 'truck' || e.water)) ? 'carboom' : 'boom', big > 1.4 ? .75 : .5, rnd(.9, 1.12), .05); addTrauma(big > 1.4 ? .3 : .08); if (big > 1.4) { buzz(2); hitStop(.05); sfx('nuke', .28, .55, .15) }
+  sfx(big > 1.4 ? 'bigboom' : (!e.air && (e.type === 'tank' || e.type === 'truck' || e.water)) ? 'carboom' : 'boom', big > 1.4 ? .75 : .5, rnd(.9, 1.12), .05); addTrauma(big > 1.4 ? .3 : .08); if (big > 1.4) { buzz(2); hitStop(.05); sfx('sub', .5, rnd(.95, 1.05), .15) } else if (big > 1.2) hitStop(.025)
   // Raptor's chain reactions: ground kills throw blast damage at their neighbours; fuel and depots go up big
   if (!e.air) { const big = e.type === 'fuel' || e.type === 'depot', R = big ? 7.5 : 3.8, D = big ? 60 : 16, cd = (e.chainD || 0) + 1;
     if (big) { shockwave(e.x, e.y, e.z, 14, 1, .6, .2); addTrauma(.22); hitStop(.06); setTimeoutG(() => { boom(e.x + rnd(-1.5, 1.5), e.y + .8, e.z + rnd(-1.5, 1.5), 1.5, 1); sfx('bigboom', .45, rnd(.8, .9), .05) }, .16) } // fuel and depots go up in a second, larger fireball
@@ -3058,7 +3129,7 @@ function shotsVsEnemies() {
       if (!e.alive || e.dis || (p.hit && p.hit.includes(e)) || e.sz < -FIELD.hz + 2.5) continue; // not on screen yet: shots fly past
       const r = e.r + p.hr; if ((p.fast ? segD2(e.sx, e.sz, p) : (e.sx - p.x) ** 2 + (e.sz - p.z) ** 2) > r * r) continue;
       hitEnemy(e, p.dmg, p.x, p.z); G.hits++; metaHit(e, p);
-      if (p.fast) pulseHit(e.sx + rnd(-.5, .5) * e.r, e.sz + rnd(.2, .9) * e.r, p, p.hv);
+      if (p.fast) { const hx = e.sx + rnd(-.5, .5) * e.r, hz = e.sz + rnd(.2, .9) * e.r; pulseHit(hx, hz, p, p.hv); armourHit(hx, hz, p, e) }
       if (p.splash) splash(p.x, p.z, p.splash, p.sdmg, e);
       if (p.pierce > 0) { p.pierce--; (p.hit || (p.hit = [])).push(e) } else { p.dead = true; dropMiss(p); break }
     }
@@ -3092,7 +3163,7 @@ function shotsVsPlayer() {
     if (p.z > FIELD.hz + 3 || p.z < -FIELD.hz - 6 || M.abs(p.x) > FIELD.vw / 2 + 3) { p.dead = true; continue }
     const d2 = segD2(P.x, P.z, p), hr = .55 + p.hr; // fast rounds: test the stretch they covered this frame
     if (d2 < hr * hr) { if (p.fake) continue; if (damagePlayer(p.dmg * (G.dmgK || 1))) { p.dead = true; boom(p.x, AIR + .6, p.z, .35) } continue }
-    if (!p.gr && d2 < 6.5 && P.roll <= 0) { p.gr = 1; metaGraze(p.fake); if (gz) P.od = M.min(100, P.od + (p.fake ? .5 : 1.4) * gz); FXA.add({ x: p.x, y: AIR + 1, z: p.z, life: .25, s0: .9, s1: .1, f0: 4, r: .8, g: .5, b: 1, a0: 1, a1: 0 }) }
+    if (!p.gr && d2 < 6.5 && P.roll <= 0) { p.gr = 1; sfx('flyby', .14, rnd(1.4, 1.9), .7); metaGraze(p.fake); if (gz) P.od = M.min(100, P.od + (p.fake ? .5 : 1.4) * gz); FXA.add({ x: p.x, y: AIR + 1, z: p.z, life: .25, s0: .9, s1: .1, f0: 4, r: .8, g: .5, b: 1, a0: 1, a1: 0 }) }
   }
   // ramming air units hurts
   for (const e of ENEMIES) if (e.alive && e.air && (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < (e.r * .8 + .8) ** 2) { if (damagePlayer(22)) hitEnemy(e, 40, e.x, e.z) }
@@ -3455,7 +3526,7 @@ function hitPart(B, pt, d) {
 }
 function bossDown() {
   const B = G.boss; B.dead = true; $('boss').style.display = 'none';
-  msg('TARGET DESTROYED', B.name, 2.4); sfx('nuke', 1); addTrauma(1); buzz(3); slowMo(.25, 1.1); screenFlash(.9, '#fff0cc'); camPunch(1);
+  msg('TARGET DESTROYED', B.name, 2.4); sfx('nuke', 1); sfx('impact', .8); sfx('sub', .7, .8, .2); addTrauma(1); buzz(3); slowMo(.25, 1.1); screenFlash(.9, '#fff0cc'); camPunch(1);
   for (let i = 0; i < 14; i++) setTimeoutG(() => { boom((B.ground ? gX(B.x) : B.x) + rnd(-10, 10), B.y + 1, (B.ground ? gZ(B.z) : B.z) + rnd(-8, 8), rnd(1, 2.2), B.ground ? 1 : 0); sfx('boom', .5, rnd(.7, 1.1), .02); addTrauma(.2) }, i * .14);
   G.score += 20000; G.cr += M.round(2500 * P.st.cr * (1 + G.sec * .5)); G.xp += 400 + G.sec * 200;
   G.cr += M.round(1280 * P.st.cr);
@@ -3591,7 +3662,18 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (b) { const g = b.dataset.go; if (g === 'settings') openSettings(); else if (g === 'credits') $('credits').classList.add('on'); else if (g === 'back') show(prevScreen === 'ops' ? 'ops' : 'title'); else show(g) }
   const c = e.target.closest('[data-close]'); if (c) c.closest('.ov').classList.remove('on');
 });
-function refreshTop() { crSet(S.cr); $('tPilot').textContent = (S.name || 'Pilot') + ' · Lv ' + S.lv }
+function refreshTop() { crSet(S.cr); $('tPilot').textContent = (S.name || 'Pilot') + ' · Lv ' + S.lv; titleSubs() }
+// title sublabels and status strip: where the war stands and what's next, in a few words
+function titleSubs() {
+  try {
+    let sec = 0; for (let i = SECTORS.length - 1; i >= 0; i--) if (unlockedSec(i)) { sec = i; break }
+    const pr = S.prog[sec] || 0, mi = M.min(pr, MISSIONS[sec].length - 1), done = Object.values(S.stars).reduce((a, b) => a + b, 0);
+    $('tsOps').textContent = (pr >= MISSIONS[sec].length ? SECTORS[sec].name + ' Cleared' : 'Next · ' + MISSIONS[sec][mi].n);
+    const j = JETS[S.jet], up = S.jets[S.jet] || {}, ups = ['a', 's', 'e', 'r'].reduce((a, k) => a + (up[k] || 0), 0);
+    $('tsHg').textContent = j.name + ' · Upgrades ' + ups + ' / 20';
+    $('tStat').innerHTML = `<span><b>${SECTORS[sec].name}</b></span><i>/</i><span>Stars <b>${done}/45</b></span>` + (S.gauntlet ? `<i>/</i><span>Gauntlet <b>${fmt(S.gauntlet)}</b></span>` : '');
+  } catch (e) { }
+}
 let msgT = null, hintT = null;
 function msg(t, sub = '', dur = 1.6) { const e = $('msg'); e.innerHTML = t + (sub ? '<small>' + sub + '</small>' : ''); e.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => e.classList.remove('on'), dur * 1000) }
 function hint(t) { const e = $('hint'); e.textContent = t; e.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => e.classList.remove('on'), 2200) }
@@ -3677,7 +3759,7 @@ async function launch(mode, sec, idx) {
   startMission(sec, idx, mode); G.hold = true;
   // warm up: draw a few frames hidden behind the loading screen so the first fight doesn't hitch
   for (const s of ['boom', 'bigboom', 'cannon', 'laser']) if (!SFX[s]) await loadSfx(s);
-  renderer.compile(scene, camera); $('ldBar').style.width = '70%';
+  warmUp(); renderer.compile(scene, camera); $('ldBar').style.width = '70%';
   for (let i = 0; i < 6; i++) { renderMain(); await new Promise(r => requestAnimationFrame(r)) }
   $('ldBar').style.width = '100%'; await new Promise(r => setTimeout(r, 380));
   for (const e of document.querySelectorAll('.scr')) e.classList.toggle('on', e.id === 'hud' || e.id === 'load'); SCREEN = 'hud';
@@ -3821,7 +3903,7 @@ function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
   const s = S.set; if (s.lock === undefined) s.lock = 1; if (s.story === undefined) s.story = 1; if (s.voice === undefined) s.voice = 1; if (s.arc === undefined) s.arc = 0; if (s.hand === undefined) s.hand = 'r'; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<span>Arcade Mode</span>${seg('arc', [[1, 'On'], [0, 'Off']])}<span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<span>Radio Voices</span>${seg('voice', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  $('setBox').innerHTML = `<div class="grp">Sound</div><span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Radio Voices</span>${seg('voice', [[1, 'On'], [0, 'Off']])}<div class="grp">Controls</div><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<div class="grp">Gameplay</div><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Arcade Mode</span>${seg('arc', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<div class="grp">Display</div><span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<div class="grp">Pilot</div><span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
@@ -3925,6 +4007,24 @@ $('boonBox').addEventListener('click', e => { const b = e.target.closest('[data-
 // The kit only restyles: every button keeps its id, position, size, handlers, label, counter, cooldown and Rampage charge
 if (window.JSSCTL) JSSCTL.skin({ theme: 'storm', buttons: {
   '#aBomb': { icon: 'nuke', pri: 1, labelEl: '.lb', countEl: '.n' }, '#aRoll': { icon: 'evade', labelEl: '.lb', countEl: '.n' }, '#aOd': { icon: 'special', labelEl: '.lb', countEl: '.n' } } });
+
+// Shader and texture warm-up (0.9.5): every enemy type, each model variant and its hit-flash look are built and drawn once
+// behind the loading screen, then removed. Before this, the first tank, walker or gunship of a mission compiled its
+// shaders and uploaded its pictures mid-fight: a hitch of a tenth of a second or more on the iPad, the "choppy" feel.
+let warmed = 0;
+function warmUp() {
+  if (warmed > 2) return; warmed++;
+  const keep = ENEMIES.slice(), sp = G.spawned, made = [], z0 = W.s - (P.z - 6);
+  for (const t in GROUNDS) for (let i = 0; i < 3; i++) { try { made.push(spawnGround(t, rnd(-5, 5), z0 + rnd(-5, 5), { land: 1 })) } catch (e) { } }
+  for (const t in FOES) { try { made.push(spawnAir(t, rnd(-5, 5), P.z - 8, null)) } catch (e) { } }
+  renderer.compile(scene, camera); renderMain();
+  for (const e of made) flashEnemy(e); renderMain();
+  for (const e of made) { for (const [o, m] of e.mats) o.material = m; charMats(e) } renderMain(); // burnt wreck look
+  for (const e of made) { e.flashT = 0; const J = e.m.userData.jet; if (J && !J.shared) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(0, 0, 0) } else for (const [o, m] of e.mats) o.material = m; removeEnemy(e) }
+  ENEMIES.length = 0; ENEMIES.push(...keep); G.spawned = sp;
+  // this mission's boss: built once and drawn (out of sight of the player, behind the loading screen), then thrown away
+  if (G.mis && G.mis.boss && !G.boss) { try { const ox = G.bossObj; spawnBoss(G.mis.boss); const B = G.boss; B.root.position.set(0, B.y || 0, P.z - 20); renderer.compile(scene, camera); renderMain(); scene.remove(B.root); G.bossObj = ox; G.boss = null; G.bossDue = false; $('boss').style.display = 'none'; ENEMIES.length = 0; ENEMIES.push(...keep); G.spawned = sp } catch (e) { console.warn('boss warm-up', e) } }
+}
 
 // ================= hangar bay (ported from Nova Lanes) =================
 let HG = null;
@@ -4625,7 +4725,7 @@ async function boot() {
     ...['tree_oak', 'tree_fat', 'tree_palm', 'tree_palmTall', 'tree_pineRoundA', 'tree_pineDefaultA', 'rock_largeA', 'rock_largeC'].map(n => () => loadJsonGlb('models/nature/' + n + '.json').then(g => MODELS['n_' + n] = g)),
     ...['Grass004', 'Grass005', 'Ground031', 'Ground037', 'Ground111', 'Gravel043', 'Road007', 'RoofingTiles014A', 'CorrugatedSteel005', 'Concrete034', 'MetalPlates006', 'Rust009'].map(n => () => loadPbr(n)),
     ...['sunset', 'sky'].map(n => () => loadEnv(n)),
-    ...['click', 'cannon', 'gun', 'hit', 'carboom', 'nuke', 'mega', 'laser', 'boom', 'bigboom', 'pickup', 'shield', 'hull', 'missile', 'elaser', 'uiswoosh', 'boost', 'alarm', 'alert', 'beep'].map(n => () => loadSfx(n)),
+    ...['click', 'cannon', 'gun', 'hit', 'carboom', 'nuke', 'mega', 'laser', 'boom', 'bigboom', 'pickup', 'shield', 'hull', 'missile', 'elaser', 'uiswoosh', 'boost', 'alarm', 'alert', 'beep', 'pshot', 'pshot2', 'hvshot', 'ptail', 'mhit', 'sub', 'impact', 'flyby'].map(n => () => loadSfx(n)),
   ];
   jobs.push(() => loadJets3D().catch(e => console.warn('jets', e)));
   jobs.push(() => loadAliens3D().catch(e => console.warn('aliens', e)));
@@ -4648,7 +4748,7 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) { P.z = FIELD.hz * .62; if (SCREEN === 'title' || SCREEN === 'load') titleSpot() } };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
+window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) }, step, renderMain, get POST() { return POST }, scene, camera };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });
 
 </script>

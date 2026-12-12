@@ -182,7 +182,7 @@ async function boot() {
     ...['tree_oak', 'tree_fat', 'tree_palm', 'tree_palmTall', 'tree_pineRoundA', 'tree_pineDefaultA', 'rock_largeA', 'rock_largeC'].map(n => () => loadJsonGlb('models/nature/' + n + '.json').then(g => MODELS['n_' + n] = g)),
     ...['Grass004', 'Grass005', 'Ground031', 'Ground037', 'Ground111', 'Gravel043', 'Road007', 'RoofingTiles014A', 'CorrugatedSteel005', 'Concrete034', 'MetalPlates006', 'Rust009'].map(n => () => loadPbr(n)),
     ...['sunset', 'sky'].map(n => () => loadEnv(n)),
-    ...['click', 'cannon', 'gun', 'hit', 'carboom', 'nuke', 'mega', 'laser', 'boom', 'bigboom', 'pickup', 'shield', 'hull', 'missile', 'elaser', 'uiswoosh', 'boost', 'alarm', 'alert', 'beep'].map(n => () => loadSfx(n)),
+    ...['click', 'cannon', 'gun', 'hit', 'carboom', 'nuke', 'mega', 'laser', 'boom', 'bigboom', 'pickup', 'shield', 'hull', 'missile', 'elaser', 'uiswoosh', 'boost', 'alarm', 'alert', 'beep', 'pshot', 'pshot2', 'hvshot', 'ptail', 'mhit', 'sub', 'impact', 'flyby'].map(n => () => loadSfx(n)),
   ];
   jobs.push(() => loadJets3D().catch(e => console.warn('jets', e)));
   jobs.push(() => loadAliens3D().catch(e => console.warn('aliens', e)));
@@ -205,5 +205,5 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) { P.z = FIELD.hz * .62; if (SCREEN === 'title' || SCREEN === 'load') titleSpot() } };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
+window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) }, step, renderMain, get POST() { return POST }, scene, camera };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });

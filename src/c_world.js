@@ -132,19 +132,29 @@ function makeChunk() {
   const m = new THREE.Mesh(g, terrMat); m.matrixAutoUpdate = true; scene.add(m);
   // trees and rocks: Quaternius Stylized Nature MegaKit models (CC0), one instanced mesh per model per chunk
   const nat = {};
-  for (const k in NAT) { const N = NAT[k], im = new THREE.InstancedMesh(N.geo, N.mats, N.rock ? 10 : 15); im.count = 0; im.visible = false; im.castShadow = true; im.receiveShadow = !!N.rock; if (N.depth) im.customDepthMaterial = N.depth; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); nat[k] = im }
+  // trees and rocks share one instanced mesh per model across all six strips (0.9.5): it was one per model per strip,
+  // about 90 draw calls with shadows in a busy frame. Each strip owns a block of instances; the whole set scrolls together.
+  if (!NATG.root) { NATG.root = new THREE.Group(); scene.add(NATG.root);
+    for (const k in NAT) { const N = NAT[k], cap = N.rock ? 10 : 15, im = new THREE.InstancedMesh(N.geo, N.mats, cap * 6); im.frustumCulled = false; im.visible = false; im.castShadow = true; im.receiveShadow = !!N.rock; if (N.depth) im.customDepthMaterial = N.depth; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < cap * 6; i++) im.setMatrixAt(i, ZEROM); NATG.root.add(im); NATG.im[k] = im; NATG.cap[k] = cap; NATG.used[k] = new Array(6).fill(0) } }
+  const ci = NATG.n++; for (const k in NAT) nat[k] = { ci };
   const RS = 41, rg = new THREE.BufferGeometry(), rp = new Float32Array(RS * 2 * 3), ru = new Float32Array(RS * 2 * 2), ri = [];
   for (let i = 0; i < RS - 1; i++) { const a = i * 2; ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
   rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.BufferAttribute(ru, 2)); rg.setIndex(ri);
   const road = new THREE.Mesh(rg, ROADMAT); road.renderOrder = 2; road.receiveShadow = true; scene.add(road);
   m.receiveShadow = true;
-  return { m, g, nat, road, t0: 0 };
+  return { m, g, nat, road, t0: 0, ci };
 }
 const _mx = new THREE.Matrix4(), _q = new THREE.Quaternion(), _sv = V3(), _pv = V3(), _up = V3(0, 1, 0);
-function buildChunk(ch, t0) {
+// Terrain is rebuilt a slice at a time (0.9.5): building a whole 6,000-vertex strip in one frame cost ~15 ms and showed
+// as a stutter every few seconds. The strip being built sits far up the track and stays hidden until it's done.
+let BASEP = null;
+function buildChunk(ch, t0) { const j = buildChunkJob(ch, t0); while (!j.next().done); }
+function* buildChunkJob(ch, t0) {
   ch.t0 = t0; const g = ch.g, P = g.attributes.position, C = g.attributes.color, AW = g.attributes.aW, AT = g.attributes.aT, sea = W.B.sea;
-  const base = new THREE.PlaneGeometry(CW, CL, NX, NZ); base.rotateX(-PI / 2); const BP = base.attributes.position;
+  if (!BASEP) { const base = new THREE.PlaneGeometry(CW, CL, NX, NZ); base.rotateX(-PI / 2); BASEP = base.attributes.position.clone(); base.dispose() } const BP = BASEP;
+  const slice = M.ceil(P.count / 4);
   for (let i = 0; i < P.count; i++) {
+    if (i && i % slice === 0) yield;
     const x = BP.getX(i), lz = BP.getZ(i), t = t0 + CL / 2 - lz; // lz=-CL/2 is the far edge
     let h = H01(x, t);
     const rx = roadX(t), rd = M.abs(x - rx);
@@ -168,12 +178,14 @@ function buildChunk(ch, t0) {
       rp.setXYZ(i * 2, x - nx * hw, y, lz - nz * hw); rp.setXYZ(i * 2 + 1, x + nx * hw, y, lz + nz * hw);
       ru.setXY(i * 2, 0, t / 6); ru.setXY(i * 2 + 1, 1, t / 6);
     }
-    rp.needsUpdate = ru.needsUpdate = true; R.geometry.computeVertexNormals(); R.geometry.computeBoundingSphere(); R.visible = any }
-  base.dispose(); P.needsUpdate = true; C.needsUpdate = true; AW.needsUpdate = true; AT.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+    rp.needsUpdate = ru.needsUpdate = true; R.geometry.computeVertexNormals(); R.geometry.computeBoundingSphere(); R.visible = any; ch.roadOn = any }
+  yield; P.needsUpdate = true; C.needsUpdate = true; AW.needsUpdate = true; AT.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+  yield;
   // trees and rocks: a few models per region, scattered on land, kept off the road and the shore
   const r = RNG((t0 * 7 + W.seed * 991) | 0), set = NATSET[W.biome], cnt = {};
-  for (const k in ch.nat) cnt[k] = 0;
-  const put = (k, x, y, lz, s, rx = 0) => { const im = ch.nat[k]; if (!im || cnt[k] >= im.instanceMatrix.count) return; _q.setFromEuler(_eu.set(rx, r() * TAU, rx * .5)); _mx.compose(_pv.set(x, y, lz), _q, _sv.set(s, s, s)); im.setMatrixAt(cnt[k]++, _mx) };
+  for (const k in NATG.im) cnt[k] = 0;
+  const zo = -(t0 + CL / 2), ci = ch.ci;
+  const put = (k, x, y, lz, s, rx = 0) => { const im = NATG.im[k]; if (!im || cnt[k] >= NATG.cap[k]) return; _q.setFromEuler(_eu.set(rx, r() * TAU, rx * .5)); _mx.compose(_pv.set(x, y, lz + zo), _q, _sv.set(s, s, s)); im.setMatrixAt(ci * NATG.cap[k] + cnt[k]++, _mx) };
   for (let k = 0; k < 220; k++) {
     const x = (r() - .5) * CW, lz = (r() - .5) * CL, t = t0 + CL / 2 - lz, h = H01(x, t);
     if (h < W.B.sea + .05 || h > .86 || M.abs(x - roadX(t)) < 4) continue;
@@ -188,10 +200,11 @@ function buildChunk(ch, t0) {
     if (h < W.B.sea + .03 || r() > W.B.rock * 1.6 + .1 || M.abs(x - roadX(t)) < 3.5) continue;
     put(set.r[M.floor(r() * set.r.length)], x, hY(h) - .3, lz, (.9 + r() * 1.6), r() * .3);
   }
-  for (const k in ch.nat) { const im = ch.nat[k]; im.count = cnt[k]; im.visible = cnt[k] > 0; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere() }
+  for (const k in NATG.im) { const im = NATG.im[k], c = NATG.cap[k], n = cnt[k] || 0; for (let i = n; i < c; i++) im.setMatrixAt(ci * c + i, ZEROM); NATG.used[k][ci] = n; im.visible = NATG.used[k].some(v => v > 0); im.instanceMatrix.needsUpdate = true }
 }
 // Quaternius Stylized Nature MegaKit (CC0): textured trees with leaf cards and rocks, thinned for mobile
 // (src/tools/thin_trees.py). Each model becomes one geometry with a bark group and a leaf group.
+const NATG = { root: null, im: {}, cap: {}, used: {}, n: 0 }, ZEROM = new THREE.Matrix4().makeScale(0, 0, 0);
 const NAT = {}, NAT_H = 4.6, _eu = new THREE.Euler();
 const TREE = {}, ROCK = {}; // older Kenney sets, still used for the hangar and title props
 const NATSET = {
@@ -295,17 +308,17 @@ function resetWorld(b, seed, s = 0) {
   // 6 chunks: the tilted camera sees far up the screen, so keep plenty built ahead (5 left the top edge popping in)
   if (!W.chunks.length) for (let i = 0; i < 6; i++) W.chunks.push(makeChunk());
   W.next = M.floor((s - 50) / CL) * CL;
-  for (const ch of W.chunks) { buildChunk(ch, W.next); W.next += CL }
+  W.job = null; for (const ch of W.chunks) { buildChunk(ch, W.next); chunkVis(ch, true); W.next += CL }
   placeChunks();
 }
-function placeChunks() { for (const ch of W.chunks) { const z = W.s - (ch.t0 + CL / 2); ch.m.position.z = z; for (const k in ch.nat) ch.nat[k].position.z = z; ch.road.position.z = z } }
-let chunkQ = 0;
+function placeChunks() { if (NATG.root) NATG.root.position.z = W.s; for (const ch of W.chunks) { const z = W.s - (ch.t0 + CL / 2); ch.m.position.z = z; ch.road.position.z = z } }
+function chunkVis(ch, on) { ch.m.visible = on; ch.road.visible = on && !!ch.roadOn }
 function updateWorld(dt) {
   W.s += W.spd * dt; W.t += dt;
   // recycle the chunk that slid off the bottom (at most one rebuild per frame)
   const bottom = W.s - gZ(FIELD.hz) - 22; // just past the bottom edge of the screen, so the spare chunks sit ahead
-  for (const ch of W.chunks) if (ch.t0 + CL < bottom && chunkQ <= 0) { buildChunk(ch, W.next); W.next += CL; chunkQ = 2; break }
-  chunkQ--;
+  if (W.job) { if (W.job.next().done) { W.job = null; chunkVis(W.jobCh, true) } }
+  else for (const ch of W.chunks) if (ch.t0 + CL < bottom) { chunkVis(ch, false); W.job = buildChunkJob(ch, W.next); W.jobCh = ch; W.next += CL; W.job.next(); break }
   placeChunks();
   waterMat.uniforms.uT.value = W.t; waterMat.uniforms.uS.value = W.s % 4096; // keeps the numbers small for the iPad's GPU; wraps once every ~10 minutes of flight instead of drawing a seam across the sea at every start TERR.uCl.value = W.t;
   for (const c of CLOUDS) { c.position.z += (W.spd * 1.7 + c.userData.v * 3) * dt; if (c.position.z > FIELD.vh * .5 + 40) { c.position.z = -FIELD.vh * .5 - 40 - rnd(0, 30); c.position.x = rnd(-50, 50) } }
