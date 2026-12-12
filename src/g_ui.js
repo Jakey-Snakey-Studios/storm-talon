@@ -79,8 +79,8 @@ function popAt(x, y, z, txt, cls) {
   const layer = $('pops'); if (!layer) return;
   if (!POPS.v) { POPS.v = new THREE.Vector3(); for (let i = 0; i < 14; i++) { const d = document.createElement('div'); layer.appendChild(d); POPS.pool.push(d) } }
   const v = POPS.v.set(x, y, z).project(camera); if (v.z > 1 || M.abs(v.x) > 1.05 || M.abs(v.y) > 1.05) return;
-  const r = renderer.domElement.getBoundingClientRect(), d = POPS.pool[POPS.i++ % POPS.pool.length];
-  d.className = ''; void d.offsetWidth; d.textContent = txt; d.style.left = (r.left + (v.x + 1) / 2 * r.width) + 'px'; d.style.top = (r.top + (1 - v.y) / 2 * r.height) + 'px'; d.className = 'go ' + (cls || '');
+  const r = renderer.domElement.getBoundingClientRect(), lr = layer.getBoundingClientRect(), d = POPS.pool[POPS.i++ % POPS.pool.length];
+  d.className = ''; void d.offsetWidth; d.textContent = txt; d.style.left = (r.left - lr.left + (v.x + 1) / 2 * r.width) + 'px'; d.style.top = (r.top - lr.top + (1 - v.y) / 2 * r.height) + 'px'; d.className = 'go ' + (cls || '');
 }
 function hitVignette() { const v = $('hitV'); v.style.transition = 'none'; v.style.opacity = .55; requestAnimationFrame(() => { v.style.transition = 'opacity .5s'; v.style.opacity = 0 }) }
 
@@ -172,7 +172,7 @@ const costTag = c => `<span class="cost${S.cr < c ? ' no' : ''}"><span class="cr
 function statRows(rows) { return rows.map(([n, v, max, nv, txt]) => `<div class="stat"><span>${n}</span><div class="sb"><i style="width:${clamp(v / max * 100, 2, 100)}%"></i>${nv > v ? `<u style="left:${v / max * 100}%;width:${(nv - v) / max * 100}%"></u>` : ''}</div><em>${txt ?? M.round(v)}</em></div>`).join('') }
 // on phones the details (upgrade and buy buttons) sit below the jet: picking a jet or weapon glides down to them
 function hgPeek() { // phones: the item list is a sideways strip; keep the picked item in view and the details at the top
-  if (!matchMedia('(max-width:820px)').matches) return;
+  if (VW() > 820) return;
   setTimeout(() => { try { const on = $('hgL').querySelector('.item.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); $('hgR').scrollTop = 0 } catch (e) { } }, 60) }
 function renderHangar() {
   refreshTop(); $('hgWrap').dataset.t = hgTab;

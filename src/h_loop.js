@@ -30,11 +30,27 @@ function titleScene() {
   if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null } G.boss = null; $('boss').style.display = 'none';
   W.spd = 7; W.seaT = 1e9; W.bias = .04; W.landT = 1e9; // a little more land under the title
   resetWorld(['coast', 'desert', 'arctic'][M.min(2, M.max(0, ...Object.keys(S.prog).map(Number).filter(k => unlockedSec(k))))] || 'coast', 5, 0);
-  spawnPlayer(); P.z = FIELD.hz * .62; P.inv = 0;
+  spawnPlayer(); P.z = FIELD.hz * .62; P.inv = 0; titleSpot();
+}
+// The title ship flies in clear sky (0.9.4): under the menu when there is room, beside the column on a computer's
+// Wide Stage when there isn't, never behind a button. Measured from layout offsets, so menu animations don't move it.
+const TSPOT = { x: 0, z: 0, amp: 4 }, TRC = new THREE.Raycaster(), TPL = new THREE.Plane(new THREE.Vector3(0, 1, 0), -AIR), TV = new THREE.Vector3();
+function titleSpot() {
+  const t = $('title'), mn = t && t.querySelector('.menu'); if (!mn || !P.m) return;
+  const H = window.innerHeight, ppu = H / FIELD.vh, need = 5.5 * ppu, menuBot = mn.offsetTop + mn.offsetHeight, colW = VW();
+  const cr = renderer.domElement.getBoundingClientRect(), bl = document.body.classList.contains('col') ? document.body.getBoundingClientRect().left : 0;
+  let x = colW / 2, y, amp = 4, side = (cr.width - colW) / 2;
+  if (H - menuBot - 20 >= 2 * need) y = M.max(menuBot + need + 6, menuBot + 10 + (H - menuBot - 10) * .45); // clear sky under the menu
+  else if (side > need * 2.4) { x = colW + M.min(side / 2, 240); y = H * .55; amp = 1.5 }                 // beside the column
+  else y = H - need * .9;                                                                                  // last resort: low on the screen
+  camera.updateMatrixWorld();
+  TRC.setFromCamera({ x: (bl + x - cr.left) / cr.width * 2 - 1, y: 1 - (y - cr.top) / cr.height * 2 }, camera);
+  if (!TRC.ray.intersectPlane(TPL, TV)) return;
+  TSPOT.x = TV.x; TSPOT.z = TV.z; TSPOT.amp = amp; P.z = TV.z;
 }
 function idle(dt) {
   updateWorld(dt);
-  if (P.m) { const t = performance.now() / 1000; P.x = M.sin(t * .5) * 4; P.bank = -M.cos(t * .5) * .25; P.m.position.set(P.x, AIR, P.z); P.body.rotation.z = -P.bank; P.m.visible = true;
+  if (P.m) { const t = performance.now() / 1000; P.x = TSPOT.x + M.sin(t * .5) * TSPOT.amp; P.bank = -M.cos(t * .5) * .25; P.m.position.set(P.x, AIR, P.z); P.body.rotation.z = -P.bank; P.m.visible = true;
     for (const sx of [-.5, .5]) FXA.once({ x: P.x + sx, y: AIR + .2, z: P.z + 2.7, s: 1.9, sx: .55, f: PX.flame[3], rot: PI, r: .45, g: .75, b: 1, a: 1 }); shadowOf(P.x, P.z, 3.2) }
   updateFx(dt);
 }
@@ -187,7 +203,7 @@ async function boot() {
   if (SHOWCASE) { showcaseStart(); } else if (!S.name) setTimeout(() => $('namer').classList.add('on'), 400);
   lastT = performance.now(); requestAnimationFrame(frame);
 }
-window.onField = () => { if (P.m && !G.on) P.z = FIELD.hz * .62 };
+window.onField = () => { if (P.m && !G.on) { P.z = FIELD.hz * .62; if (SCREEN === 'title' || SCREEN === 'load') titleSpot() } };
 // test hook
 window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) } };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });

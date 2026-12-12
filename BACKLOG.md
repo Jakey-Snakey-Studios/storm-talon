@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.9.3
+Stage: Beta   Current version: 0.9.4
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -16,11 +16,16 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [ ] If Storm Talon goes to the App Store like Wreck Rally: Capacitor project, bundle ID, developer tools left out of the build, listing and screenshots — ask Jacob
 
 ## Proposals (Jacob To Decide)
+- **iPad Landscape Play:** phones and iPads held sideways still show the "turn upright" card (the game is portrait). The Wide Stage could let an iPad play sideways in a centred column with the world filling the sides. Small session; needs Jacob's iPad check. — Dec 12
 - **Shared Planes (Instancing):** draw every enemy plane of one type, and all engine flames, in one go instead of one by one. Would bring busy fights to about the 150 draw-call budget on the iPad mini. Medium session; flap animation on enemy planes is lost (too small to see from above). — Dec 12
 - **Real Fire Explosion Flipbook:** bake a Blender smoke-and-fire explosion seen from the game's top-down camera (the recipe proven in Major Invasion 0.9.3) and add a recorded sub-bass hit from the Sonniss library, so blasts look like rolling fire, not soft yellow puffs. Needs Jacob's laptop (Blender, Game Assets). Medium session. — Dec 12
 - **Quiet Difficulty Helper:** like Panzer Dragoon Zwei, watch how a run is going (hits taken, lives lost) and gently thin enemy fire or toughness for a player who is struggling, without a menu, so Jakey can finish missions on his own. Small to medium session. — Dec 12
 
 ## Done
+- [x] Title logo cut off on a computer ("ORM TALO"); now scales to fit at every size — Jacob, Dec 12 — 0.9.4
+- [x] Narrow column with black bars on a PC: Wide Stage fills the window, play area unchanged — Jacob, Dec 12 — 0.9.4
+- [x] Credits button over the title ship: menu raised, ship placed in clear sky — Jacob, Dec 12 — 0.9.4
+- [x] "Earth Invasion" hard to read over the shoreline: dark plate and shadow — Jacob, Dec 12 — 0.9.4
 - [x] Bigger explosions, hit-stop and low boom on big kills — 0.9.3
 - [x] Still parts of ground units and enemy planes joined into one piece each: about 23% fewer draw calls in a busy test scene — 0.9.3
 - [x] Meshy tank and SAM launcher repainted per biome (olive on the coast, winter grey in the arctic) — 0.9.3

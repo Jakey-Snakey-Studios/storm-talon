@@ -2,6 +2,13 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.9.4 — 2026-12-12 · Beta
+- Wide Stage on computers: the 3D picture fills the whole window instead of a narrow column with black bars. The play area, menus and HUD stay in the middle column, the sides are shaded (darker during a mission), and the play field is unchanged. Short windows get a column at least 380 px wide, and the hangar uses its phone layout inside the column so its panels no longer spill past the edges.
+- The STORM TALON logo scales to the column it sits in, so it is never cut off (desktop, iPhone, iPad and short windows).
+- Title layout: the logo and menu sit higher, and the title ship is placed in clear sky under the menu (or beside the column on a short computer window), so it never sits behind the Credits button.
+- "Earth Invasion" sits on a dark cut-corner plate with a shadow, so it reads over bright shorelines.
+- Credits list what's new in this version.
+
 ## 0.9.3 — 2026-12-12 · Beta
 - Bigger explosions: every kill throws a larger fireball with darker smoke behind it, and the white flash no longer swallows the blast. Fuel tanks and depots go up in a second, larger fireball.
 - Big kills (large planes, bunkers, hangars, fuel and depots) now freeze the action for a split second (hit-stop) with a deep low boom under the explosion. Off with Reduce Motion.

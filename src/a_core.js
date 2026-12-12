@@ -32,7 +32,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.9.3', VERSION_TAG = 'Beta';
+const VERSION = '0.9.4', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -78,7 +78,7 @@ sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0
 const ENVS = {};
 async function loadEnv(n) { const d = new EXRLoader().parse(await fetchBin('env/' + n + '.exr')); const t = new THREE.DataTexture(d.data, d.width, d.height, d.format, d.type); t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.flipY = false; t.needsUpdate = true; t.mapping = THREE.EquirectangularReflectionMapping; ENVS[n] = pmrem.fromEquirectangular(t).texture; t.dispose() }
 function fitShadow() { // shadow box covers the visible field plus room for things just off screen
-  const c = sun.shadow.camera, hw = FIELD.hwAt(-FIELD.hz) / FIELD.k + 14, hh = FIELD.vh / 2 / FIELD.k + 14;
+  const c = sun.shadow.camera, hw = FIELD.hwAt(-FIELD.hz) / FIELD.k * M.min(2.4, camera.aspect / PLAY_A) + 14, hh = FIELD.vh / 2 / FIELD.k + 14;
   const D = new THREE.Vector3().copy(sun.position).normalize();
   sun.target.position.set(0, 0, 0); sun.position.copy(D.multiplyScalar(120));
   // the light looks down a slant, so widen the box along the slant
@@ -119,14 +119,15 @@ let PR = M.min(window.devicePixelRatio || 1, 2), PR_CAP = PR;
 // (portrait) or at least 50 units of sky show (landscape). Rotating mid-mission glides the camera.
 const TILT = .46;
 let FIELD_T = null;
+let PLAY_A = 1; // aspect of the play column; on a computer's Wide Stage the camera sees wider than the column
 function fieldUnit() { // extents for a camera 1 unit above the flying plane
-  const a = camera.aspect, t = M.tan(camera.fov * PI / 360), f = M.atan(t);
+  const a = PLAY_A, t = M.tan(camera.fov * PI / 360), f = M.atan(t);
   const zTop = -M.tan(TILT + f), zBot = -M.tan(TILT - f), cz = -(zTop + zBot) / 2, vh = zBot - zTop;
   const hw = z => (M.cos(TILT) + (cz - z) * M.sin(TILT)) * t * a;
   return { cz, vh, hw };
 }
 function applyField(h) {
-  const U = fieldUnit(), a = camera.aspect;
+  const U = fieldUnit(), a = PLAY_A;
   FIELD.d = h; FIELD.cy = AIR + h; FIELD.cz = U.cz * h; FIELD.vh = U.vh * h;
   FIELD.h = M.min(FIELD.vh, 96); FIELD.hz = FIELD.h / 2; FIELD.land = a > .9;
   FIELD.hwAt = z => U.hw(z / h) * h;
@@ -141,6 +142,8 @@ function proj(x, y, z) { const t = (FIELD.cy - AIR) / (FIELD.cy - y); PJ.sx = x 
 const gX = sx => sx / FIELD.k, gZ = sz => FIELD.cz + (sz - FIELD.cz) / FIELD.k;
 // Portrait only. Phones and tablets held sideways get a "turn it upright" card and the game pauses;
 // a computer screen shows the game as a portrait column in the middle (body becomes the column).
+// Wide Stage (0.9.4): on a computer the 3D picture still fills the whole window; the play field, menus and HUD stay
+// in the column and the sides are shaded, so there are no black bars and the play area is unchanged.
 const COL_A = .62;
 function VW() { return document.body.classList.contains('col') ? document.body.clientWidth : window.innerWidth }
 function portraitMode() {
@@ -154,16 +157,18 @@ try { screen.orientation.lock('portrait').catch(() => { }) } catch (e) { }
 let RZ_KEY = '';
 function resize(snap) {
   portraitMode();
-  const w = VW(), h = window.innerHeight, a = w / h;
+  const w = VW(), h = window.innerHeight, a = w / h, col = document.body.classList.contains('col');
+  const cw = col ? M.min(window.innerWidth, w * 3.2) : w, ca = cw / h; // canvas size (Wide Stage caps very wide windows)
+  document.body.style.setProperty('--cvw', cw + 'px');
   // Only reallocate the canvas when the size or resolution really changed. iOS fires resize and
   // visualViewport events in bursts (toolbars, Home Screen layout); rebuilding the buffers each time
   // blanked the canvas for a frame and showed as resolution flicker.
-  const key = w + 'x' + h + '@' + PR;
+  const key = cw + ':' + w + 'x' + h + '@' + PR;
   if (key === RZ_KEY && snap !== true) return;
   RZ_KEY = key;
-  renderer.setPixelRatio(PR); renderer.setSize(w, h, false);
-  composer.setPixelRatio(PR); composer.setSize(w, h); bloom.resolution.set(w * PR / 2, h * PR / 2); GRADE.uAsp.value = a;
-  camera.aspect = a;
+  renderer.setPixelRatio(PR); renderer.setSize(cw, h, false);
+  composer.setPixelRatio(PR); composer.setSize(cw, h); bloom.resolution.set(cw * PR / 2, h * PR / 2); GRADE.uAsp.value = ca;
+  camera.aspect = ca; PLAY_A = a;
   const U = fieldUnit(), hz1 = M.min(U.vh, 96) / 2;
   const dW = (PW / 2 + 1) / U.hw(hz1 * .55);   // the width where the player flies fits
   const dH = (a > 1.7 ? 44 : 50) / U.vh;       // at least 50 units tall (44 on wide phones held sideways, so jets stay big)

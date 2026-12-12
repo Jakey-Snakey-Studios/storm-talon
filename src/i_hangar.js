@@ -187,8 +187,8 @@ function hangarTick(dt) {
   for (let j = 0; j < H0.sparkL.length; j++) { if (H0.sparkL[j] <= 0) { H0.sparkP[j * 3 + 1] = -99; continue } H0.sparkL[j] -= dt; H0.sparkV[j * 3 + 1] -= 30 * dt; for (let a = 0; a < 3; a++) H0.sparkP[j * 3 + a] += H0.sparkV[j * 3 + a] * dt }
   H0.sparkG.attributes.position.needsUpdate = true;
   // fixed three-quarter shot of the pad, shifted so the jet sits in the middle of the view box
-  const W0 = VW(), H1 = innerHeight, bl = document.body.getBoundingClientRect().left, r0 = $('hgView').getBoundingClientRect(), r = { left: r0.left - bl, top: r0.top, width: r0.width, height: r0.height };
-  const C = H0.C, far = W0 / H1 < 1 ? 1.35 : 1;
+  const cr = renderer.domElement.getBoundingClientRect(), W0 = cr.width || VW(), H1 = innerHeight, r0 = $('hgView').getBoundingClientRect(), r = { left: r0.left - cr.left, top: r0.top, width: r0.width, height: r0.height };
+  const C = H0.C, far = VW() / H1 < 1 ? 1.35 : 1;
   C.position.set(-30 * far, 22 * far, -34 * far); C.lookAt(0, 6, 0); C.aspect = W0 / H1; C.fov = 40;
   const ox = (W0 / 2 - (r.left + r.width / 2)), oy = (H1 / 2 - (r.top + r.height / 2));
   C.setViewOffset(W0, H1, ox, oy, W0, H1); C.updateProjectionMatrix();
