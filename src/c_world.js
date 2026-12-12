@@ -317,7 +317,7 @@ function updateWorld(dt) {
   W.s += W.spd * dt; W.t += dt;
   // recycle the chunk that slid off the bottom (at most one rebuild per frame)
   const bottom = W.s - gZ(FIELD.hz) - 22; // just past the bottom edge of the screen, so the spare chunks sit ahead
-  if (W.job) { if (W.job.next().done) { W.job = null; chunkVis(W.jobCh, true) } }
+  if (W.job) { if (W.job.next().done) { W.job = null; chunkVis(W.jobCh, true); if (W.onChunk) W.onChunk(W.jobCh.t0) } } // new strip ready: place its ground targets
   else for (const ch of W.chunks) if (ch.t0 + CL < bottom) { chunkVis(ch, false); W.job = buildChunkJob(ch, W.next); W.jobCh = ch; W.next += CL; W.job.next(); break }
   placeChunks();
   waterMat.uniforms.uT.value = W.t; waterMat.uniforms.uS.value = W.s % 4096; // keeps the numbers small for the iPad's GPU; wraps once every ~10 minutes of flight instead of drawing a seam across the sea at every start TERR.uCl.value = W.t;

@@ -58,7 +58,7 @@ function idle(dt) {
 // ================= showcase mode (#showcase) =================
 // Used by the studio's Game Showcase page. An arcade-style attract demo: the computer flies a scripted run that shows
 // every jet, gun, missile, support system, power-up, Barrel Roll, Drive, Mega Bomb and a boss, captioning each one.
-const SHOWCASE = /showcase/.test(location.hash);
+const SHOWCASE = /showcase/.test(location.hash), BENCH = /bench/.test(location.hash);
 const scCap = (t, s = '') => { try { if (parent !== window) parent.postMessage({ jssCap: { t, s } }, '*') } catch (e) { } };
 let scWeave = 0, scI = 0;
 function scLoad(jet, p, s, u) {
@@ -127,7 +127,7 @@ function step(dt) {
   G.t += dt; updateTimers(dt); updateWorld(dt); waveDirector(dt);
   if (G.ending) { G.endT += dt; IN.dx = IN.dz = 0 }
   if (G.ending && G.endT > 1.2) { P.z -= (G.endT - 1.2) * 45 * dt; P.m.position.z = P.z; P.body.rotation.z = lerp(P.body.rotation.z, 0, dt * 4); FXA.once({ x: P.x, y: AIR, z: P.z + 2.2, s: 3, f: 0, r: .6, g: .8, b: 1, a: 1 }) }
-  else { if (SHOWCASE) showcasePilot(dt); updatePlayer(dt) }
+  else { if (SHOWCASE || BENCH) showcasePilot(dt); updatePlayer(dt) }
   for (const e of ENEMIES) if (e.alive) { e.air ? updateAir(e, dt) : updateGround(e, dt); unflash(e, dt) }
   let j = 0; for (let i = 0; i < ENEMIES.length; i++) if (ENEMIES[i].alive) ENEMIES[j++] = ENEMIES[i]; ENEMIES.length = j;
   updateBoss(dt); updateWave(dt); updatePicks(dt); metaStep(dt); updateCombo(dt); updateWrecks(dt);
@@ -186,6 +186,8 @@ async function boot() {
   ];
   jobs.push(() => loadJets3D().catch(e => console.warn('jets', e)));
   jobs.push(() => loadAliens3D().catch(e => console.warn('aliens', e)));
+  // 0.9.6 textured ground units: Sketchfab mechs (AJF-12 Dvergr, N-Gen Mech, Heavy Evil Mech; CC BY) and the studio's Meshy pickups
+  for (const [f, k] of [['evil_mech', 'evil'], ['car_pickup', 'pickup'], ['car_suv', 'suv']]) jobs.push(() => loadGlb('models/st/' + f + '.glb').then(g => { g.traverse(o => { if (o.isMesh) { o.castShadow = true; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals() } }); MODELS['g_st_' + k] = g }).catch(e => console.warn(f, e)));
   for (const n of ['mammoth', 'stealthtank']) jobs.push(() => loadGlb('models/st/' + n + '.glb').then(g => { g.traverse(o => { if (o.isMesh) { o.castShadow = true; for (const m of [].concat(o.material)) { if ('roughness' in m) m.roughness = M.max(m.roughness ?? 1, .45); if ('envMapIntensity' in m) m.envMapIntensity = .5 } } }); MODELS['g_st_' + n] = g }).catch(e => console.warn(n, e)));
   jobs.push(() => loadNature().catch(e => console.warn('nature', e)));
   for (const n of ['tank', 'bunker', 'fuel_silo', 'sam_launcher', 'patrol_boat']) jobs.push(() => loadGlb('models/meshy/' + n + '.glb').then(g => MODELS['g_ms_' + n] = g).catch(e => console.warn('meshy ' + n, e)));
@@ -200,10 +202,30 @@ async function boot() {
   await new Promise(r => setTimeout(r, 250));
   unveil($('load'));
   show('title');
-  if (SHOWCASE) { showcaseStart(); } else if (!S.name) setTimeout(() => $('namer').classList.add('on'), 400);
+  if (BENCH) benchStart(); else if (SHOWCASE) { showcaseStart(); } else if (!S.name) setTimeout(() => $('namer').classList.add('on'), 400);
   lastT = performance.now(); requestAnimationFrame(frame);
 }
 window.onField = () => { if (P.m && !G.on) { P.z = FIELD.hz * .62; if (SCREEN === 'title' || SCREEN === 'load') titleSpot() } };
 // test hook
 window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) }, step, renderMain, get POST() { return POST }, scene, camera };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });
+
+// ================= on-device Benchmark (#bench, 0.9.6) =================
+// Phone and iPad performance only counts when measured on the device itself (studio rule). Open the game with #bench
+// on the iPad: it flies the opening 45 s of Harbour Raid on autopilot (ship can't die), then shows a results card.
+function benchStart() {
+  S.set.diff = 2; DBG.god = true;
+  launch('mission', 0, 1).then(() => {
+    const fr = [], t0 = performance.now(); let last = t0, peak = 0;
+    const f = now => { fr.push([now - t0, now - last]); last = now; peak = M.max(peak, renderer.info.render.calls); if (now - t0 < 45000 && G.on) requestAnimationFrame(f); else benchCard(fr, peak) };
+    requestAnimationFrame(f);
+  });
+}
+function benchCard(fr, peak) {
+  const all = fr.map(v => v[1]).slice(5).sort((a, b) => a - b), q = p => all[M.min(all.length - 1, M.floor(all.length * p))] || 0;
+  const seg = [0, 5, 10, 20, 45].slice(0, -1).map((a, i, A) => { const b = [5, 10, 20, 45][i], x = fr.filter(v => v[0] >= a * 1000 && v[0] < b * 1000).map(v => v[1]); return `${a}–${b} s: ${M.round(x.length / (b - a))} fps, ${x.filter(v => v > 33).length} hitches` });
+  const txt = [`Storm Talon ${VERSION} Benchmark`, `Average ${M.round(fr.length / 45)} fps · median frame ${q(.5).toFixed(1)} ms · slowest 5% ${q(.95).toFixed(1)} ms · worst ${M.round(all[all.length - 1] || 0)} ms`, `Frames over 33 ms: ${all.filter(v => v > 33).length}`, ...seg, `Resolution ${renderer.getPixelRatio().toFixed(2)}x · screen ${innerWidth}x${innerHeight} · effects ${M.round(FXK * 100)}%`, navigator.userAgent].join('\n');
+  G.on = false; const d = document.createElement('div'); d.className = 'ov on'; d.style.zIndex = 99;
+  d.innerHTML = `<div class="card"><h2>Benchmark</h2><pre style="white-space:pre-wrap;font:600 14px Rajdhani;color:var(--tx);margin:0">${txt.replace(/</g, '&lt;')}</pre><div class="btns"><button class="btn pri" id="bCopy">Copy Results</button></div></div>`;
+  document.body.appendChild(d); $('bCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(txt); $('bCopy').textContent = 'Copied' };
+}

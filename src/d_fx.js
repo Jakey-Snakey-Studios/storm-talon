@@ -35,7 +35,7 @@ class Layer {
     });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; scene.add(this.mesh);
   }
-  add(o) { const n = this.list.length; if (n >= this.max) return null; if (this.cos && (FXK < 1 || n > this.max * .7) && M.random() > M.min(FXK, 1 - (n - this.max * .7) / (this.max * .3))) return null; const p = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, t: 0, s0: 1, s1: 1, sx: 1, rot: 0, vr: 0, f0: 0, fn: 1, fps: 0, r: 1, g: 1, b: 1, a0: 1, a1: 0, drag: 0, gs: 0 }, o); this.list.push(p); return p }
+  add(o) { const n = this.list.length; if (n >= this.max) return null; if (this.cos && !o.must && (FXK < 1 || n > this.max * .7) && M.random() > M.min(FXK, 1 - (n - this.max * .7) / (this.max * .3))) return null; const p = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, t: 0, s0: 1, s1: 1, sx: 1, rot: 0, vr: 0, f0: 0, fn: 1, fps: 0, r: 1, g: 1, b: 1, a0: 1, a1: 0, drag: 0, gs: 0 }, o); this.list.push(p); return p }
   update(dt) {
     const L = this.list, P = this.aP.array, Sz = this.aS.array, R = this.aR.array, F = this.aF.array, C = this.aC.array; let n = 0;
     const scroll = W.spd * dt;
@@ -69,16 +69,15 @@ function shotAtlas() {
   for (let i = 0; i < 4; i++) orb(i, cols[i], 30); ndl(4, cols[0]); ndl(5, cols[1]); orb(6, ['#b04aff', '#e8c0ff'], 32); ndl(7, cols[2]);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-let FXA, FXT, SOFT, BOOMS, PSH, ESH, EGL;
+let FXA, FXT, SOFT, BOOMS, PSH, ESH, EGL, TRCR;
 // effect density, 0.45 to 1: drops when frames run long, so cosmetic particles thin out before the frame rate does
-let FXK = 1;
+let FXK = IS_TOUCH ? .75 : 1; // 0.9.6: touch devices start at three-quarter effects and earn the rest if frames are quick
 // sprite sheets: Kenney Particle Pack (glows, muzzle flashes, sparks, smoke, scorch), Kenney Space Shooter and Topdown Tanks (lasers, bullets, shells, missiles, exhaust), Kenney Explosion Pack and Smoke Particles (explosion and flash flipbooks)
 const PX = { soft: 0, bolt: 1, ring: 2, streak: 3, flare: 4, glow: 5, bubble: 6, puff: 7, muzzle: [8, 9, 10, 11, 12], spark: [13, 14, 15, 16, 17, 18], star: [19, 20, 21, 22, 23], smoke: [24, 25, 26, 27, 28, 29, 30, 31, 63], scorch: [32, 33, 34], fire: [35, 36], flame: [37, 38, 39, 40, 41, 42], dirt: [43, 44, 45], light: [5, 46, 47], lens: 48, twirl: [49, 50], magic: [51, 52, 53], ring2: [54, 55], trace: [1, 56, 57, 58, 59, 60] };
 const SH = { vulcan: 8, laser: 1, drone: 2, plasma: 3, eOrb: 4, eBolt: 5, eGreen: 6, eX: 7, shell: 9, shellBig: 10, eShell: 11, sand: [12, 13, 14], bomb: 15, eRed: [16, 17, 18], green: 19, blue: 20, mis: [21, 22, 23, 24, 25], exh: [26, 27, 28, 29], gX: 30, bX: 31 };
 const BF = { boom: 0, flash: 9, smoke: 18, simple: 27 }; // rows of the boom sheet
 function sheet(n) { const t = texL.load('fx/' + n + '.png'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t }
 function initFx() {
-  scene.add(MZL);
   const pt = sheet('particles'), bt = sheet('boom'), bl = sheet('bullets'), it = sheet('items');
   SOFT = new Layer(600, pt, 8, 8, THREE.NormalBlending, 3, false);        // shadows, smoke, scorch
   BOOMS = new Layer(300, bt, 9, 4, THREE.NormalBlending, 60, false, 1.6); SOFT.cos = BOOMS.cos = 1;      // explosion and flash flipbooks
@@ -88,10 +87,10 @@ function initFx() {
   PSH = new Layer(700, bl, 4, 1, THREE.AdditiveBlending, 66, false, 1.3, 1);      // player tracers, beams, plasma, missile heads
   EGL = new Layer(900, pt, 8, 8, THREE.AdditiveBlending, 91, false, 1.3);      // enemy shot halos
   ESH = new Layer(900, bl, 4, 1, THREE.NormalBlending, 92, false, 1.35, 1);       // enemy shot cores, always on top
+  TRCR = new Layer(400, bl, 4, 1, THREE.AdditiveBlending, 67, false, 1.9, 1);      // 0.9.6 hitscan tracers (muzzle to impact)
 }
 function updateFx(dt) {
-  stepMuzzleLight(dt);
-  ESH.update(dt);
+  ESH.update(dt); TRCR.update(dt);
   // every enemy shot gets a coloured halo and a faint shadow on the ground below, for contrast on sand and snow
   const k = 1 / FIELD.k;
   for (const p of ESH.list) { if (p.t < 0 || p.dead) continue; const s = p.s0;
@@ -110,7 +109,7 @@ function updateFx(dt) {
   if (G.chainT > 0) { G.chainT -= dt; if (G.chainT <= 0) G.chainN = 0 }
   SOFT.update(dt); BOOMS.update(dt); FXA.update(dt); FXT.update(dt); EGL.update(dt);
 }
-function clearFx() { SOFT.clear(); BOOMS.clear(); FXA.clear(); FXT.clear(); PSH.clear(); ESH.clear(); EGL.clear() }
+function clearFx() { SOFT.clear(); BOOMS.clear(); FXA.clear(); FXT.clear(); PSH.clear(); ESH.clear(); EGL.clear(); TRCR.clear() }
 
 // ================= effects =================
 function flash(x, y, z, s, r = 1, g = .8, b = .5, life = .18) { FXA.add({ x, y, z, s0: s, s1: s * 1.6, life, f0: 0, r, g, b, a0: 1, a1: 0 }) }
@@ -129,14 +128,14 @@ function muzzle(x, y, z, ang, s = 1, r = 1, g = .8, b = .45) { FXA.add({ x, y, z
 function muzzleBurst(x, y, z, s = 1) {
   FXA.add({ x, y, z: z - .3 * s, life: .045, s0: 2.4 * s, s1: 2.9 * s, f0: pick(PX.muzzle), rot: rnd(-.3, .3), r: 1, g: .9, b: .65, a0: 1, a1: .4 });
   FXA.add({ x, y, z: z - 1.1 * s, life: .04, s0: 2.6 * s, s1: 3.2 * s, sx: .28, f0: PX.streak, rot: 0, r: 1, g: .75, b: .4, a0: .9, a1: 0 });
-  FXA.add({ x, y: y + .1, z, life: .07, s0: 2.2 * s, s1: 3 * s, f0: PX.glow, r: 1, g: .7, b: .35, a0: .55, a1: 0 });
+  FXA.add({ x, y: y + .1, z, life: .07, s0: 2.2 * s, s1: 3 * s, f0: PX.soft, r: 1, g: .7, b: .35, a0: .55, a1: 0 });
   if (M.random() < .35) SOFT.add({ x: x + rnd(-.15, .15), y, z: z + .2, vz: 9, vx: rnd(-.6, .6), life: .45, s0: .35, s1: 1.3, f0: pick(PX.smoke), rot: rnd(TAU), r: .7, g: .68, b: .64, a0: .3, a1: 0, drag: 1.5 });
 }
 // a round striking a target: hot flash, sparks thrown back and out, dark fragments, a wisp of smoke;
 // heavier hits (or ground hits) kick up more
 function hitFx(x, y, z, s = 1, ground = 0) {
   FXA.add({ x, y, z, life: .08, s0: 3 * s, s1: 4 * s, f0: pick(PX.star), rot: rnd(TAU), r: 1, g: .9, b: .65, a0: 1, a1: 0, gs: ground });
-  FXA.add({ x, y, z, life: .12, s0: 4.2 * s, s1: 1.6 * s, f0: PX.glow, r: 1, g: .65, b: .3, a0: .8, a1: 0, gs: ground });
+  FXA.add({ x, y, z, life: .12, s0: 4.2 * s, s1: 1.6 * s, f0: PX.soft, r: 1, g: .65, b: .3, a0: .8, a1: 0, gs: ground });
   for (let i = 0; i < 4 + s * 3; i++) { const a = PI + rnd(-1.3, 1.3), v = rnd(8, 22) * s; FXA.add({ x, y, z, vx: M.sin(a) * v, vz: -M.cos(a) * v, rot: M.atan2(M.sin(a), M.cos(a)), life: rnd(.14, .34), s0: rnd(1.4, 2.4), s1: .2, sx: .2, f0: PX.streak, r: 1, g: rnd(.6, .85), b: .3, a0: 1, a1: 0, drag: 5, gs: ground }) }
   for (let i = 0; i < 2 + s; i++) { const a = rnd(TAU), v = rnd(3, 9); SOFT.add({ x, y, z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.3, .6), s0: rnd(.25, .45), s1: .1, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-12, 12), r: .1, g: .09, b: .08, a0: 1, a1: 0, drag: 3, gs: ground }) }
   if (M.random() < .5) SOFT.add({ x, y, z, vz: 3, life: .7, s0: .6 * s, s1: 1.8 * s, f0: pick(PX.smoke), rot: rnd(TAU), r: .35, g: .34, b: .32, a0: .4, a1: 0, gs: ground });
@@ -153,7 +152,7 @@ function fireball(x, y, z, s, n, gs, delay = 0) {
 }
 function boom(x, y, z, size = 1, gs = 0) {
   fireball(x, y, z, size, M.round(4 + size * 3), gs);
-  FXA.add({ x, y: y + .6, z, s0: 7 * M.min(size, 1.6), s1: 3 * size, life: .14, f0: PX.glow, r: 1, g: .62, b: .3, a0: .75, a1: 0, gs }); // hot core that blooms (kept smaller, so bigger blasts don't white out)
+  FXA.add({ x, y: y + .6, z, s0: 7 * M.min(size, 1.6), s1: 3 * size, life: .14, f0: PX.soft, r: 1, g: .62, b: .3, a0: .75, a1: 0, gs }); // hot core that blooms (kept smaller, so bigger blasts don't white out)
   if (size >= 1) fireball(x + rnd(-1, 1) * size, y, z + rnd(-1, 1) * size, size * .7, 3, gs, rnd(.08, .2));
   if (gs) for (let i = 0; i < 5; i++) SOFT.add({ x: x + rnd(-.6, .6), y: y + .5, z: z + rnd(-.6, .6), vx: rnd(-.4, .4), vz: -1.4 - rnd(1), s0: 1.5 * size, s1: 5 * size, life: rnd(2.4, 3.6), t: -rnd(.2, 1.4), f0: pick(PX.smoke), rot: rnd(TAU), vr: rnd(-.3, .3), r: .16, g: .15, b: .14, a0: .55, a1: 0, gs }); // smoke column drifting off
   if (size > 1.3) fireball(x, y, z, size * 1.2, 4, gs, rnd(.05, .2));
@@ -173,6 +172,7 @@ function addTrauma(t) { if (S.set.shake && !S.set.rmo) trauma = M.min(1, trauma 
 const CAM = { punch: 0, lean: 0, roll: 0, back: 0, dz: 0, kick: 0 };
 // gun recoil on the camera (Major Invasion's gunfeel): each round nudges the view back a little, sustained fire holds it there
 function camKick(k) { if (!S.set.rmo) CAM.kick = M.min(.22, CAM.kick + k) }
+// (0.9.6: the muzzle point light is not added to the scene: a point light made every lit pixel on the iPad cost more, all mission long)
 // one muzzle light that rides the guns with a smoothed envelope (never one light per shot, so fire can't strobe or stack).
 // It is in the scene from the start, so the light count never changes mid-fight (no shader rebuilds).
 const MZL = new THREE.PointLight(0xffffff, 0, 13, 1.6); MZL.userData = { lvl: 0, hot: 0 };

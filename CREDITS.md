@@ -57,3 +57,6 @@ Gun, turret and rocket pod models: Quaternius (quaternius.com), CC0 public domai
 
 ## Meshy Models (Dec 12, 2026)
 - Tank, bunker, fuel tower, SAM launcher and patrol boat (`models/meshy/`) were generated for Jakey Snakey Studios with Meshy (Premium plan, studio-owned output).
+
+- Heavy Evil Mech Concept II by 3DWorkbench (Sketchfab, CC BY 4.0): https://sketchfab.com/3d-models/8299454098ed416db02db2bbca148da0 — decimated to 15k triangles, 512 px WebP textures (models/st/evil_mech.glb).
+- Pickup and SUV (models/st/car_pickup.glb, car_suv.glb): Jakey Snakey Studios street kit, made with Meshy under Jacob's licence.

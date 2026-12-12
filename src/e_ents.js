@@ -97,15 +97,18 @@ function propProto(name, len, axis = 'z') {
 }
 // ground targets: real models (Quaternius tanks, KayKit base parts, Kenney buildings), prepared in Blender
 const GMOD = {
-  tank: [['tank1', 3.8], ['tank2', 3.8], ['tank3', 3.6], ['tank4', 3.9], ['ms_tank', 4], ['ms_tank', 4]], truck: [['truck_q', 3.8], ['truck_k', 3.4], ['truckflat_k', 3.6]],
+  // 0.9.6 (Jacob: "ground vehicles have bad/no textures"): tanks, trucks and mechs are textured models only
+  tank: [['ms_tank', 4]], truck: [['st_pickup', 4.4], ['st_suv', 4.2]],
   fuel: [['ki_detail-tank', 3.4], ['ms_fuel_silo', 2.6]],
   bunker: [['kk_basemodule_A', 5.2], ['kk_basemodule_C', 5.2], ['kk_basemodule_garage', 5.2], ['ms_bunker', 5.4], ['ms_bunker', 5.4]], radar: [['ks_satelliteDish_detailed', 4.4], ['ks_satelliteDish_large', 4]],
   factory: [['ki_building-a', 8], ['ki_building-c', 7.5], ['ki_building-e', 7.5], ['ki_building-g', 7.5], ['ki_building-p', 7.5]],
   hangar: [['ks_hangar_largeA', 8], ['ks_hangar_roundA', 7]], depot: [['kk_cargodepot_A', 5.2], ['kk_cargodepot_C', 5.2], ['kk_roofmodule_cargo_A', 4.6]],
-  mech: [['mech_George', 3.4], ['mech_Stan', 3.4]], walker: [['mechA_George', 4], ['mechA_Leela', 4]],
+  mech: [['st_evil', 3.8]], walker: [['mechA_George', 3.6], ['mechA_Leela', 3.6]],
   mammoth: [['st_mammoth', 5.2]], stealth: [['st_stealthtank', 3.8]], containers: [['kk_containers_A', 4.8], ['kk_containers_B', 4.8], ['kk_containers_C', 4.8], ['kk_containers_D', 4.8]],
   generator: [['ks_machine_generatorLarge', 5.6]], chimney: [['ki_chimney-large', 4.4]], lander: [['kk_lander_B', 6.2]], solar: [['kk_roofmodule_solarpanels', 4.2]], platform: [['ks_platform_large', 8]], silo: [['kk_drill_structure', 5.5], ['kk_structure_low', 5], ['ms_fuel_silo', 3.2]], wind: [['kk_windturbine_low', 4.5]],
 };
+// if a textured model failed to load, the older stock models stand in
+const GMOD_FB = { tank: [['tank1', 3.8], ['tank2', 3.8]], truck: [['truck_q', 3.8], ['truck_k', 3.4]], mech: [['mech_George', 3.4], ['mech_Stan', 3.4]] };
 const CAMO = { coast: [0x5a6640, 0x3c4630, 0x7e8a5c], desert: [0xb08f5c, 0x7c623e, 0xcdb07c], arctic: [0xcfd6dc, 0x7e8a96, 0xeef2f5] };
 const CAMOMAT = {};
 function camoMat(name, old) {
@@ -129,17 +132,29 @@ function msRepaint(m, biome) {
         diffuseColor.rgb = mix(t, cam, paint * .9); }`) };
   m.customProgramCacheKey = () => 'msRepaint'; return m;
 }
+// the shared Meshy street-kit pickups come in plain white: their bright, low-colour body panels take the biome's camo
+// (glass, lights, tyres and trim keep their own colour), the way Crumple Zone tints its parked cars
+const MS_WHITE = { st_pickup: 1, st_suv: 1 };
+function msWhite(m, biome) {
+  const c = new THREE.Color(CAMO[biome || 'coast'][0]), d = new THREE.Color(CAMO[biome || 'coast'][1]);
+  m.onBeforeCompile = sh => { sh.uniforms.uCamA = { value: c }; sh.uniforms.uCamB = { value: d };
+    sh.fragmentShader = 'uniform vec3 uCamA; uniform vec3 uCamB;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 t = diffuseColor.rgb; float l = dot(t, vec3(.299, .587, .114)); float sat = max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b));
+        float body = smoothstep(.35, .6, l) * (1. - smoothstep(.06, .16, sat));
+        diffuseColor.rgb = mix(t, mix(uCamB, uCamA, smoothstep(.5, .9, l)) * (.55 + l * .6), body); }`) };
+  m.customProgramCacheKey = () => 'msWhite'; return m;
+}
 function meshyLook(g, name, kind) {
   g.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
     const repaint = MS_REPAINT[name] && W.biome !== 'desert' ? W.biome : '', old = o.material, k = name + old.uuid + repaint;
-    o.material = MSMAT[k] || (MSMAT[k] = msRepaint(new THREE.MeshStandardMaterial({ map: old.map, color: 0xd8d8d0, roughness: kind === 'veh' ? .62 : .8, metalness: kind === 'veh' ? .3 : .1, envMapIntensity: .7 }), repaint));
+    o.material = MSMAT[k] || (MSMAT[k] = MS_WHITE[name] ? msWhite(new THREE.MeshStandardMaterial({ map: old.map, color: 0xffffff, roughness: .55, metalness: .25, envMapIntensity: .7 }), W.biome) : msRepaint(new THREE.MeshStandardMaterial({ map: old.map, normalMap: old.normalMap || null, roughnessMap: old.roughnessMap || null, metalnessMap: old.metalnessMap || null, emissiveMap: old.emissiveMap || null, emissive: old.emissiveMap ? 0xffffff : 0x000000, color: name === 'st_evil' ? new THREE.Color(2.2, 2.1, 2) : /^st_/.test(name) ? 0xffffff : 0xd8d8d0, roughness: old.roughnessMap ? 1 : kind === 'veh' ? .62 : .8, metalness: old.metalnessMap ? 1 : kind === 'veh' ? .3 : .1, envMapIntensity: .7 }), repaint));
   });
   return g;
 }
 function gmodel(type) {
-  const opts = GMOD[type].filter(([n]) => !/^ms_/.test(n) || MODELS['g_' + n]);
-  const [name, len] = pick(opts.length ? opts : GMOD[type]);
-  if (/^ms_/.test(name)) return meshyLook(propProto('g_' + name, len).g.clone(true), name, SKINKIND[type] || 'bld');
+  const opts = GMOD[type].filter(([n]) => !/^(ms|st)_/.test(n) || MODELS['g_' + n]);
+  const [name, len] = pick(opts.length ? opts : GMOD_FB[type] || GMOD[type]);
+  if (/^(ms|st)_/.test(name)) return meshyLook(propProto('g_' + name, len).g.clone(true), name, SKINKIND[type] || 'bld');
   if (PSPR[name]) return spriteProp(name, len);
   const p = propProto('g_' + name, len); const g = cloneDeep(p.g); if (ANIMS['models/ground/' + name + '.json']) g.userData.clips = 'models/ground/' + name + '.json';
   if (type === 'tank') g.traverse(o => { if (o.isMesh) o.material = camoMat(o.material.name, o.material) });
@@ -242,6 +257,24 @@ function pulseHit(x, z, p, hv) {
   FXA.add({ x, y: AIR + .7, z, life: .14, s0: .8, s1: 3.6 * k, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: .85, a1: 0 });
   for (let i = 0; i < 2 + (hv ? 2 : 0); i++) { const a = rnd(TAU), v = rnd(10, 24); FXA.add({ x, y: AIR + .7, z, vx: M.sin(a) * v, vz: -M.cos(a) * v, rot: a, life: rnd(.1, .22), s0: rnd(1.2, 2), s1: .2, sx: .16, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0, drag: 6 }) }
 }
+// Hitscan (0.9.6): march the ray once, take the first thing it meets (enemy, boss part, enemy missile), hit it now.
+// The tracer is one thin streak from the muzzle to the hit, alive for 3 frames, its tail sliding to the head.
+const HSP = { dmg: 0, kind: 'gun', fast: 1, w: 'pulse', hv: 0, r: 1, g: 1, b: 1, hr: .5, x: 0, z: 0, dead: false, pierce: 0, splash: 0 };
+function hitscan(x, z, ang, dmg, hv, c) {
+  const dx = M.sin(ang), dz = -M.cos(ang), top = -FIELD.hz - 2; let L = (z - top) / M.max(.2, -dz), best = null, kind = 0;
+  for (const e of ENEMIES) { if (!e.alive || e.dis || e.sz < -FIELD.hz + 2.5) continue; const ex = e.sx - x, ez = e.sz - z, t = ex * dx + ez * dz; if (t < 0 || t > L) continue; const qx = ex - dx * t, qz = ez - dz * t, r = e.r + .55; if (qx * qx + qz * qz < r * r) { L = t; best = e; kind = 1 } }
+  for (const m of EMIS) { if (m.dead) continue; const ex = m.x - x, ez = m.z - z, t = ex * dx + ez * dz; if (t < 0 || t > L) continue; const qx = ex - dx * t, qz = ez - dz * t; if (qx * qx + qz * qz < 1.4) { L = t; best = m; kind = 2 } }
+  HSP.dmg = dmg; HSP.hv = hv; HSP.r = c[0]; HSP.g = c[1]; HSP.b = c[2]; HSP.dead = false;
+  if (G.boss && !G.boss.dead) for (let t = 2; t < L; t += 1.2) { HSP.x = x + dx * t; HSP.z = z + dz * t; bossShotTest(HSP); if (HSP.dead) { L = t; kind = 3; break } }
+  const hx = x + dx * L, hz = z + dz * L;
+  if (kind === 1) { hitEnemy(best, dmg, hx, hz, true); G.hits++; metaHit(best, HSP); pulseHit(hx, hz, HSP, hv); armourHit(hx, hz, HSP, best) }
+  else if (kind === 2) { best.dead = true; boom(best.x, AIR + .6, best.z, .5); G.score += 50 }
+  else if (kind === 3) pulseHit(hx, hz, HSP, hv);
+  // the tracer: a hot white core and a thin coloured sheath, drawn as long sprites between the muzzle and the hit
+  const mx = (x + hx) / 2, mz = (z + hz) / 2, rot = ang, w = hv ? 1.5 : 1, sl = L * .42;
+  TRCR.add({ x: mx, y: AIR + .5, z: mz, vx: dx * sl / .07, vz: dz * sl / .07, life: .07, s0: L, s1: L * .15, sx: .5 * w / L, f0: 0, rot, r: c[0], g: c[1], b: c[2], a0: 1, a1: .5 });
+  FXA.add({ must: 1, x: mx, y: AIR + .45, z: mz, vx: dx * sl / .07, vz: dz * sl / .07, life: .07, s0: L, s1: L * .15, sx: 1.6 * w / L, f0: PX.soft, rot, r: c[0], g: c[1], b: c[2], a0: .4, a1: 0 });
+}
 // rounds biting into armour (Major Invasion's impact recipe): hot sparks thrown back toward the gun, dark plating chips
 // tumbling away, a puff of smoke, a metal clank now and then, and the lock bracket blinks white so every hit registers
 function armourHit(x, z, p, e) {
@@ -288,10 +321,12 @@ function fireWeapons(dt) {
         // every round is a little different, and every few an overcharged one goes out: the stream never looks stamped
         const hv = pw || (P.rnd + i * 3) % 7 === 0 ? 1 : 0;
         // spread bloom: sustained fire walks the stream open a little; the lock-on keeps it tight
-        const spr = .004 + (P.bloom || 0) * (P.lock ? .0025 : .0055);
-        pShot(x + ox, z - rnd(0, 2), (P.lock ? lockAim(x + ox, z) : a) + rnd(-spr, spr), 330 * rnd(.94, 1.06), 3.4 * dK, { w: 'pulse', len: rnd(1.6, 2.4), len1: rnd(8, 12) * (hv ? 1.3 : 1), wk: hv ? 1.9 : rnd(.8, 1.25), hv, f: SH.vulcan, life: .3, fast: 1, col: pc });
-        pulseFlash(x + ox * .6, AIR + .6, z - .7, pc, hv); if (hv) { sfx('hvshot', .2, rnd(1.15, 1.3), .12); camKick(.05) } });
-      P.bloom = M.min(6, (P.bloom || 0) + .5); muzzleLight(x, AIR, z, pc); camKick(.018);
+        // 0.9.6, Major Invasion's gun: hitscan. The round lands the instant it's fired; what you see is a tracer flicking
+        // from the barrel to whatever it hit, a muzzle flash and the impact. No projectile travels up the screen.
+        const spr = .003 + (P.bloom || 0) * (P.lock ? .0008 : .0016);
+        hitscan(x + ox, z - .6, (P.lock ? lockAim(x + ox, z) : a) + rnd(-spr, spr), 3.4 * dK, hv, pc);
+        muzzle(x + ox * .6, AIR + .6, z - .9, 0, hv ? 1.15 : .8, M.min(1, pc[0] + .3), M.min(1, pc[1] + .3), M.min(1, pc[2] + .3)); if (hv) { sfx('hvshot', .2, rnd(1.15, 1.3), .12); camKick(.05) } });
+      P.bloom = M.min(6, (P.bloom || 0) + .5); camKick(.018);
       snd = 'pulse'; P.recoil = .22;    } else if (st.p === 'laser') {
       P.fireT += .3 / rofK;
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1, w = .32 + L * .05;
@@ -308,7 +343,7 @@ function fireWeapons(dt) {
     // recorded sound, layered like Major Invasion's rifle: an energy shot (two takes, alternating), with a hall tail now and then
     if (snd === 'pulse') { sfx(P.rnd % 2 ? 'pshot' : 'pshot2', .3, rnd(.95, 1.12), .03); if (P.rnd % 5 === 0) sfx('ptail', .22, rnd(.95, 1.05), .3) }
     else sfx(snd, snd === 'cannon' ? .3 : .38, st.p === 'scatter' ? .8 : 1, .05);
-    if (st.p !== 'vulcan') { muzzleLight(x, AIR, z, st.p === 'laser' || st.p === 'plasma' ? [.5, .8, 1] : [1, .78, .4]); camKick(st.p === 'plasma' ? .08 : .05); P.recoil = .3; P.bloom = M.min(6, (P.bloom || 0) + 1.5) }
+    if (st.p !== 'vulcan') { camKick(st.p === 'plasma' ? .08 : .05); P.recoil = .3; P.bloom = M.min(6, (P.bloom || 0) + 1.5) }
     if (st.p !== 'vulcan') for (const sx of [-.45, .45]) muzzle(x + sx, AIR + .5, z - .5, 0, 1.3, st.p === 'laser' || st.p === 'plasma' ? .5 : 1, st.p === 'laser' || st.p === 'plasma' ? .8 : .78, st.p === 'laser' || st.p === 'plasma' ? 1 : .4);
   }
   // secondary
@@ -363,10 +398,10 @@ function updatePlayer(dt) {
   P.rollCd = M.max(0, P.rollCd - dt);
   if (IN.roll) { IN.roll = false; if (P.rollCd <= 0 && P.roll <= 0) { P.roll = .55; P.rollCd = P.rollMax; P.rollDir = M.abs(P.vx) > 2 ? M.sign(P.vx) : (P.x > 0 ? -1 : 1); sfx('uiswoosh', .5, 1.3); buzz(1); shockwave(P.x, AIR, P.z, 8, .5, .8, 1); camPunch(.18); if (st.ghost) clearShots(P.x, P.z, 6, false) } }
   if (P.roll > 0) { P.roll -= dt; // afterimages and wingtip streaks while rolling
-    FXA.add({ x: P.x, y: AIR - .1, z: P.z, life: .22, s0: 3.6, s1: 2.6, f0: PX.glow, r: .35, g: .65, b: 1, a0: .55, a1: 0 });
-    for (const s of [-1, 1]) FXA.add({ x: P.x + s * 2, y: AIR, z: P.z + .5, vz: 18, life: .25, s0: 1.6, s1: .4, sx: .12, rot: PI, f0: PX.glow, r: .7, g: .85, b: 1, a0: .8, a1: 0 }) }
+    FXA.add({ x: P.x, y: AIR - .1, z: P.z, life: .22, s0: 3.6, s1: 2.6, f0: PX.soft, r: .35, g: .65, b: 1, a0: .55, a1: 0 });
+    for (const s of [-1, 1]) FXA.add({ x: P.x + s * 2, y: AIR, z: P.z + .5, vz: 18, life: .25, s0: 1.6, s1: .4, sx: .12, rot: PI, f0: PX.soft, r: .7, g: .85, b: 1, a0: .8, a1: 0 }) }
   // Drive: speed lines rushing past
-  if (P.odT > 0 && !S.set.rmo) for (let i = 0; i < 2; i++) FXA.add({ x: rnd(-FIELD.vw / 2, FIELD.vw / 2), y: AIR + 2, z: -FIELD.hz - 2, vz: 95, life: .7, s0: rnd(3, 6), s1: rnd(3, 6), sx: .05, rot: PI, f0: PX.glow, r: 1, g: .85, b: .55, a0: .45, a1: .2 });
+  if (P.odT > 0 && !S.set.rmo) for (let i = 0; i < 2; i++) FXA.add({ x: rnd(-FIELD.vw / 2, FIELD.vw / 2), y: AIR + 2, z: -FIELD.hz - 2, vz: 95, life: .7, s0: rnd(3, 6), s1: rnd(3, 6), sx: .05, rot: PI, f0: PX.soft, r: 1, g: .85, b: .55, a0: .45, a1: .2 });
   const spin = P.roll > 0 ? (1 - P.roll / .55) * TAU * P.rollDir : 0;
   P.m.position.set(P.x, AIR, P.z); P.body.rotation.z = -(P.bank + spin);
   // battle damage: smoke under half hull, fire and sparks under a quarter, a red pulse and alarm when it's bad
@@ -559,8 +594,8 @@ function zap(x0, z0, x1, z1, c) {
   for (let i = 1; i <= n; i++) {
     const k = i / n, j = i < n ? rnd(-1.6, 1.6) : 0, qx = x0 + (x1 - x0) * k + nx * j, qz = z0 + (z1 - z0) * k + nz * j;
     const mx = (px + qx) / 2, mz = (pz + qz) / 2, L = M.hypot(qx - px, qz - pz);
-    FXA.add({ x: mx, y: AIR + 1.2, z: mz, life: .22, s0: L * 1.25, s1: L * 1.25, sx: .07, rot: M.atan2(qx - px, -(qz - pz)), f0: PX.glow, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
-    FXA.add({ x: mx, y: AIR + 1.2, z: mz, life: .16, s0: L * 1.2, s1: L * 1.2, sx: .025, rot: M.atan2(qx - px, -(qz - pz)), f0: PX.glow, r: 1, g: 1, b: 1, a0: 1, a1: 0 });
+    FXA.add({ x: mx, y: AIR + 1.2, z: mz, life: .22, s0: L * 1.25, s1: L * 1.25, sx: .07, rot: M.atan2(qx - px, -(qz - pz)), f0: PX.soft, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
+    FXA.add({ x: mx, y: AIR + 1.2, z: mz, life: .16, s0: L * 1.2, s1: L * 1.2, sx: .025, rot: M.atan2(qx - px, -(qz - pz)), f0: PX.soft, r: 1, g: 1, b: 1, a0: 1, a1: 0 });
     px = qx; pz = qz;
   }
 }
@@ -673,7 +708,7 @@ function updateEMis(dt) {
     const p = EMIS[i]; if (p.dead || p.t >= p.life || !p.mesh) { if (p.mesh) dropMiss(p); EMIS.splice(i, 1); continue }
     if (p.t < 1.5 && P.alive) { const sp = M.hypot(p.vx, p.vz) + dt * 6, a = M.atan2(p.vx, p.vz), want = M.atan2(P.x - p.x, P.z - p.z); let da = want - a; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const na = a + clamp(da, -2.2 * dt, 2.2 * dt); p.vx = M.sin(na) * sp; p.vz = M.cos(na) * sp }
     p.rot = M.atan2(p.vx, -p.vz); p.mesh.position.set(p.x, AIR + .6, p.z); p.mesh.rotation.set(0, -p.rot, 0);
-    FXA.once({ x: p.x - p.vx * .06, y: AIR + .6, z: p.z - p.vz * .06, s: 1.1, f: PX.glow, r: 1, g: .5, b: .2, a: .9 });
+    FXA.once({ x: p.x - p.vx * .06, y: AIR + .6, z: p.z - p.vz * .06, s: 1.1, f: PX.soft, r: 1, g: .5, b: .2, a: .9 });
     SOFT.add({ x: p.x - p.vx * .08, y: AIR + .5, z: p.z - p.vz * .08, life: .9, s0: .4, s1: 1.6, f0: pick(PX.smoke), rot: rnd(TAU), r: .75, g: .74, b: .72, a0: .45, a1: 0 });
     // your fire can shoot it down
     for (const q of PSH.list) if (!q.dead && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 1.4) { q.dead = true; p.dead = true; boom(p.x, AIR + .6, p.z, .5); G.score += 50; break }
@@ -682,7 +717,7 @@ function updateEMis(dt) {
 // enemy shot shapes (Cave / modern danmaku): round orbs for slow spreads, rice grains and needles that point where they fly,
 // a white-hot core, a hot pink or cyan halo (style guide: only enemy fire uses those two colours)
 // enemy fire: cannon tracers (slugs) and heavy shells, red and amber, never toy colours
-const ESHAPE = [[0, 1.5, .42], [0, 1.9, .42], [0, 2.2, .34], [1, 1.5, .62], [1, 1.8, .62], [0, 2.2, .34], [0, 1.5, .42], [1, 1.9, .62], [1, 1.5, .62]]; // [bullet cell, size, width]
+const ESHAPE = [[0, 1.5, .34], [0, 1.9, .34], [0, 2.2, .3], [0, 1.7, .4], [0, 2, .4], [0, 2.2, .3], [0, 1.5, .34], [0, 1.9, .4], [0, 1.7, .4]]; // 0.9.6: no round orb cells (Jacob: "balls for bullets") // [bullet cell, size, width]
 const EAMBER = [0, 0, 1, 1, 0, 0, 1, 1, 0];
 // Enemy fire is fast and loud, but most of it is for show: each shot is either "real" (aimed, can hit) or a near miss
 // that is bent to whip past the jet by a jet-width or two. Only real shots collide. Real ones fly a little slower so
@@ -718,7 +753,7 @@ function pewBurst(e, n) {
   for (let i = 0; i < n; i++) setTimeoutG(() => { if (!e.alive || !P.alive) return; const x = e.sx, z = e.air ? e.z + e.r * .6 : e.sz; eShot(x, z, aimAt(x, z) + rnd(-.12, .12), 14, e.air ? 0 : 3, 1.05, { real: false }) }, i * .06);
 }
 // enemies are built to last long enough to fight back: small craft gain the most, big ones less (they were already tough)
-const toughK = hp => clamp(2.6 - (hp - 20) / 100 * 1.1, 1.5, 2.6);
+const toughK = hp => clamp(1.75 - (hp - 20) / 100 * .6, 1.15, 1.75); // 0.9.6: was 1.5–2.6x; with every round landing (hitscan) kills were too slow
 const aimAt = (x, z) => M.atan2(P.x - x, P.z - z);
 function fan(x, z, n, spread, spd, f, s, base) { const a0 = base ?? aimAt(x, z); for (let i = 0; i < n; i++) eShot(x, z, a0 + (n > 1 ? -spread / 2 + spread * i / (n - 1) : 0), spd, f, s) }
 function ring(x, z, n, spd, f, s, off = 0) { for (let i = 0; i < n; i++) eShot(x, z, off + TAU * i / n, spd, f, s) }
@@ -749,7 +784,7 @@ function updateAir(e, dt) {
   shadowOf(e.x, e.z, e.r * 1.6);
   // shooting: only while on screen and not too close to the bottom
   if (e.z > -FIELD.hz - 1 && e.z < FIELD.hz * .55 && P.alive && !e.dis) {
-    e.pewT = (e.pewT ?? rnd(0, .3)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(4, 7)); e.pewT = rnd(.45, .95) / M.sqrt(dK) }
+    e.pewT = (e.pewT ?? rnd(.2, .8)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(2, 4)); e.pewT = rnd(1, 1.8) / M.sqrt(dK) }
     e.fireT -= dt * (.65 + dK * .35);
     if (e.fireT <= 0) {
       const x = e.sx, z = e.z + e.r * .6;
@@ -788,7 +823,7 @@ function updateGround(e, dt) {
   if (e.top && P.alive && !(e.mix && e.mv)) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(gX(P.x) - e.x, gZ(P.z) - e.z); e.top.rotation.y = a - e.m.rotation.y } }
   if (e.z > gZ(FIELD.hz) + 12) { removeEnemy(e); return }
   if (e.sz > -FIELD.hz + 1 && e.sz < FIELD.hz * .6 && M.abs(e.sx) < FIELD.hx && P.alive) {
-    if (e.top) { e.pewT = (e.pewT ?? rnd(.1, .5)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(3, 5)); e.pewT = rnd(.7, 1.3) } }
+    if (e.top) { e.pewT = (e.pewT ?? rnd(.3, 1)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(2, 3)); e.pewT = rnd(1.6, 2.6) } }
     e.fireT -= dt * (.6 + G.diff * .4);
     if (e.fireT <= 0) {
       const x = e.sx, z = e.sz;
@@ -821,7 +856,7 @@ function unflash(e, dt) { if (e.flashT > 0) { e.flashT -= dt; if (e.flashT <= 0)
 function hitEnemy(e, d, x, z, noFx) {
   if (!e.alive || e.dis) return;
   if (e.sz < -FIELD.hz + 2.5) return;
-  if (e.onT === undefined) e.onT = G.t; d *= M.min(1, .25 + (G.t - e.onT) * .75);
+  if (e.onT === undefined) e.onT = G.t; d *= M.min(1, .6 + (G.t - e.onT) * 1.2);
   if (P.st.crit && M.random() < P.st.crit) d *= P.cloak ? 3 : 2;
   e.hp -= d; flashEnemy(e);
   if (!noFx) { if (e.air) { hitFx(x, AIR + .6, z, d > 8 ? 1.4 : 1); e.z -= .08 * M.min(4, d / 3) } else hitFx(gX(x), e.y + 1, gZ(z), d > 8 ? 1.4 : 1, 1); sfx('hit', .16, rnd(.9, 1.2), .07) }

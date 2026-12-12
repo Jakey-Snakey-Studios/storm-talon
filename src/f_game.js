@@ -12,7 +12,9 @@ function startMission(sec, idx, mode = 'mission') {
   const biome = mode === 'gauntlet' ? ['coast', 'desert', 'arctic'][rint(0, 2)] : SECTORS[sec].biome;
   W.spd = 7; W.seaT = m.boss === 'levi' ? m.len * 7 - 80 : 1e9; W.bias = m.obj.k === 'boats' ? -.12 : 0; W.landT = m.boss === 'crown' ? m.len * 7 - 60 : 1e9;
   resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), 0);
-  for (const ch of W.chunks) populate(ch.t0);
+  // 0.9.6: only the strips near the start get targets now; the rest arrive as each new strip is built, so the opening
+  // screen isn't carrying the whole mission's bases at once (it ran slow at the start and smoothed out as they scrolled away)
+  for (const ch of W.chunks) if (ch.t0 < W.s + CL * 2.5) populate(ch.t0);
   spawnPlayer();
   G.on = true; G.paused = false; metaStart();
   MUS.play(idx % 2 ? 'retribution' : 'assault');
@@ -27,7 +29,7 @@ function populate(t0) {
   if (!G.mis || t0 < 40) return; // keep the first screen calm
   if (t0 > G.len * W.spd - 30 && G.mis.boss) return;
   const r = RNG((t0 * 13 + G.sec * 101 + G.idx * 7) | 0), dK = G.diff, B = W.biome;
-  const want = M.round((3 + dK * 1.6) * (G.mode === 'gauntlet' ? M.min(2, 1 + G.t / 240) : 1));
+  const want = M.round((2 + dK * 1.1) * (G.mode === 'gauntlet' ? M.min(2, 1 + G.t / 240) : 1));
   let placed = 0;
   for (let k = 0; k < 30 && placed < want; k++) {
     const x = (r() - .5) * (FIELD.vw + 20) / FIELD.k * .9, tz = t0 + r() * CL;

@@ -1,9 +1,10 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.9.5
+Stage: Beta   Current version: 0.9.6
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
+- [ ] Jacob runs #bench on the iPad mini and iPhone and sends the card (real device numbers for 0.9.6) — Dec 12
 - [ ] Jacob's device sign-off: a 30-minute play on the iPad mini and an iPhone from the Home Screen (heat, memory, frame drops, anything that looks off) — Dec 11, release gate
 - [ ] Offline check: play a mission with the network off after saving it in the Showcase's Offline Mode, then reload and confirm the pilot is kept — Dec 11, release gate
 
@@ -23,6 +24,10 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - **Quiet Difficulty Helper:** like Panzer Dragoon Zwei, watch how a run is going (hits taken, lives lost) and gently thin enemy fire or toughness for a player who is struggling, without a menu, so Jakey can finish missions on his own. Small to medium session. — Dec 12
 
 ## Done
+- [x] Bullets stop at enemies / lines and balls: hitscan tracers, no orb sprites, slimmer enemy fire — Jacob, Dec 12 — 0.9.6
+- [x] Not dying fast enough: toughness and first-second damage — Jacob, Dec 12 — 0.9.6
+- [x] Bad at the start, better later: fewer targets at the start, no point light, touch effects start at 75% — Jacob, Dec 12 — 0.9.6 (confirm with #bench on the iPad)
+- [x] Ground vehicles with bad or no textures — Jacob, Dec 12 — 0.9.6
 - [x] Choppy play: mid-fight shader builds, terrain hitches, draw calls — Jacob, Dec 12 — 0.9.5
 - [x] Broken mech in the middle of the screen (walker robots in T-pose) — Jacob, Dec 12 — 0.9.5
 - [x] Radio voices too robotic: re-recorded with Chatterbox — Jacob, Dec 12 — 0.9.5

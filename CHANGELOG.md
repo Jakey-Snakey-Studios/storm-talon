@@ -2,6 +2,19 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.9.6 — 2026-12-12 · Beta
+Jacob on 0.9.5: bullets seem to stop after enemies; still lines and balls for bullets; things don't die fast enough; each release less smooth, bad at the start and better the longer you play; ground vehicles have bad or no textures.
+- **Guns are hitscan, like Major Invasion:** each pulse round lands the instant it's fired. What you see is a tracer in your ship's colour flicking from the barrel to whatever it hit (or the top of the screen), a muzzle flash, and sparks, chips and a clank where it hits. No glowing projectile travels up the screen any more. Rounds also shoot down enemy missiles.
+- **No more balls:** every glow that used the dotted-disc sprite (hit flashes, explosion cores, enemy missile heads) now uses the soft glow, and enemy rounds are all slim needles (the round oval shapes are gone).
+- **Less clutter:** the show-off near-miss bursts from every enemy are about a third as frequent and shorter.
+- **Kills are faster:** enemy toughness is down from 1.5–2.6x to 1.15–1.75x, and fresh enemies take 60% damage from the first frame (was 25%, rising over a second). The spread from sustained fire is a quarter of 0.9.5's, so rounds don't wander off target.
+- **Smoother start:**
+  - A mission no longer places every base for its first six strips of ground at once (26 or more targets on screen at the start). Strips near the start get targets, and the rest are placed as each new strip is built, about two-thirds as dense.
+  - The muzzle point light from 0.9.5 is gone (it made every lit pixel cost more on the iPad).
+  - Touch devices start at three-quarter effects and earn full effects back if frames are quick. Before, they started at full and only dropped once the game noticed it was slow: "bad at the start, better later".
+- **Textured ground units:** tanks are all the textured Meshy tank, trucks are the studio's textured Meshy pickups and SUVs painted in the biome's camo, and mechs are the Sketchfab Heavy Evil Mech (15k triangles, 512 px textures). The Mammoth and Stealth tanks keep their own textures instead of the triplanar re-skin.
+- **On-device Benchmark:** open the game with `#bench` on the iPad or iPhone. It flies 45 s of Harbour Raid on autopilot and shows frame rate, hitches by stretch and the effects level, with Copy Results.
+
 ## 0.9.5 — 2026-12-12 · Beta
 - **Smoother play (Jacob: "a bit choppy"):** every enemy type, each of its models, its hit flash and its burnt-wreck look, and the mission's boss are now built and drawn once behind the loading screen. Before, the first tank, walker or gunship of a mission built its shaders mid-fight, which froze the game for a moment on the iPad. In the test run, the multi-second stalls (software graphics) are gone; one cheap shader is left mid-mission.
 - Terrain ahead is built a slice per frame instead of all at once (was a ~15 ms hitch every few seconds).
