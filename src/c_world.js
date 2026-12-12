@@ -61,7 +61,7 @@ const CW = 150, CL = 40, NX = 150, NZ = 40;
 const BIOMES = {
   coast: { sky: 0x9cc8e8, water: [0x0f3442, 0x2a6e74], env: 'sunset', sea: .44, cols: [[.44, 0xb3a27a], [.47, 0x9a8d68], [.5, 0x627340], [.62, 0x55633a], [.74, 0x4a5531], [.86, 0x6e6654], [1, 0x8e887a]], tree: .55, treeTint: null, rock: .08, fog: 0x9cc8e8 },
   desert: { sky: 0xe8c89a, water: [0x123c44, 0x2c7a78], env: 'sky', sea: .2, cols: [[.2, 0x8f7a58], [.36, 0x8a6e4a], [.55, 0x7e5e3c], [.68, 0x6c4a30], [.8, 0x5a3c26], [1, 0x48301f]], tree: .03, treeTint: 0x6a7a3a, rock: .45, fog: 0xe0c094 },
-  arctic: { sky: 0xc8dcec, water: [0x0b2235, 0x1c4a66], env: 'sky', sea: .46, cols: [[.46, 0x8796a2], [.5, 0xa9b6c0], [.64, 0xb7c2ca], [.8, 0x9eabb6], [.9, 0x707f8c], [1, 0x56636f]], tree: .25, treeTint: 0xd8e6ee, rock: .1, fog: 0xc8dcec },
+  arctic: { sky: 0xc8dcec, water: [0x0b2235, 0x1c4a66], env: 'sky', sea: .46, cols: [[.46, 0x7a8894], [.5, 0x95a2ad], [.64, 0xa4b0ba], [.8, 0x8b98a4], [.9, 0x707f8c], [1, 0x56636f]], tree: .25, treeTint: 0xd8e6ee, rock: .1, fog: 0xc8dcec },
 };
 const W = { s: 0, spd: 7, biome: 'coast', B: BIOMES.coast, seed: 1, chunks: [], next: 0, onChunk: null, t: 0 };
 const _c = new THREE.Color(), _c2 = new THREE.Color();
@@ -210,7 +210,7 @@ const TREE = {}, ROCK = {}; // older Kenney sets, still used for the hangar and 
 const NATSET = {
   coast: { t: ['commontree-1', 'commontree-2', 'commontree-3', 'commontree-1', 'pine-2'], r: ['rock-medium-1', 'rock-medium-2'] },
   desert: { t: ['deadtree-1', 'deadtree-2'], r: ['rock-medium-1', 'rock-medium-2', 'rock-medium-3'] },
-  arctic: { t: ['pine-1', 'pine-2', 'pine-3'], r: ['rock-medium-1', 'rock-medium-3'] }
+  arctic: { t: ['snowpine-1', 'snowpine-2', 'snowpine-3'], r: ['rock-medium-1', 'rock-medium-3'] }
 };
 async function loadNature() {
   const names = ['commontree-1', 'commontree-2', 'commontree-3', 'pine-1', 'pine-2', 'pine-3', 'deadtree-1', 'deadtree-2', 'rock-medium-1', 'rock-medium-2', 'rock-medium-3'];
@@ -233,6 +233,13 @@ async function loadNature() {
     geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); geo.scale(sc, sc, sc); geo.computeBoundingSphere();
     NAT[k] = { geo, mats, rock, depth: leafMap ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafMap, alphaTest: .5 }) : null };
   }));
+  // arctic pines (0.9.8): dark winter needles with snow lying on every upward-facing branch, so the tundra isn't dotted with summer-green trees
+  for (const k of ['pine-1', 'pine-2', 'pine-3']) { const N = NAT[k]; if (!N) continue;
+    const mats = N.mats.map(m => { const c = m.clone(); if (m.alphaTest > 0) c.color.setRGB(.32, .46, .4); else c.color.setRGB(.5, .45, .4);
+      c.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvUp = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal).y;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82, .87, .92), smoothstep(.45, .85, vUp) * .6);') };
+      c.customProgramCacheKey = () => 'snowpine' + (m.alphaTest > 0 ? 'L' : 'B'); return c });
+    NAT['snow' + k] = { geo: N.geo, mats, rock: false, depth: N.depth } }
 }
 
 // trees and rocks: Kenney Nature Kit models, merged with their colours baked into the vertices
@@ -311,7 +318,7 @@ function resetWorld(b, seed, s = 0) {
   W.job = null; for (const ch of W.chunks) { buildChunk(ch, W.next); chunkVis(ch, true); W.next += CL }
   placeChunks();
 }
-function placeChunks() { if (NATG.root) NATG.root.position.z = W.s; for (const ch of W.chunks) { const z = W.s - (ch.t0 + CL / 2); ch.m.position.z = z; ch.road.position.z = z } }
+function placeChunks() { if (NATG.root) NATG.root.position.z = W.s; if (typeof BLD !== 'undefined' && BLD.root) BLD.root.position.z = W.s; for (const ch of W.chunks) { const z = W.s - (ch.t0 + CL / 2); ch.m.position.z = z; ch.road.position.z = z } }
 function chunkVis(ch, on) { ch.m.visible = on; ch.road.visible = on && !!ch.roadOn }
 function updateWorld(dt) {
   W.s += W.spd * dt; W.t += dt;

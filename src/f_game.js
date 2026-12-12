@@ -25,10 +25,26 @@ function startMission(sec, idx, mode = 'mission') {
 }
 // ground targets are placed with each new strip of terrain
 W.onChunk = t0 => { if (G.on && !G.ending && !G.bossDue) populate(t0) };
+// 0.9.8 towns: blocks of buildings line the road, two rows facing it, so there is always something to level.
+// Placed with each strip (and the opening strips), skipping water; the far side of a block can sit off screen.
+function placeTown(t0, r) {
+  if (!G.mis || t0 < 30 || W.biome === 'arctic' && r() < .4) return;
+  const blocks = r() < .35 ? 2 : 1;
+  for (let b = 0; b < blocks; b++) {
+    const tc = t0 + 6 + r() * (CL - 12), n = 2 + M.floor(r() * 3), lim = FIELD.vw / 2 / FIELD.k;
+    const rx = roadX(tc), cx = M.abs(rx) < lim - 4 ? rx : (r() - .5) * lim * 1.2; // along the road when it's on screen, else a block in the fields
+    for (const sd of [-1, 1]) for (let i = 0; i < n; i++) {
+      const tz = tc + (i - (n - 1) / 2) * 7.6, x = (M.abs(rx) < lim - 4 ? roadX(tz) : cx) + sd * (8 + r() * 1.5);
+      if (isWater(x, tz) || isWater(x + sd * 4, tz) || M.abs(x) > FIELD.vw / 2 / FIELD.k + 6 || r() < .15) continue;
+      spawnBuilding(x, tz, sd > 0 ? -PI / 2 : PI / 2);
+    }
+  }
+}
 function populate(t0) {
   if (!G.mis || t0 < 40) return; // keep the first screen calm
   if (t0 > G.len * W.spd - 30 && G.mis.boss) return;
   const r = RNG((t0 * 13 + G.sec * 101 + G.idx * 7) | 0), dK = G.diff, B = W.biome;
+  placeTown(t0, RNG((t0 * 31 + G.sec * 17 + G.idx * 5) | 0));
   const want = M.round((2 + dK * 1.1) * (G.mode === 'gauntlet' ? M.min(2, 1 + G.t / 240) : 1));
   let placed = 0;
   for (let k = 0; k < 30 && placed < want; k++) {

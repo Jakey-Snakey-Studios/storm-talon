@@ -587,6 +587,19 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
 @media (max-height:520px){#title .btn .sub{display:none}#title .tstat{display:none}}
 #hgView .nm{padding:18px 0 2px;background:linear-gradient(180deg,#0000,#070b10cc 70%)}
 #settings .btns{position:sticky;bottom:-20px;margin:0 -20px -20px;padding:12px 20px 16px;background:linear-gradient(180deg,#0f141800,#0f1418 40%);z-index:2}
+
+/* 0.9.8 menu pass: the ship view keeps one height on phones, so switching ships no longer resizes (jumps) the hangar;
+   the header sits on a solid plate over the 3D bay; feats are a compact row of chips */
+@media (max-width:820px){#hgView{flex:0 0 30vh!important;height:30vh;max-height:30vh!important;min-height:0!important}}
+#hangar .hdr{background:linear-gradient(180deg,#070a0e 0,#070a0ef0 70%,#070a0e00)!important}
+.achl.chips{display:flex;flex-wrap:wrap;gap:6px}.achl.chips span{font:600 13px Rajdhani;padding:4px 8px;border:1px solid var(--ln);background:#0c1116}.achl.chips span.ok{border-color:var(--am);color:var(--am)}
+
+/* 0.9.8: locked missions are one slim row with a lock, not a tall empty card; Settings' Done sits centred */
+#ops .mcard.lock{min-height:0!important;padding:9px 12px!important;opacity:.42;display:flex;flex-direction:row;align-items:center;gap:8px}
+#ops .mcard.lock h3::before{display:none}#ops .mcard.lock h3{font-size:14px;flex:1}#ops .mcard.lock .st{display:none}
+#ops .mcard.lock::after{content:'';width:12px;height:14px;flex:none;background:currentColor;opacity:.7;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M3 6V4a3 3 0 016 0v2h1v8H2V6zm1.5 0h3V4a1.5 1.5 0 00-3 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M3 6V4a3 3 0 016 0v2h1v8H2V6zm1.5 0h3V4a1.5 1.5 0 00-3 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+#settings .btns{display:flex;justify-content:center}#settings .btns .btn{flex:0 1 320px;width:100%}
+#secTabs,#hgTabs{justify-content:flex-start;justify-content:safe center}
 </style>
 <script src="jss-dev.js"></script>
 </head>
@@ -716,7 +729,7 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.9.7:</b> about twice as many kills a minute: small enemies pop in a few rounds, a wider lock-on, no empty stretches between waves, power-ups spaced out, and smaller glows on pickups and medals.</div>
+  <div><b>What's New In 0.9.8:</b> a serious new story and radio (Earth Defence Command, Overwatch and the Hive, newly voiced); towns along the roads whose buildings burn, then collapse into rubble; snow-laden pines in the arctic; recorded impact, collapse and switch sounds in place of the metallic pings; slimmer locked missions, sector tabs that never cut off, and a steady hangar ship picker.</div>
   <div style="opacity:.75">Jakey Snakey Studios · Version <span id="cVer"></span></div>
   <div class="btns"><button class="btn pri" data-close>Close</button></div>
 </div></div>

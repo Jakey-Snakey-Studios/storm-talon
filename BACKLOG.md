@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.9.7
+Stage: Beta   Current version: 0.9.8
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -9,7 +9,11 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [ ] Offline check: play a mission with the network off after saving it in the Showcase's Offline Mode, then reload and confirm the pilot is kept — Dec 11, release gate
 
 ## P2 (Jacob Asked)
-- (nothing open)
+- [x] Serious story and radio, researched (0.9.8)
+- [x] More buildings to destroy, with damaged and ruined states (0.9.8)
+- [x] Terrain and environment pass: towns, arctic pines (0.9.8; more to come: shorelines, cliffs, farmland)
+- [x] Real sounds, no "ting" (0.9.8)
+- [x] Hangar picker jump; menus and text overhaul (0.9.8)
 
 ## P3 (Polish And Ideas)
 - [ ] Jacob's iPad mini 6 check of 0.9.4 sideways: title, hangar and a mission in the Wide Stage column (cloud tests ran in Chrome with the iPad mini 6 size, 2x and touch; no WebKit or CPU throttle, the shared test machine was overloaded) — Dec 12

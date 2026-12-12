@@ -60,3 +60,9 @@ Gun, turret and rocket pod models: Quaternius (quaternius.com), CC0 public domai
 
 - Heavy Evil Mech Concept II by 3DWorkbench (Sketchfab, CC BY 4.0): https://sketchfab.com/3d-models/8299454098ed416db02db2bbca148da0 — decimated to 15k triangles, 512 px WebP textures (models/st/evil_mech.glb).
 - Pickup and SUV (models/st/car_pickup.glb, car_suv.glb): Jakey Snakey Studios street kit, made with Meshy under Jacob's licence.
+
+## Added For 0.9.8
+- Building impact, collapse and debris (Sonniss GDC bundles): BluezoneCorp Stone Impact (thud), BluezoneCorp Alien Tripod rock-collapse rumble (collapse), Mechanical Wave Torturing Metal (debris).
+- Switch sounds (Sonniss GDC bundles): BluezoneCorp Industrial Lever Switch (small 003 for credits, 014 for purchases and loot), BluezoneCorp Retrofuturistic Computer (button 013 for "can't do that").
+- Town buildings: Kenney City Kit (Industrial), CC0, drawn as instanced intact, burnt and ruined states.
+- Radio voices re-performed for the new script with Chatterbox TTS by Resemble AI (MIT), same voice references as 0.9.5.

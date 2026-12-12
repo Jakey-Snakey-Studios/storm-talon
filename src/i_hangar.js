@@ -10,8 +10,10 @@ function buildHangar() {
   const plate = (x, w, h, base, seam) => { x.fillStyle = base; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${M.random() * .035})`; x.fillRect(M.random() * w, M.random() * h, rnd(2, 40), rnd(1, 3)) } x.strokeStyle = seam; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, h - 3); x.fillStyle = seam; for (const [a, b] of [[10, 10], [w - 10, 10], [10, h - 10], [w - 10, h - 10]]) { x.beginPath(); x.arc(a, b, 3, 0, TAU); x.fill() } };
   const floorT = hgTex(256, 256, (x, w, h) => plate(x, w, h, '#2a3140', '#141a24'), [WID / 16, LEN / 16]);
   const wallT = hgTex(256, 256, (x, w, h) => { plate(x, w, h, '#1d2330', '#0d1118'); x.fillStyle = '#0d1118'; x.fillRect(0, h * .48, w, 6) }, [LEN / 24, HT / 24]);
-  const floorM = new THREE.MeshStandardMaterial({ map: floorT, roughness: .42, metalness: .5, color: 0x9aa6b8 });
-  const wallM = new THREE.MeshStandardMaterial({ map: wallT, roughness: .7, metalness: .35, color: 0x6c778a });
+  // 0.9.8: real ambientCG surfaces (the same photo textures as the world) instead of canvas-drawn panels
+  const pbr = (n, rx, ry, col, rough, metal) => { const c = TEX['p_' + n], nm = TEX['pn_' + n]; if (!c) return null; const a = c.clone(), b = nm && nm.clone(); for (const t of [a, b]) if (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true } return new THREE.MeshStandardMaterial({ map: a, normalMap: b || null, color: col, roughness: rough, metalness: metal }) };
+  const floorM = pbr('MetalPlates006', WID / 10, LEN / 10, 0x8a919a, .5, .55) || new THREE.MeshStandardMaterial({ map: floorT, roughness: .42, metalness: .5, color: 0x9aa6b8 });
+  const wallM = pbr('CorrugatedSteel005', LEN / 14, HT / 14, 0x5d646d, .7, .45) || new THREE.MeshStandardMaterial({ map: wallT, roughness: .7, metalness: .35, color: 0x6c778a });
   const darkM = new THREE.MeshStandardMaterial({ color: 0x232a36, roughness: .5, metalness: .7 });
   const glow = (c, k = 2.5) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(WID, LEN), floorM); floor.rotation.x = -M.PI / 2; S.add(floor);
@@ -23,13 +25,13 @@ function buildHangar() {
   // front wall with the bay mouth, held shut by a shimmering force field
   const fz = LEN / 2;
   for (const [w, h, x, y] of [[(WID - OPEN) / 2, HT, -(WID + OPEN) / 4, HT / 2], [(WID - OPEN) / 2, HT, (WID + OPEN) / 4, HT / 2], [OPEN, HT - OPH - 6, 0, 6 + OPH + (HT - OPH - 6) / 2], [OPEN, 6, 0, 3]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 3), wallM); m.position.set(x, y, fz); S.add(m) }
-  for (const sd of [-1, 1]) { const s = new THREE.Mesh(new THREE.BoxGeometry(1.2, OPH, 1.2), glow(0x47d7ff, 3)); s.position.set(sd * OPEN / 2, 6 + OPH / 2, fz - 2); S.add(s) }
+  for (const sd of [-1, 1]) { const s = new THREE.Mesh(new THREE.BoxGeometry(.8, OPH, .8), glow(0xffd28a, 1.6)); s.position.set(sd * OPEN / 2, 6 + OPH / 2, fz - 2); S.add(s) }
   const field = new THREE.Mesh(new THREE.PlaneGeometry(OPEN, OPH), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: { value: 0 } },
     vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: 'varying vec2 vU;uniform float t;void main(){float e=min(min(vU.x,1.-vU.x)*6.,min(vU.y,1.-vU.y)*4.);float w=.5+.5*sin(vU.y*60.+t*3.)*sin(vU.x*24.-t*1.7);float a=.05+.05*w+.35*(1.-clamp(e,0.,1.));gl_FragColor=vec4(vec3(.3,.75,1.)*a,a);}' }));
   field.position.set(0, 6 + OPH / 2, fz - 1); S.add(field);
   // ribs, light strips and ceiling lights
-  const ribG = new THREE.BoxGeometry(5, HT, 5), stripM = glow(0x7fe6ff, 2.2), stripG = new THREE.BoxGeometry(.6, HT * .7, .6);
+  const ribG = new THREE.BoxGeometry(5, HT, 5), stripM = glow(0xffe2b0, 1.2), stripG = new THREE.BoxGeometry(.6, HT * .7, .6);
   for (let z = -LEN / 2 + 20; z < LEN / 2 - 10; z += 26) for (const sd of [-1, 1]) {
     const r = new THREE.Mesh(ribG, darkM); r.position.set(sd * (WID / 2 - 2.5), HT / 2, z); S.add(r);
     const st = new THREE.Mesh(stripG, stripM); st.position.set(sd * (WID / 2 - 5.2), HT * .45, z); S.add(st);
@@ -37,15 +39,15 @@ function buildHangar() {
   const ceilStrips = [];
   for (const x of [-22, 22]) { const s = new THREE.Mesh(new THREE.BoxGeometry(1.4, .5, LEN * .86), glow(0xdff4ff, 1.2)); s.position.set(x, HT - .4, 0); S.add(s); ceilStrips.push(s) }
   // the pad: a turntable with hazard ring and a pulsing glow
-  const hz = hgTex(512, 64, (x, w, h) => { for (let i = 0; i < 32; i++) { x.fillStyle = i % 2 ? '#d9a417' : '#16181d'; x.beginPath(); x.moveTo(i * 16, 0); x.lineTo(i * 16 + 16, 0); x.lineTo(i * 16 + 8, h); x.lineTo(i * 16 - 8, h); x.fill() } });
+  const hz = hgTex(512, 64, (x, w, h) => { for (let i = 0; i < 32; i++) { x.fillStyle = i % 2 ? '#8a6a18' : '#121418'; x.beginPath(); x.moveTo(i * 16, 0); x.lineTo(i * 16 + 16, 0); x.lineTo(i * 16 + 8, h); x.lineTo(i * 16 - 8, h); x.fill() } });
   const ring = new THREE.Mesh(new THREE.RingGeometry(15, 17.5, 64, 1), new THREE.MeshStandardMaterial({ map: hz, roughness: .6 })); ring.rotation.x = -M.PI / 2; ring.position.y = .05; S.add(ring);
   const turn = new THREE.Group(); S.add(turn);
   const pad = new THREE.Mesh(new THREE.CylinderGeometry(14, 14.6, 1.4, 48), darkM); pad.position.y = .7; turn.add(pad);
-  for (let i = 0; i < 8; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(.5, .25, 4), glow(0x47d7ff, 1.3)); const a = i / 8 * TAU; l.position.set(M.cos(a) * 11, 1.45, M.sin(a) * 11); l.rotation.y = -a; turn.add(l) }
-  const padGlow = new THREE.Mesh(new THREE.TorusGeometry(14.3, .28, 8, 64), glow(0x47d7ff, 3)); padGlow.rotation.x = M.PI / 2; padGlow.position.y = 1.4; turn.add(padGlow);
+  for (let i = 0; i < 8; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(.35, .2, 3), glow(0xffb000, .9)); const a = i / 8 * TAU; l.position.set(M.cos(a) * 11, 1.45, M.sin(a) * 11); l.rotation.y = -a; turn.add(l) }
+  const padGlow = new THREE.Mesh(new THREE.TorusGeometry(14.3, .12, 6, 96), glow(0xffb000, 1.6)); padGlow.rotation.x = M.PI / 2; padGlow.position.y = 1.4; turn.add(padGlow);
   const holoM = new THREE.MeshBasicMaterial({ color: 0x47d7ff, transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const holo = [new THREE.Mesh(new THREE.TorusGeometry(17, .08, 4, 96), holoM), new THREE.Mesh(new THREE.TorusGeometry(19, .06, 4, 96), holoM)];
-  for (const h of holo) { h.position.y = 8; S.add(h) }
+  for (const h of holo) { h.position.y = 8; h.visible = false } // 0.9.8: the floating cyan rings read as toy rings
   // light beam cones from the ceiling onto the pad
   const beamM = new THREE.MeshBasicMaterial({ color: 0x9fd6ff, transparent: true, opacity: .018, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   for (const x of [-10, 10]) { const b = new THREE.Mesh(new THREE.ConeGeometry(15, HT - 2, 32, 1, true), beamM); b.position.set(x, (HT - 2) / 2, 0); S.add(b) }
@@ -60,7 +62,8 @@ function buildHangar() {
   // crates and fuel tanks along the walls
   const crateT = hgTex(128, 128, (x, w, h) => { x.fillStyle = '#5b6573'; x.fillRect(0, 0, w, h); x.strokeStyle = '#2d343e'; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8); x.beginPath(); x.moveTo(8, 8); x.lineTo(w - 8, h - 8); x.stroke(); x.fillStyle = '#d9a417'; x.fillRect(0, h - 18, w, 10) });
   const crateM = new THREE.MeshStandardMaterial({ map: crateT, roughness: .7, metalness: .2 });
-  for (let i = 0; i < 14; i++) { const s = rnd(4, 7), c = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateM), sd = i % 2 ? 1 : -1; c.position.set(sd * rnd(WID / 2 - 16, WID / 2 - 9), s / 2, rnd(-LEN / 2 + 14, LEN / 2 - 30)); c.rotation.y = rnd(-.3, .3); S.add(c) }
+  const kk = ['g_kk_containers_A', 'g_kk_containers_B', 'g_kk_containers_C', 'g_kk_containers_D'].filter(k => MODELS[k]);
+  for (let i = 0; i < 14; i++) { const s = rnd(4, 7), sd = i % 2 ? 1 : -1, c = kk.length ? milPaint(skinModel(propProto(kk[i % kk.length], s * 1.6).g.clone(true), 'bld')) : new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateM); c.position.set(sd * rnd(WID / 2 - 16, WID / 2 - 9), s / 2, rnd(-LEN / 2 + 14, LEN / 2 - 30)); c.rotation.y = rnd(-.3, .3); S.add(c) }
   const tankM = new THREE.MeshStandardMaterial({ color: 0x9aa7b8, roughness: .35, metalness: .8 });
   for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 14, 20), tankM); t.position.set(i % 2 ? 44 : -44, 7, -LEN / 2 + 14 + M.floor(i / 2) * 9); S.add(t); const b = new THREE.Mesh(new THREE.TorusGeometry(3.5, .3, 6, 20), glow(0xff5a4a, 2)); b.rotation.x = M.PI / 2; b.position.copy(t.position).setY(11); S.add(b) }
   // rotating amber warning beacons
@@ -102,6 +105,7 @@ function buildHangar() {
     const orbit = new THREE.Mesh(new THREE.TorusGeometry(5, .05, 4, 64), holoW); orbit.position.y = 10; orbit.rotation.x = 1.2; g.add(orbit);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(6, 6, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x47d7ff, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); cone.position.y = 7.7; cone.rotation.x = M.PI; g.add(cone);
     HOT.mis = { g, spin: [planet, orbit], at: V3(-32, 16, -6), cam: [V3(-12, 15, -28), V3(-32, 8, -4)] };
+    g.visible = false; // 0.9.8: a primitive cylinder-and-wireframe prop; the station stays as a camera spot, the containers dress the room
   }
   { // workbench and tool arm (loadout and upgrades)
     const g = new THREE.Group(); g.position.set(34, 0, -8); S.add(g);
@@ -112,6 +116,7 @@ function buildHangar() {
     const tip = new THREE.Mesh(new THREE.SphereGeometry(.6, 8, 6), glow(0xffa030, 2.5)); tip.position.x = 9; arm2.add(tip);
     for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.BoxGeometry(1.6, .6, .9), glow(i % 2 ? 0x47d7ff : 0xffbf3c, 1.2)); t.position.set(-3 + i * 2.6, 4.3, 2); g.add(t) }
     HOT.load = HOT.upg = { g, arm: arm2, at: V3(34, 15, -8), cam: [V3(14, 14, -30), V3(34, 6, -6)] };
+    g.visible = false; // 0.9.8: box-and-cylinder workbench hidden (code-drawn stand-in)
   }
   { // cargo stack (trade)
     const g = new THREE.Group(); g.position.set(36, 0, 40); S.add(g);

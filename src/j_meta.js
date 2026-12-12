@@ -107,7 +107,7 @@ function updateMedals(dt) {
     const dx = P.x - m.x, dz = P.z - m.z, d = M.hypot(dx, dz);
     if (P.alive && d < mr) { m.x += dx / d * 30 * dt; m.z += dz / d * 30 * dt }
     if (P.alive && d < 1.6) { const v = MED_V[M.min(G.medal, MED_V.length - 1)] * (G.boon.medal ? 2 : 1) * (G.brkT > 0 ? 3 : 1); G.score += v; G.medBest = M.max(G.medBest, v);
-      popAt(m.x, AIR + .5, m.z, fmt(v), v >= 5000 ? 'big' : ''); sfx('pickup', .18, 1.4 + G.medal * .08, .03); G.medal = M.min(G.medal + 1, MED_V.length - 1); G.brk = M.min(100, G.brk + 2); if (v >= 10000) unlockAch('goldchain'); MEDALS.splice(i, 1); continue }
+      popAt(m.x, AIR + .5, m.z, fmt(v), v >= 5000 ? 'big' : ''); sfx('click', .12, .85 + G.medal * .03, .09); G.medal = M.min(G.medal + 1, MED_V.length - 1); G.brk = M.min(100, G.brk + 2); if (v >= 10000) unlockAch('goldchain'); MEDALS.splice(i, 1); continue }
     if (m.z > FIELD.hz + 2) { MEDALS.splice(i, 1); if (G.medal > (card('c_med') ? 1 : 0)) { G.medal = card('c_med') ? 1 : 0; hint('Chain Lost') } continue }
     const tier = M.min(G.medal, 6), c = ['#c98a4a', '#d9dde2', '#ffd24a', '#5fe08a', '#4fa8ff', '#b07bff', '#ffffff'][tier], col = new THREE.Color(c), s = 1.3 + tier * .15;
     FXA.once({ x: m.x, y: AIR + .5, z: m.z, s: s * .9, f: PX.soft, r: col.r, g: col.g, b: col.b, a: .22 }); // 0.9.7: a faint sheen, not a glowing ball
@@ -153,7 +153,7 @@ function captureIt(e) {
   if (G.esc.length >= 2) { killEnemy(e); return }
   e.alive = false; removeIdx(e); const m = e.m; m.rotation.set(0, 0, 0); if (m.userData.jet) m.rotation.y = 0;
   G.esc.push({ m, s: G.esc.length ? 1 : -1, x: e.x, z: e.z, t: 0 }); G.score += 2500; sfx('shield', .6, 1.4); buzz(2); hint('Captured');
-  shockwave(e.x, AIR, e.z, 10, .75, .45, 1); comms('EARTH', pick(['They took Johnson\'s jet! They TOOK it!', 'Hey! That\'s government property!', 'It\'s flying OUR plane now?!']), 0, 'sgt');
+  shockwave(e.x, AIR, e.z, 10, .75, .45, 1); comms('EARTH', pick(['It took one of our jets.', 'Lost control of Eagle Two. It is theirs.', 'It is flying one of ours now.']), 0, 'sgt');
 }
 function removeIdx(e) { const i = ENEMIES.indexOf(e); if (i >= 0) ENEMIES.splice(i, 1) }
 function clearEscorts() { for (const s of G.esc || []) scene.remove(s.m); G.esc = [] }
@@ -244,7 +244,7 @@ function updateBossMeta(B, dt) {
   // the beam: a thin aiming line, then a long sweep of white light down the screen
   if (!B.core.on && B.ph < 1) return;
   G.beamT -= dt;
-  if (!B.beam && G.beamT <= 0) { B.beam = { t: 0, x: P.x, sw: (P.x > 0 ? -1 : 1) * rnd(6, 10) }; sfx('alarm', .35, 1.6); comms('EARTH', pick(['FIRE THE BIG GUN!', 'Charging the Liberty Beam!', 'Light it up! Freedom ray, NOW!']), 0, 'gen') }
+  if (!B.beam && G.beamT <= 0) { B.beam = { t: 0, x: P.x, sw: (P.x > 0 ? -1 : 1) * rnd(6, 10) }; sfx('alarm', .35, 1.6); comms('EARTH', pick(['Main gun charging. Fire on my mark.', 'Beam ready. Fire.', 'Charging the main gun. Hold it there.']), 0, 'gen') }
   const b = B.beam; if (!b) return; b.t += dt; const sx = B.core.sx, sz = B.core.sz, tel = 1.1, dur = 1.6;
   const bx = b.t < tel ? b.x : b.x + b.sw * M.min(1, (b.t - tel) / dur), ang = M.atan2(bx - sx, P.z + 30 - sz), len = 90, mx = sx + M.sin(ang) * len / 2, mz = sz + M.cos(ang) * len / 2, rot = M.atan2(M.sin(ang), -M.cos(ang));
   if (b.t < tel) { const k = b.t / tel; FXA.once({ x: mx, y: AIR + .6, z: mz, s: len, sx: .01 + k * .01, rot, f: PX.soft, r: 1, g: .3, b: .3, a: .5 + .5 * M.sin(b.t * 40) * k }); FXA.once({ x: sx, y: AIR + 1, z: sz, s: 3 + k * 8, f: PX.flare, rot: b.t * 6, r: 1, g: .5, b: .4, a: k }) }
@@ -264,10 +264,10 @@ function updateMusicMeta() { if (!MUS.el || G.brkT > 0) return; const r = 1 + M.
 
 // ---------- HIVE has opinions ----------
 const SASS = {
-  combo: ['Adequate. Keep going.', 'They break so easily.', 'Now you are being efficient.', 'Show-off. Continue.'],
-  nohit: ['Not a scratch. Are they even trying?', 'Their aim is embarrassing.', 'Untouched. I may write this down.'],
-  close: ['That was careless. Do not do it again.', 'You nearly died. I noticed.', 'Shell integrity is not optional.'],
-  boss: ['Big. Slow. Pathetic.', 'Its generator. Obviously.', 'Aim for the glowing part. It always is.'],
+  combo: ['Efficient.', 'They break so easily.', 'Continue. Do not slow.', 'Good. Again.'],
+  nohit: ['Untouched. Their aim fails them.', 'Not a mark on you.', 'They cannot touch you.'],
+  close: ['Careless. Do not do that again.', 'You nearly fell. Stay sharp.', 'Your shell will not hold forever.'],
+  boss: ['Its generator. Strike there.', 'Find the core. It is shielded.', 'Slow. Heavy. Break its guns.'],
 };
 function sass(k) { if (G.t - G.sass.t < 14) return; G.sass.t = G.t; comms('HIVE', pick(SASS[k])) }
 function updateSass(dt) {

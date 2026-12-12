@@ -33,7 +33,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.9.7', VERSION_TAG = 'Beta';
+const VERSION = '0.9.8', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -259,7 +259,7 @@ window.addEventListener('touchend', unlockAudio, { passive: true }); window.addE
 async function loadSfx(n) { try { const ab = await (await fetch('sfx/' + n + '.mp3')).arrayBuffer(); SFX[n] = await AC.decodeAudioData(ab) } catch (e) { } }
 const sfxLast = {};
 // radio voices, rendered with the studio character-design skill: the Hive (Kokoro af_nicole, alien treatment),
-// Gen. Hank (am_adam) and Sgt. Dusty (am_eric) on Earth's radio. Lines are the on-screen comms text, one clip each.
+// Gen. Halloran (gen) and Overwatch (sgt) on Earth's radio, the Hive (hive). Lines are the on-screen comms text, one clip each.
 const VOXST = /*VOXST*/{}; const VBUF = {}; let vSrc = null;
 let voxReq = 0; function voxLoadST() { if (voxReq) return; voxReq = 1; for (const k of ['hive', 'gen', 'sgt']) fetch('voice/' + k + '.mp3').then(r => r.arrayBuffer()).then(ab => AC.decodeAudioData(ab)).then(b => VBUF[k] = b).catch(() => { }) }
 function voxSay(spk, line) {

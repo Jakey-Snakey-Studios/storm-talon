@@ -262,7 +262,8 @@ function pulseHit(x, z, p, hv) {
 const HSP = { dmg: 0, kind: 'gun', fast: 1, w: 'pulse', hv: 0, r: 1, g: 1, b: 1, hr: .5, x: 0, z: 0, dead: false, pierce: 0, splash: 0 };
 function hitscan(x, z, ang, dmg, hv, c) {
   const dx = M.sin(ang), dz = -M.cos(ang), top = -FIELD.hz - 2; let L = (z - top) / M.max(.2, -dz), best = null, kind = 0;
-  for (const e of ENEMIES) { if (!e.alive || e.dis || e.sz < -FIELD.hz + 2.5) continue; const ex = e.sx - x, ez = e.sz - z, t = ex * dx + ez * dz; if (t < 0 || t > L) continue; const qx = ex - dx * t, qz = ez - dz * t, r = e.r + .55; if (qx * qx + qz * qz < r * r) { L = t; best = e; kind = 1 } }
+  const over = P.lock && P.lock.air; // rounds converging on an aircraft fly over the rooftops; with no air lock they chew into buildings
+  for (const e of ENEMIES) { if (!e.alive || e.dis || e.sz < -FIELD.hz + 2.5 || over && e.bld) continue; const ex = e.sx - x, ez = e.sz - z, t = ex * dx + ez * dz; if (t < 0 || t > L) continue; const qx = ex - dx * t, qz = ez - dz * t, r = e.r + .55; if (qx * qx + qz * qz < r * r) { L = t; best = e; kind = 1 } }
   for (const m of EMIS) { if (m.dead) continue; const ex = m.x - x, ez = m.z - z, t = ex * dx + ez * dz; if (t < 0 || t > L) continue; const qx = ex - dx * t, qz = ez - dz * t; if (qx * qx + qz * qz < 1.4) { L = t; best = m; kind = 2 } }
   HSP.dmg = dmg; HSP.hv = hv; HSP.r = c[0]; HSP.g = c[1]; HSP.b = c[2]; HSP.dead = false;
   if (G.boss && !G.boss.dead) for (let t = 2; t < L; t += 1.2) { HSP.x = x + dx * t; HSP.z = z + dz * t; bossShotTest(HSP); if (HSP.dead) { L = t; kind = 3; break } }
@@ -282,13 +283,13 @@ function armourHit(x, z, p, e) {
   for (let i = 0; i < n; i++) { const a = rnd(-1.1, 1.1) + (p.vz > 0 ? 0 : PI), v = rnd(14, 30); FXA.add({ x, y: AIR + .8, z, vx: M.sin(a) * v, vz: -M.cos(a) * v, rot: a, life: rnd(.08, .18), s0: rnd(.9, 1.5), s1: .15, sx: .12, f0: PX.streak, r: 1, g: rnd(.7, .85), b: .4, a0: 1, a1: 0, drag: 5 }) }
   if (M.random() < .35 * FXK) { const a = rnd(TAU), v = rnd(5, 11); SOFT.add({ x, y: AIR + .6, z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.4, .7), s0: rnd(.25, .45), s1: .2, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-14, 14), r: .16, g: .15, b: .14, a0: 1, a1: 0, drag: 3 }) }
   if (M.random() < .25 * FXK) SOFT.add({ x, y: AIR + .5, z, vz: W.spd * .3, life: .6, s0: .6, s1: 1.8, f0: pick(PX.smoke), rot: rnd(TAU), r: .45, g: .44, b: .42, a0: .35, a1: 0 });
-  sfx('mhit', e.r > 2.3 ? .13 : .09, rnd(1.2, 1.7), .085);
+  sfx('thud', e.r > 2.3 ? .16 : .1, rnd(.8, 1), .13); // 0.9.8: a dull recorded impact (the pitched-up iron hit rang like a bell: Jacob's "ting ting")
   if (e === P.lock) P.lockHit = .06;
 }
 // ---- auto lock-on: a narrow window straight ahead. The nearest target inside it gets a bracket and every barrel
 // toes in on it, so the fire converges into one focused stream. Outside the window the guns fire straight.
 const LOCK = { win: .26, keep: .34, max: .3 }; // 0.9.7: wider assist so what's roughly ahead gets hit (Sky Force-style forgiveness)
-function lockList() { const a = []; for (const e of ENEMIES) if (e.alive && !e.dis) a.push(e); const B = G.boss; if (B) { for (const pt of B.parts || []) if (pt.alive && pt.on !== false && pt.sx !== undefined) a.push(pt); if (B.core && B.core.alive && B.core.on !== false && B.core.sx !== undefined) a.push(B.core) } return a }
+function lockList() { const a = []; for (const e of ENEMIES) if (e.alive && !e.dis && !e.bld) a.push(e); const B = G.boss; if (B) { for (const pt of B.parts || []) if (pt.alive && pt.on !== false && pt.sx !== undefined) a.push(pt); if (B.core && B.core.alive && B.core.on !== false && B.core.sx !== undefined) a.push(B.core) } return a }
 function lockScan(dt) {
   if (S.set.lock === 0) { P.lock = null; return }
   const x = P.x, z = P.z - 1.8, top = -FIELD.hz + 3; let best = null, bs = 1e9;
@@ -297,7 +298,7 @@ function lockScan(dt) {
     const an = M.abs(M.atan2(dx, dz)), lim = e === P.lock ? LOCK.keep : LOCK.win; if (an > lim + (e.r || 1) / dz * .5) continue;
     const sc = dz * (1 + an * 6) - (e === P.lock ? 6 : 0); if (sc < bs) { bs = sc; best = e }
   }
-  if (best !== P.lock) { P.lock = best; P.lockT = 0; if (best && G.t - (P.lockS || 0) > .35) { P.lockS = G.t; sfx('click', .16, 2.1) } }
+  if (best !== P.lock) { P.lock = best; P.lockT = 0; if (best && G.t - (P.lockS || 0) > .35) { P.lockS = G.t; sfx('click', .12, 1.1) } }
   if (!best) return; P.lockT += dt;
   // bracket: four corner ticks that snap in, in the ship's colour
   P.lockHit = M.max(0, (P.lockHit || 0) - dt); const c = P.lockHit > 0 ? [1, 1, 1] : P.pcol || (P.pcol = alienCol()), k = M.min(1, P.lockT / .12), R = ((best.r || 1.2) + .9) * (1.9 - .9 * ease(k)), rot = G.t * 1.4;
@@ -638,6 +639,7 @@ function bakeStill(root, keep) {
   return root;
 }
 function spawnGround(type, x, tz, o = {}) {
+  if (type === 'bld') return spawnBuilding(x, tz, o.rot);
   const gd = GROUNDS[type], b = buildGround(type), m = b.g; if (!m.userData.spr) bakeStill(m, b.top); scene.add(m);
   const mats = []; m.traverse(c => { if (c.isMesh) mats.push([c, c.material]) });
   const hp = gd.hp * M.max(1.4, toughK(gd.hp) * .8) * (.8 + G.diff * .3);
@@ -648,8 +650,8 @@ function spawnGround(type, x, tz, o = {}) {
   if (ck) { e.mix = new THREE.AnimationMixer(ck); const cl = ANIMS[ck.userData.clips], by = n => cl.find(c => c.name.endsWith('|' + n)); e.aW = by('Walk') && e.mix.clipAction(by('Walk')); e.aI = by('Idle') && e.mix.clipAction(by('Idle')); const a0 = e.mv ? e.aW : e.aI; if (a0) { a0.play(); a0.time = rnd(0, 2) } e.mix.update(0) }
   m.position.set(x, e.y, e.z); ENEMIES.push(e); G.spawned++; return e;
 }
-function removeEnemy(e) { e.alive = false; scene.remove(e.m) }
-function clearEnemies() { for (const e of ENEMIES) scene.remove(e.m); ENEMIES.length = 0; for (const w of WRECKS) scene.remove(w.m); WRECKS.length = 0; for (const h of HUSKS) scene.remove(h.m); HUSKS.length = 0; for (const m of EMIS) dropMiss(m); EMIS.length = 0 }
+function removeEnemy(e) { e.alive = false; scene.remove(e.m); if (e.bld) bldFree(e) }
+function clearEnemies() { for (const e of ENEMIES) scene.remove(e.m); ENEMIES.length = 0; bldClear(); for (const w of WRECKS) scene.remove(w.m); WRECKS.length = 0; for (const h of HUSKS) scene.remove(h.m); HUSKS.length = 0; for (const m of EMIS) dropMiss(m); EMIS.length = 0 }
 // shot-down jets don't vanish: they roll over trailing fire and smoke and fall to the ground, where they blow up
 const WRECKS = [], HUSKS = [], CHAR = new THREE.MeshStandardMaterial({ color: 0x1d1b19, roughness: .95, metalness: .1 });
 function wreck(e) {
@@ -658,7 +660,7 @@ function wreck(e) {
 }
 // big structures and vehicles don't just vanish: they collapse, keep burning, cook off in secondary blasts and smoke
 // for a long time; debris is thrown out and a crater is left. Small ones burn briefly.
-const BIGHUSK = { factory: 1, hangar: 1, bunker: 1, depot: 1, silo: 1, radar: 1, quad: 1, cargo: 1, wind: 1, fuel: 1, mammoth: 1, containers: 1, generator: 1, chimney: 1, lander: 1, platform: 1 };
+const BIGHUSK = { bld: 1, factory: 1, hangar: 1, bunker: 1, depot: 1, silo: 1, radar: 1, quad: 1, cargo: 1, wind: 1, fuel: 1, mammoth: 1, containers: 1, generator: 1, chimney: 1, lander: 1, platform: 1 };
 function husk(e) {
   charMats(e); const big = BIGHUSK[e.type] ? 1 : 0, s = M.max(1, e.r / 1.8); if (big && e.r > 2.3) chatter('boom');
   HUSKS.push({ m: e.m, tz: e.tz, x: e.x, y: e.y, t: 0, big, s, burn: big ? 11 : 4, smk: big ? 20 : 8, cook: big ? 4 : 0, nx: .4, rot0: e.m.rotation.z, tilt: rnd(-.25, .25), sink: big ? .9 * s : .15 });
@@ -858,7 +860,7 @@ function hitEnemy(e, d, x, z, noFx) {
   if (e.sz < -FIELD.hz + 2.5) return;
   if (e.onT === undefined) e.onT = G.t; d *= M.min(1, .6 + (G.t - e.onT) * 1.2);
   if (P.st.crit && M.random() < P.st.crit) d *= P.cloak ? 3 : 2;
-  e.hp -= d; flashEnemy(e);
+  e.hp -= d; flashEnemy(e); if (e.bld) bldDamage(e);
   if (!noFx) { if (e.air) { hitFx(x, AIR + .6, z, d > 8 ? 1.4 : 1); e.z -= .08 * M.min(4, d / 3) } else hitFx(gX(x), e.y + 1, gZ(z), d > 8 ? 1.4 : 1, 1); sfx('hit', .16, rnd(.9, 1.2), .07) }
   if (e.hp <= 0 && !metaPreKill(e)) killEnemy(e);
 }
@@ -868,6 +870,7 @@ function chainKill(n, o) {
 }
 function killEnemy(e) {
   if (!e.alive) return; e.alive = false;
+  if (e.bld) bldDestroy(e);
   if (e.air && e.m.userData.jet) wreck(e); else if (!e.air && !e.water) husk(e); else scene.remove(e.m);
   // bigger blasts (Jacob's son asks for this in every game); big kills also get a short hit-stop and a low thump
   const big = e.air ? (e.r > 2.5 ? 2.1 : e.r > 1.8 ? 1.4 : 1.05) : (e.r > 2.4 ? 1.9 : 1.25);
@@ -957,7 +960,7 @@ function dropPick(type, x, z, v = 0) {
   if (type !== 'cr') { const c = CRATECOL[type] || [1, 1, 1];
     FXA.add({ x, y: AIR + 1, z, life: .45, s0: 1, s1: 9, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
     FXA.add({ x, y: AIR + 1, z, life: .25, s0: 6, s1: 2, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: 1, a1: 0 });
-    sfx('pickup', .25, 1.8, .1) }
+    sfx('coin', .3, 1, .1) }
 }
 function updatePicks(dt) {
   const mr = P.st && P.st.u === 'magnet' ? 12 + P.st.ul * 2.5 : 7.5;
@@ -1040,7 +1043,7 @@ function updateBuffs(dt) {
 }
 function collect(k) {
   if (k.type === 'loot') { collectLoot(k); return }
-  if (k.type === 'cr') { G.cr += k.v; sfx('pickup', .25, 1.6, .04) }
+  if (k.type === 'cr') { G.cr += k.v; sfx('coin', .3, rnd(.92, 1.08), .04) }
   // every crate changes the fight the moment you touch it, and you can see it working
   else if (k.type === 'shield') { // Aegis: a bubble that eats every shot that touches it and turns it into Drive
     P.sh = P.shMax; P.aegis = 8; P.ag = null; sfx('shield', .7, 1.2); shockwave(P.x, AIR, P.z - 3, 12, .4, .8, 1); camPunch(.2); pickMsg('Aegis', '#62d6ff') }
@@ -1057,3 +1060,65 @@ function collect(k) {
     FXA.add({ x: P.x, y: AIR + 1, z: P.z, life: .3, s0: 9, s1: 3, f0: PX.flare, rot: rnd(TAU), r: 1, g: 1, b: 1, a0: 1, a1: 0 });
     for (let i = 0; i < 10; i++) { const a = rnd(TAU), v = rnd(10, 24); FXA.add({ x: P.x, y: AIR + 1, z: P.z, vx: M.sin(a) * v, vz: M.cos(a) * v, rot: M.atan2(M.sin(a), -M.cos(a)), life: rnd(.2, .4), s0: rnd(1.5, 2.5), s1: .2, sx: .15, f0: PX.streak, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0, drag: 4 }) } }
 }
+
+// ================= destructible town blocks (0.9.8) =================
+// Jacob: "needs more buildings to destroy. we talked about methods for destructible objects before, use them here."
+// The studio's XCOM 2 method (Major Invasion 0.15): every building has hand-made states that are swapped, never broken
+// at runtime: intact, damaged (charred, slumped and smoking, below half health) and destroyed (a rubble heap, scorch,
+// fire and dust). All copies of one model in one state are a single instanced draw, so a whole town costs a handful of
+// draw calls on the iPad mini. Buildings are ground targets: guns, bombs, the Mega Bomb and chain blasts all hurt them.
+const BLD = { root: null, T: [], rub: null, CAP: 36 };
+// each biome's towns get their own paint (0.9.8): the kit's grey blocks tinted per building, so a street isn't one colour
+const BCOL = { w: new THREE.Color(1, 1, 1) }, BPAL = { coast: [0xffffff, 0xf2e6d0, 0xd8e2ea, 0xf0d2c0, 0xe6e6dc], desert: [0xf4dcb4, 0xe8c896, 0xf6e8cc, 0xdcb48a, 0xfff0d8], arctic: [0xe8eef4, 0xd0dae4, 0xf0d0c8, 0xffffff, 0xc8d0d8] };
+const BLD_KEYS = [['ki_building-a', 7.5], ['ki_building-c', 7], ['ki_building-e', 7], ['ki_building-g', 6.5], ['ki_building-p', 6.5]];
+function bldInit() {
+  if (BLD.root) return true; if (!MODELS['g_ki_building-a']) return false;
+  BLD.root = new THREE.Group(); scene.add(BLD.root);
+  const mk = (geo, mats, shadow) => { const im = new THREE.InstancedMesh(geo, mats, BLD.CAP); im.frustumCulled = false; im.castShadow = shadow; im.receiveShadow = true; for (let i = 0; i < BLD.CAP; i++) im.setMatrixAt(i, ZEROM); im.visible = false; BLD.root.add(im); return im };
+  for (const [key, len] of BLD_KEYS) {
+    const g = skinModel(propProto('g_' + key, len).g.clone(true), 'bld'); g.updateMatrixWorld(true); let mesh = null; g.traverse(o => { if (o.isMesh && !mesh) mesh = o });
+    const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
+    const char = CHARM.get(mesh.material) || (() => { const m = mesh.material.clone(); m.onBeforeCompile = mesh.material.onBeforeCompile; m.customProgramCacheKey = mesh.material.customProgramCacheKey; m.color.multiplyScalar(.3).lerp(new THREE.Color(.08, .07, .06), .4); m.roughness = .95; CHARM.set(mesh.material, m); return m })();
+    const okM = mk(geo, mesh.material, true); for (let i = 0; i < BLD.CAP; i++) okM.setColorAt(i, BCOL.w);
+    BLD.T.push({ key, h: geo.boundingBox.max.y, ok: okM, dmg: mk(geo, char, false), ruin: mk(geo, char, false), used: new Array(BLD.CAP).fill(null) });
+  }
+  const rk = NAT['rock-medium-1'] || NAT['rock-medium-2'];
+  const rubM = skinShader(new THREE.MeshStandardMaterial({ color: 0x77726a, roughness: .95 }), 'pad');
+  BLD.CAP *= 3; BLD.rub = mk(rk ? rk.geo : new THREE.IcosahedronGeometry(1, 1), rubM, false); BLD.CAP /= 3; // three rubble heaps per ruin
+  return true;
+}
+const _bc = new THREE.Color(), _bq = new THREE.Quaternion(), _bs = new THREE.Vector3(), _bp = new THREE.Vector3(), _be = new THREE.Euler();
+function bldShow(e) {
+  const T = BLD.T[e.bt], i = e.bslot, zl = -e.tz;
+  _bq.setFromEuler(_be.set(0, e.brot, 0));
+  _mx.compose(_bp.set(e.x, e.y, zl), _bq, _bs.set(1, 1, 1)); T.ok.setMatrixAt(i, e.bst === 0 ? _mx : ZEROM); if (e.bst === 0) { T.ok.setColorAt(i, _bc.setHex(e.bcol)); T.ok.instanceColor.needsUpdate = true }
+  _bq.setFromEuler(_be.set(e.btx, e.brot, e.btz)); _mx.compose(_bp.set(e.x, e.y - .4, zl), _bq, _bs.set(1, .62, 1)); T.dmg.setMatrixAt(i, e.bst === 1 ? _mx : ZEROM);
+  if (e.bst === 2 && e.rslot === undefined) { // a ruin: the burnt shell knocked down to a stump, with heaps of rubble round it (ring buffer, oldest goes first)
+    const r = e.rslot = BLD.rubN = ((BLD.rubN ?? -1) + 1) % BLD.CAP;
+    for (const U of BLD.T) { U.ruin.setMatrixAt(r, ZEROM); U.ruin.instanceMatrix.needsUpdate = true }
+    _bq.setFromEuler(_be.set(e.btx * 2, e.brot, e.btz * 2)); _mx.compose(_bp.set(e.x, e.y - .2, zl), _bq, _bs.set(1.04, .2, 1.04)); T.ruin.setMatrixAt(r, _mx); T.ruin.visible = true;
+    for (let k = 0; k < 3; k++) { const a = e.brot + k * 2.1 + .4, d = 1.6 + k * .5, s = 3.6 - k * .6; _bq.setFromEuler(_be.set(0, a * 3, 0)); _mx.compose(_bp.set(e.x + M.sin(a) * d, e.y - .25, zl + M.cos(a) * d), _bq, _bs.set(s, s * .45, s)); BLD.rub.setMatrixAt(r * 3 + k, _mx) }
+  }
+  T.ok.instanceMatrix.needsUpdate = T.dmg.instanceMatrix.needsUpdate = T.ruin.instanceMatrix.needsUpdate = BLD.rub.instanceMatrix.needsUpdate = true;
+  T.ok.visible = T.dmg.visible = BLD.rub.visible = true;
+}
+function spawnBuilding(x, tz, rot) {
+  if (!bldInit()) return null;
+  const bt = rint(0, BLD.T.length - 1), T = BLD.T[bt], i = T.used.indexOf(null); if (i < 0) return null;
+  const gd = GROUNDS.bld, hp = gd.hp * (.8 + G.diff * .3);
+  const m = new THREE.Group(); scene.add(m); // no mesh of its own: the instanced town draws it
+  const e = { air: false, type: 'bld', bld: 1, f: gd, m, top: null, mats: [], x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r, t: 0, fireT: 1e9, alive: true, o: {}, flashT: 0, val: gd.val, xp: gd.xp, mv: 0, dir: 0, water: false,
+    bt, bslot: i, bst: 0, bcol: pick(BPAL[W.biome] || BPAL.coast), brot: rot ?? rint(0, 3) * PI / 2, btx: rnd(-.08, .08), btz: rnd(-.08, .08) };
+  T.used[i] = e; bldShow(e); ENEMIES.push(e); G.spawned++; return e;
+}
+function bldDamage(e) { // called after every hit on a building
+  if (e.bst === 0 && e.hp < e.hpMax * .5 && e.alive) { e.bst = 1; bldShow(e); const s = 1.3; boom(e.x, e.y + 3, e.z, 1, 1); for (let k = 0; k < 6; k++) SOFT.add({ x: e.x + rnd(-2, 2), y: e.y + 2, z: e.z + rnd(-2, 2), vz: -2, life: 2.2, s0: 2, s1: 6, f0: pick(PX.smoke), rot: rnd(TAU), r: .55, g: .53, b: .5, a0: .6, a1: 0, gs: 1 }); sfx('debris', .35, rnd(.9, 1.1), .2); addTrauma(.06) }
+}
+function bldDestroy(e) {
+  e.bst = 2; bldShow(e); BLD.T[e.bt].used[e.bslot] = null; e.bslot = -1; // the rubble stays (ring buffer); the slot is free again
+  sfx('collapse', .5, rnd(.9, 1.1), .25); addTrauma(.18);
+  for (let k = 0; k < 10; k++) { const a = rnd(TAU), v = rnd(3, 9); SOFT.add({ x: e.x, y: e.y + 2, z: e.z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(1.6, 2.6), s0: 3, s1: 9, f0: pick(PX.smoke), rot: rnd(TAU), r: .62, g: .59, b: .55, a0: .65, a1: 0, drag: 1.5, gs: 1 }) } // collapse dust rolls out
+}
+function bldFree(e) { if (!e.bld || e.bslot < 0 || e.bst >= 2) return; e.bst = 3; bldShow(e); BLD.T[e.bt].used[e.bslot] = null; e.bslot = -1 }
+function bldClear() { if (!BLD.root) return; for (const T of BLD.T) { for (let i = 0; i < BLD.CAP; i++) { T.ok.setMatrixAt(i, ZEROM); T.dmg.setMatrixAt(i, ZEROM); T.ruin.setMatrixAt(i, ZEROM); T.used[i] = null } T.ok.instanceMatrix.needsUpdate = T.dmg.instanceMatrix.needsUpdate = T.ruin.instanceMatrix.needsUpdate = true } for (let i = 0; i < BLD.CAP * 3; i++) BLD.rub.setMatrixAt(i, ZEROM); BLD.rub.instanceMatrix.needsUpdate = true; BLD.rubN = -1 }
+function bldTick() { if (BLD.root) BLD.root.position.z = W.s }

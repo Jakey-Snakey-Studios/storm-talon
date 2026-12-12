@@ -2,6 +2,14 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.9.8 — 2026-12-12 · Beta
+Jacob: "redo the story and text, I don't like the army lines, make it more serious and research"; "needs more buildings to destroy, use the destructible methods we talked about"; "focus on terrain and environment now"; "I keep hearing ting ting, find real sounds"; "clicking the plane selection button makes it jump, overhaul the menus and text and UI".
+- **Story and radio rewritten** in the restrained voice of military air-combat radio (Ace Combat, real AWACS brevity): Gen. Halloran of Earth Defence Command gives the briefings and sector beats, Overwatch (the AWACS) calls the fight, and the Hive speaks cold and certain. Every pilot quip and capture line rewritten to match. All lines newly voiced with Chatterbox and checked word by word with Whisper.
+- **Destructible towns:** blocks of two to four buildings line both sides of the road (or stand in the fields where the road is off screen). XCOM 2-style pre-made states: intact, then burnt and slumped below half health (smoke and a debris crash), then a collapse (recorded rock-collapse rumble, dust ring, small camera shake) leaving a burnt stump and rubble heaps. Drawn as instanced meshes, so a whole town costs a few draw calls. Each biome paints its buildings its own way.
+- **Arctic:** pines carry snow on their branches and darker winter needles instead of summer green; the snow ground is a touch darker so trees and targets read.
+- **No more "ting":** credit pickups are a recorded small lever switch, shop purchases and loot a heavy lever, the "can't do that" cue a recorded computer button, armour hits a stone thud (the pitched iron hit is gone), and the comms beep and typing ticks are removed.
+- **Menus:** the hangar ship picker keeps its scroll position (no jump when you pick a ship), only nudging when the pick is cut off; locked missions are a slim row with a lock instead of tall empty cards; sector and hangar tabs start at the left when they don't fit (Coastline was cut off); Settings' Done is centred; feats are compact chips; numbers no longer use Audiowide's slashed zero; the hangar floor and walls are real metal plates with amber light and shipping containers.
+
 ## 0.9.7 — 2026-12-12 · Beta
 Jacob: "review it, it needs to feel funner." Same mission, same 60 s, same autopilot, 0.9.6 against 0.9.7: kills 151 → 329; seconds with no kill 10 → 2; median time to kill a mech 8.2 → 2.2 s, a gunship 8.9 → 3.0 s, a drone 2.1 → 0.9 s.
 - Base gun damage up 40% (0.6 → 0.85x). Toughness is 1x for small enemies, rising to 2.2x for the biggest, so popcorn pops and bombers and heavies stay events.

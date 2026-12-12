@@ -102,7 +102,7 @@ let opsElite = false;
 function renderOps() {
   refreshTop(); metaSave();
   const tabs = SECTORS.map((s, i) => `<button class="tab${opsSec === i ? ' on' : ''}" data-sec="${i}" ${unlockedSec(i) ? '' : 'disabled style="opacity:.35"'}>${s.name}</button>`).join('') + `<button class="tab${opsSec === 3 ? ' on' : ''}" data-sec="3" ${unlockedSec(1) ? '' : 'disabled style="opacity:.35"'}>Gauntlet</button><button class="tab${opsSec === 4 ? ' on' : ''}" data-sec="4">Daily</button>`;
-  $('secTabs').innerHTML = tabs; $('opsMap').style.display = opsSec < 3 ? '' : 'none';
+  $('secTabs').innerHTML = tabs; $('opsMap').style.display = opsSec < 3 ? '' : 'none'; { const st = $('secTabs'), on = st.querySelector('.on'); if (on) st.scrollLeft = M.max(0, on.offsetLeft - st.offsetLeft - 12) } // the picked sector always shows whole
   if (opsSec === 3) {
     $('mList').innerHTML = `<button class="mcard boss sel" data-mi="g"><span class="tag">ENDLESS</span><h3>Gauntlet</h3><div class="ds">Endless waves · Best ${fmt(S.gauntlet || 0)}</div></button>`;
     opsSel = 'g';
@@ -115,7 +115,7 @@ function renderOps() {
     const prog = S.prog[opsSec] || 0;
     $('mList').innerHTML = MISSIONS[opsSec].map((m, i) => { const key = opsSec + '-' + i, st = S.stars[key] || 0, lock = i > prog, tr = S.terr[key];
       const tag = tr === 'contest' ? '<span class="tag def">DEFEND</span>' : tr === 'lost' ? '<span class="tag def">LOST</span>' : m.boss ? '<span class="tag">BOSS</span>' : S.elite[key] ? '<span class="tag eli">ELITE ✔</span>' : '';
-      return `<button class="mcard${m.boss ? ' boss' : ''}${lock ? ' lock' : ''}${opsSel === i ? ' sel' : ''}" data-mi="${i}">${tag}<h3>${i + 1}. ${m.n}</h3>${lock ? '<div class="ds">🔒 Locked</div>' : ''}<div class="st">${[0, 1, 2].map(k => k < st ? '★' : '<i>★</i>').join('')}</div></button>` }).join('');
+      return `<button class="mcard${m.boss ? ' boss' : ''}${lock ? ' lock' : ''}${opsSel === i ? ' sel' : ''}" data-mi="${i}">${tag}<h3>${i + 1}. ${m.n}</h3><div class="st">${[0, 1, 2].map(k => k < st ? '★' : '<i>★</i>').join('')}</div></button>` }).join('');
     if (opsSel === null || opsSel === 'g' || opsSel === 'd' || opsSel > prog) opsSel = M.min(prog, 4);
     for (const b of $('mList').children) b.classList.toggle('sel', +b.dataset.mi === opsSel);
     renderMap();
@@ -184,8 +184,14 @@ function statRows(rows) { return rows.map(([n, v, max, nv, txt]) => `<div class=
 // on phones the details (upgrade and buy buttons) sit below the jet: picking a jet or weapon glides down to them
 function hgPeek() { // phones: the item list is a sideways strip; keep the picked item in view and the details at the top
   if (VW() > 820) return;
-  setTimeout(() => { try { const on = $('hgL').querySelector('.item.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); $('hgR').scrollTop = 0 } catch (e) { } }, 60) }
-function renderHangar() {
+  try { const on = $('hgL').querySelector('.item.on'), st = on && on.parentElement; if (!st) return; const l = on.offsetLeft - st.offsetLeft, r = l + on.offsetWidth; // only nudge the strip itself, and only if the pick is cut off
+    if (l < st.scrollLeft) st.scrollTo({ left: l - 8, behavior: 'smooth' }); else if (r > st.scrollLeft + st.clientWidth) st.scrollTo({ left: r - st.clientWidth + 8, behavior: 'smooth' }) } catch (e) { } }
+function renderHangar() { // 0.9.8: rebuilding the lists reset their scroll, so picking a ship made the strip jump back to the start
+  const L0 = $('hgL'), R0 = $('hgR'), ss = [...L0.querySelectorAll('.strip, .seg2, .tabs2')].map(e => e.scrollLeft), lt = L0.scrollTop, rt = R0.scrollTop, same = renderHangar.tab === hgTab;
+  renderHangar0(); renderHangar.tab = hgTab;
+  if (same) { [...L0.querySelectorAll('.strip, .seg2, .tabs2')].forEach((e, i) => { if (ss[i] !== undefined) e.scrollLeft = ss[i] }); L0.scrollTop = lt; R0.scrollTop = rt }
+}
+function renderHangar0() {
   refreshTop(); $('hgWrap').dataset.t = hgTab;
   const L = $('hgL'), R = $('hgR');
   if (hgTab === 'jets') {
@@ -249,7 +255,7 @@ function renderHangar() {
     R.innerHTML = h; hgSetJet(S.jet);
   } else {
     const need = xpNeed(S.lv);
-    L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:13px;margin-top:4px">${S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP'}</div><div class="sec">Perk Points</div><div style="font:400 28px Audiowide;color:var(--am)">${S.pts}</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks</button><div class="sec">Cards · ${Object.keys(S.cards || {}).length} / ${CARDS.length}</div><div class="achl">${CARDS.filter(c => S.cards && S.cards[c.k]).map(c => `<span class="ok">◆</span><span>${c.n} · ${c.d}</span>`).join('')}<span class="no">◇</span><span class="no">${CARDS.length - Object.keys(S.cards || {}).length} more · Three-star missions to earn</span></div><div class="sec">Feats</div><div class="achl">${ACH.map(a => `<span class="${S.ach && S.ach[a.k] ? 'ok' : 'no'}">${S.ach && S.ach[a.k] ? '✔' : '·'}</span><span>${a.n} · ${a.d}</span>`).join('')}</div><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / 45 · Gauntlet Best ${fmt(S.gauntlet || 0)}</div>`;
+    L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:13px;margin-top:4px">${S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP'}</div><div class="sec">Perk Points</div><div style="font:400 28px Audiowide;color:var(--am)">${S.pts}</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks</button><div class="sec">Cards · ${Object.keys(S.cards || {}).length} / ${CARDS.length}</div><div class="achl">${CARDS.filter(c => S.cards && S.cards[c.k]).map(c => `<span class="ok">◆</span><span>${c.n} · ${c.d}</span>`).join('')}<span class="no">◇</span><span class="no">${CARDS.length - Object.keys(S.cards || {}).length} more · Three-star missions to earn</span></div><div class="sec">Feats · ${ACH.filter(a => S.ach && S.ach[a.k]).length} / ${ACH.length}</div><div class="achl chips">${ACH.map(a => `<span class="${S.ach && S.ach[a.k] ? 'ok' : ''}" title="${a.d}">${a.n}</span>`).join('')}</div><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / 45 · Gauntlet Best ${fmt(S.gauntlet || 0)}</div>`;
     $('pName').addEventListener('change', e => { S.name = e.target.value.trim().slice(0, 14) || 'Pilot'; save(); refreshTop() });
     $('respec').addEventListener('click', () => { let n = 0; for (const k in S.perks) n += S.perks[k]; S.perks = {}; S.pts += n; save(); renderHangar(); toast(n ? n + ' Points Returned' : 'No Perks to Reset') });
     R.innerHTML = '<div class="perkgrid">' + Object.entries(PERKS).map(([b, br]) => `<div class="pcol"><h4 style="color:${br.col}">${br.name} · ${branchPts(b)}</h4>` + br.list.map(p => { const r = perk(p.k), max = r >= p.max, lock = branchPts(b) < p.req, can = !max && !lock && S.pts > 0; return `<button class="perk${max ? ' max' : ''}${lock ? ' lock' : ''}${can ? ' can' : ''}" data-perk="${b}:${p.k}"><b>${p.name} ${r}/${p.max}</b><span>${p.d}${lock ? '<br>Needs ' + p.req + ' Points in ' + br.name : ''}</span></button>` }).join('') + '</div>').join('') + '</div>';
@@ -341,7 +347,7 @@ const hudC = {};
 // Drive button pressed before it's charged: it shakes and tells you how far along it is
 // ---- story comms: types out one short line, holds, closes. Lines queue so nothing talks over anything ----
 const CQ = []; let cBusy = 0, cT = null, cLast = 0;
-const SPK = { HIVE: ['HIVE', 'hive', '#c46bff'], gen: ['GEN. HANK', 'gen', '#ffb347'], sgt: ['SGT. DUSTY', 'sgt', '#ffb347'] };
+const SPK = { HIVE: ['HIVE', 'hive', '#c46bff'], gen: ['GEN. HALLORAN', 'gen', '#ffb347'], sgt: ['OVERWATCH', 'sgt', '#ffb347'] };
 function comms(who, line, pri, spk) {
   if (S.set.story === 0 || SHOWCASE || !G.on) return;
   if (!pri && (cBusy || G.t - cLast < 9)) return; // chatter waits its turn; story beats queue
@@ -349,8 +355,8 @@ function comms(who, line, pri, spk) {
   cBusy = 1; cLast = G.t; const e = $('comms'), hive = who === 'HIVE';
   e.className = hive ? 'hive' : 'earth'; e.style.setProperty('--cc', hive ? '#c46bff' : '#ffb347');
   const sp = SPK[hive ? 'HIVE' : spk || 'sgt']; const vd = voxSay(hive ? 'hive' : spk || 'sgt', line); e.querySelector('b').textContent = sp[0]; e.querySelector('img').src = 'fx/p_' + sp[1] + '.webp'; const tx = e.querySelector('.tx'); tx.textContent = '';
-  void e.offsetWidth; e.classList.add('on'); sfx('beep', .22, hive ? .55 : 1.4); if (!hive) sfx('uiswoosh', .08, .6);
-  let i = 0; clearInterval(cT); cT = setInterval(() => { i += 2; tx.textContent = line.slice(0, i); if (i % 6 === 0) sfx('click', .05, hive ? .6 : 1.7, .02); if (i >= line.length) { clearInterval(cT); e.classList.add('done');
+  void e.offsetWidth; e.classList.add('on'); sfx('click', .18, hive ? .6 : .8); if (!hive) sfx('uiswoosh', .08, .6);
+  let i = 0; clearInterval(cT); cT = setInterval(() => { i += 2; tx.textContent = line.slice(0, i);  if (i >= line.length) { clearInterval(cT); e.classList.add('done');
     setTimeout(() => { e.classList.remove('on'); setTimeout(() => { cBusy = 0; const n = CQ.shift(); if (n) comms(n[0], n[1], 1, n[2]) }, 300) }, M.max(1500 + line.length * 38, vd * 1000 - line.length * 14 + 500)) } }, 28);
 }
 function commsReset() { CQ.length = 0; clearInterval(cT); cBusy = 0; cLast = -99; $('comms').classList.remove('on') }
