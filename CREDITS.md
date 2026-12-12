@@ -53,3 +53,6 @@ Gun, turret and rocket pod models: Quaternius (quaternius.com), CC0 public domai
 - Stealth Tank by artmanbox and Mammoth Tank Mk II by GoobNoob (Sketchfab, CC BY 4.0) are the heavy ground units; both listed above and now also in the in-game Credits.
 - Button icons: game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0 (https://game-icons.net), via the studio Control Kit (src/jss_ctl.js).
 - Radio voices: Kokoro text-to-speech (Apache 2.0), voices af_nicole, am_adam and am_eric, processed for radio (voice/).
+
+## Meshy Models (Dec 12, 2026)
+- Tank, bunker, fuel tower, SAM launcher and patrol boat (`models/meshy/`) were generated for Jakey Snakey Studios with Meshy (Premium plan, studio-owned output).

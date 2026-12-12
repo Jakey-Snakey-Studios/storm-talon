@@ -168,6 +168,7 @@ async function boot() {
   jobs.push(() => loadAliens3D().catch(e => console.warn('aliens', e)));
   for (const n of ['mammoth', 'stealthtank']) jobs.push(() => loadGlb('models/st/' + n + '.glb').then(g => { g.traverse(o => { if (o.isMesh) { o.castShadow = true; for (const m of [].concat(o.material)) { if ('roughness' in m) m.roughness = M.max(m.roughness ?? 1, .45); if ('envMapIntensity' in m) m.envMapIntensity = .5 } } }); MODELS['g_st_' + n] = g }).catch(e => console.warn(n, e)));
   jobs.push(() => loadNature().catch(e => console.warn('nature', e)));
+  for (const n of ['tank', 'bunker', 'fuel_silo', 'sam_launcher', 'patrol_boat']) jobs.push(() => loadGlb('models/meshy/' + n + '.glb').then(g => MODELS['g_ms_' + n] = g).catch(e => console.warn('meshy ' + n, e)));
   // six at a time: starting all ~90 downloads at once (many are big base64 model files) spiked memory on the iPad mini
   let n = 0, nx = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (nx < jobs.length) { const j = jobs[nx++]; await j(); setP(.05 + ++n / jobs.length * .85) } }));
   for (const k of ['turret_Laser_Doble', 'turret_Laser_Quad']) MODELS[k].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.metalness = .6; o.material.roughness = .45 } });

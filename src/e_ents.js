@@ -97,14 +97,14 @@ function propProto(name, len, axis = 'z') {
 }
 // ground targets: real models (Quaternius tanks, KayKit base parts, Kenney buildings), prepared in Blender
 const GMOD = {
-  tank: [['tank1', 3.8], ['tank2', 3.8], ['tank3', 3.6], ['tank4', 3.9]], truck: [['truck_q', 3.8], ['truck_k', 3.4], ['truckflat_k', 3.6]],
-  fuel: [['ki_detail-tank', 3.4]],
-  bunker: [['kk_basemodule_A', 5.2], ['kk_basemodule_C', 5.2], ['kk_basemodule_garage', 5.2]], radar: [['ks_satelliteDish_detailed', 4.4], ['ks_satelliteDish_large', 4]],
+  tank: [['tank1', 3.8], ['tank2', 3.8], ['tank3', 3.6], ['tank4', 3.9], ['ms_tank', 4], ['ms_tank', 4]], truck: [['truck_q', 3.8], ['truck_k', 3.4], ['truckflat_k', 3.6]],
+  fuel: [['ki_detail-tank', 3.4], ['ms_fuel_silo', 2.6]],
+  bunker: [['kk_basemodule_A', 5.2], ['kk_basemodule_C', 5.2], ['kk_basemodule_garage', 5.2], ['ms_bunker', 5.4], ['ms_bunker', 5.4]], radar: [['ks_satelliteDish_detailed', 4.4], ['ks_satelliteDish_large', 4]],
   factory: [['ki_building-a', 8], ['ki_building-c', 7.5], ['ki_building-e', 7.5], ['ki_building-g', 7.5], ['ki_building-p', 7.5]],
   hangar: [['ks_hangar_largeA', 8], ['ks_hangar_roundA', 7]], depot: [['kk_cargodepot_A', 5.2], ['kk_cargodepot_C', 5.2], ['kk_roofmodule_cargo_A', 4.6]],
   mech: [['mech_George', 3.4], ['mech_Stan', 3.4]], walker: [['mechA_George', 4], ['mechA_Leela', 4]],
   mammoth: [['st_mammoth', 5.2]], stealth: [['st_stealthtank', 3.8]], containers: [['kk_containers_A', 4.8], ['kk_containers_B', 4.8], ['kk_containers_C', 4.8], ['kk_containers_D', 4.8]],
-  generator: [['ks_machine_generatorLarge', 5.6]], chimney: [['ki_chimney-large', 4.4]], lander: [['kk_lander_B', 6.2]], solar: [['kk_roofmodule_solarpanels', 4.2]], platform: [['ks_platform_large', 8]], silo: [['kk_drill_structure', 5.5], ['kk_structure_low', 5]], wind: [['kk_windturbine_low', 4.5]],
+  generator: [['ks_machine_generatorLarge', 5.6]], chimney: [['ki_chimney-large', 4.4]], lander: [['kk_lander_B', 6.2]], solar: [['kk_roofmodule_solarpanels', 4.2]], platform: [['ks_platform_large', 8]], silo: [['kk_drill_structure', 5.5], ['kk_structure_low', 5], ['ms_fuel_silo', 3.2]], wind: [['kk_windturbine_low', 4.5]],
 };
 const CAMO = { coast: [0x5a6640, 0x3c4630, 0x7e8a5c], desert: [0xb08f5c, 0x7c623e, 0xcdb07c], arctic: [0xcfd6dc, 0x7e8a96, 0xeef2f5] };
 const CAMOMAT = {};
@@ -113,8 +113,20 @@ function camoMat(name, old) {
   const col = name === 'Main' ? c[0] : name === 'Main_Dark' ? c[1] : name === 'Main_Light' ? c[2] : name === 'Main_Details' ? 0x3a3d40 : name === 'Wheels' ? 0x222428 : 0x555a5e;
   return CAMOMAT[k] = new THREE.MeshStandardMaterial({ color: col, roughness: .72, metalness: .25, envMapIntensity: .8, flatShading: false });
 }
+// Meshy models (models/meshy, Dec 12): textured in their own art, so they keep their texture (no camo, no paint, no
+// triplanar skin) and get one shared lit material each; if a file failed to load the stock models are used
+const MSMAT = {}, MS_BOW = -PI / 2; // patrol boat: the model's bow is its -x; this turns it to match the other boats
+function meshyLook(g, name, kind) {
+  g.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
+    const old = o.material, k = name + old.uuid;
+    o.material = MSMAT[k] || (MSMAT[k] = new THREE.MeshStandardMaterial({ map: old.map, color: 0xd8d8d0, roughness: kind === 'veh' ? .62 : .8, metalness: kind === 'veh' ? .3 : .1, envMapIntensity: .7 }));
+  });
+  return g;
+}
 function gmodel(type) {
-  const [name, len] = pick(GMOD[type]);
+  const opts = GMOD[type].filter(([n]) => !/^ms_/.test(n) || MODELS['g_' + n]);
+  const [name, len] = pick(opts.length ? opts : GMOD[type]);
+  if (/^ms_/.test(name)) return meshyLook(propProto('g_' + name, len).g.clone(true), name, SKINKIND[type] || 'bld');
   if (PSPR[name]) return spriteProp(name, len);
   const p = propProto('g_' + name, len); const g = p.g.clone(true);
   if (type === 'tank') g.traverse(o => { if (o.isMesh) o.material = camoMat(o.material.name, o.material) });
@@ -129,7 +141,10 @@ const SKINKIND = { tank: 'veh', truck: 'veh', mech: 'veh', walker: 'veh', contai
 const PAD = {};
 function buildGround(type) {
   const g = new THREE.Group(); let top = null;
-  if (type === 'aa' || type === 'quad') {
+  if (type === 'aa' && MODELS.g_ms_sam_launcher && M.random() < .4) {
+    // mobile SAM launcher (Meshy) parked in the open, instead of a gun pit
+    g.add(meshyLook(propProto('g_ms_sam_launcher', 4.4).g.clone(true), 'ms_sam', 'veh')); g.rotation.y = rnd(TAU);
+  } else if (type === 'aa' || type === 'quad') {
     // gun pit: a sunken concrete revetment with a tracked gun turret in it (the tank models' turrets, re-used)
     const R = type === 'aa' ? 1.9 : 2.4, wall = new THREE.LatheGeometry([new THREE.Vector2(R * .7, 0), new THREE.Vector2(R, 0), new THREE.Vector2(R * .92, .75), new THREE.Vector2(R * .78, .75), new THREE.Vector2(R * .74, .1)], 14);
     const pit = new THREE.Mesh(wall, new THREE.MeshStandardMaterial({ color: 0x8b8478, roughness: .95 })), floor = new THREE.Mesh(new THREE.CircleGeometry(R * .75, 14).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: 0x4e4a40, roughness: 1 }));
@@ -137,8 +152,8 @@ function buildGround(type) {
     const tt = tankTurret();
     if (tt) { top = new THREE.Group(); const c = tt; const b = new THREE.Box3().setFromObject(c), ctr = b.getCenter(V3()); c.position.sub(V3(ctr.x, b.min.y, ctr.z)); top.add(c); top.scale.setScalar(type === 'aa' ? 1.1 : 1.4); top.position.y = .2; top.traverse(o => { if (o.isMesh) o.castShadow = true }); g.add(top) }
   } else if (type === 'boat' || type === 'gunboat' || type === 'cargo') {
-    const [k, len] = type === 'boat' ? ['boat_speed', 3.6] : type === 'gunboat' ? ['boat_tug', 5] : ['ship_cargo', 10];
-    g.add(PSPR[k] ? spriteProp(k, len, .7) : skinModel(propProto(k, len).g.clone(true), 'ship'));
+    const [k, len] = type === 'boat' ? ['boat_speed', 3.6] : type === 'gunboat' ? (MODELS.g_ms_patrol_boat ? ['g_ms_patrol_boat', 5.4] : ['boat_tug', 5]) : ['ship_cargo', 10];
+    if (k === 'g_ms_patrol_boat') { const pb = meshyLook(propProto(k, len).g.clone(true), 'ms_boat', 'veh'); pb.rotation.y = MS_BOW; g.add(pb) } else g.add(PSPR[k] ? spriteProp(k, len, .7) : skinModel(propProto(k, len).g.clone(true), 'ship'));
   }
   else {
     const m = gmodel(type); g.add(m);

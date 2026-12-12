@@ -2,6 +2,11 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.9.2 — 2026-12-12 · Beta
+- New enemy models from Meshy: a heavy battle tank (its turret tracks your ship), a sandbagged concrete bunker, a fuel tower, a mobile SAM launcher at some anti-air sites, and a patrol gunboat that replaces the old tugboat.
+- The new models keep their own detailed paint, load with the rest of the game, and fall back to the old models if a file can't load.
+- Checked at iPad mini and phone sizes: no slowdown; draw calls and triangles stay the same, about 4 MB more graphics memory on phones.
+
 ## 0.9.1 — 2026-12-11 · Beta
 - Hangar tabs (Ships, Weapons, Paint, Salvage, Pilot) now sit on a solid dark strip inside the screen edges, so none are see-through or cut off.
 - The straight line that crossed the sea at the start of every mission and on the title screen is gone.
