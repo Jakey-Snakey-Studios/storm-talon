@@ -215,3 +215,13 @@ const TIPS = [
   'Each level gives a perk point. Resetting perks is free.',
   'Replay missions for missed stars and more credits.',
 ];
+// Studio test build (Jacob: "unlock everything so I can test it all ... at max graphics"): only on this computer's own
+// server (localhost / 127.0.0.1), never on the website or in the app. Open http://localhost:8731/?unlock once.
+if (/[?&]unlock\b/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+  S.lv = MAX_LV; S.pts = M.max(S.pts, 60); S.cr = M.max(S.cr, 9999999); S.bombs = M.max(S.bombs, 9); S.tut = 1; if (!S.name) S.name = 'Raven';
+  for (const k of JET_ORDER) S.jets[k] = { a: 5, s: 5, e: 5, r: 5 };
+  for (const k in ARMS) S.arms[k] = 5;
+  for (let s = 0; s < SECTORS.length; s++) { S.prog[s] = MISSIONS[s].length; for (let i = 0; i < MISSIONS[s].length; i++) S.stars[s + '-' + i] = M.max(S.stars[s + '-' + i] || 0, 3) }
+  for (const c in LOOKS) for (const it of LOOKS[c]) S.lookOwn[c + ':' + it.k] = 1;
+  S.set.q = 'high'; save();
+}
