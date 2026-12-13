@@ -2,6 +2,16 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.11.0 — 2026-12-13 · Beta
+Jacob: "ok what about the rest of the levels", then "Yes, all 14".
+- **Every mission over real land,** each place renamed, no military bases:
+  - Coastline: First Light over the Outer Banks barrier beaches (North Carolina); Harbour Raid over Gloucester harbour and the Annisquam River (Massachusetts); Island Hop along the Florida Keys and the Long Key viaduct; Storm Front over Newport and Yaquina Bay (Oregon); Leviathan along the Monterey Bay shore, mostly open sea for the flagship.
+  - Badlands: Dust Devils (Red Rock, 0.10.0); Black Gold over the Kern River oil field by Bakersfield, with its real well pads, and fuel targets on real tanks and wells; Mesa Run down the Colorado River below Glen Canyon Dam; Sandstorm along the Algodones Dunes; Black Talon over Trona and the Searles salt lake.
+  - Frostline: White Out over Nome's shore (Alaska); Ice Breakers over the Kirkenes fjord (Norway); Glacier Gate up the Lowe River valley from Valdez (Alaska); Aurora over Tromsø; The Iron Crown over Narvik and its fjord bridge.
+- **New ground looks** for the real land: green coast with beaches and surf, snow with dark rock on steep slopes, tan scrub plains with salt flats, and sand dunes, beside Red Rock's red sandstone.
+- **Bridges and causeways** cross the water as roads (they used to vanish under the sea).
+- **Sea from the map's coastlines,** so harbours, bays and fjords are where they really are.
+
 ## 0.10.0 — 2026-12-13 · Beta
 Jacob: "Could we use real world terrain as the texture and build buildings over it? It runs great on my phone, only a few slight twitches in the start", then "it needs to be alot sharper, and buildings and structures and vehicles need to align to the terrain design".
 - **Real land, first mission:** Dust Devils (Badlands) now flies a 9 km strip of a real Utah canyon, river and desert town, renamed Red Rock. Heights come from USGS elevation, and streets, houses, water and parks from OpenStreetMap, baked into a painted map (no satellite photos, so no blur or baked-in shadows). After the strip the usual made-up badlands take over.

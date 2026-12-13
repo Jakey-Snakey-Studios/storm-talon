@@ -72,25 +72,25 @@ const SECTORS = [
 ];
 const MISSIONS = [
   [
-    { n: 'First Light', d: 'Break the patrols over the beaches.', len: 110, diff: 1, obj: { k: 'ground', v: 8, t: 'Destroy 8 Ground Targets' } },
-    { n: 'Harbour Raid', d: 'Sink the boats in the harbour.', len: 130, diff: 1.15, obj: { k: 'boats', v: 6, t: 'Sink 6 Boats' } },
-    { n: 'Island Hop', d: 'Guns guard every island.', len: 140, diff: 1.3, obj: { k: 'combo', v: 8, t: 'Reach a x8 Combo' } },
-    { n: 'Storm Front', d: 'Their interceptors scramble in force.', len: 150, diff: 1.45, obj: { k: 'air', v: 45, t: 'Down 45 Aircraft' } },
-    { n: 'Leviathan', d: 'Sink the flagship of their fleet.', len: 120, diff: 1.6, boss: 'levi', obj: { k: 'hits', v: 6, t: 'Take 6 Hits or Fewer' } },
+    { n: 'First Light', d: 'Break the patrols over the beaches.', real: 'firstlight', len: 110, diff: 1, obj: { k: 'ground', v: 8, t: 'Destroy 8 Ground Targets' } },
+    { n: 'Harbour Raid', d: 'Sink the boats in the harbour.', real: 'harbour', len: 130, diff: 1.15, obj: { k: 'boats', v: 6, t: 'Sink 6 Boats' } },
+    { n: 'Island Hop', d: 'Guns guard every island.', real: 'islandhop', len: 140, diff: 1.3, obj: { k: 'combo', v: 8, t: 'Reach a x8 Combo' } },
+    { n: 'Storm Front', d: 'Their interceptors scramble in force.', real: 'stormfront', len: 150, diff: 1.45, obj: { k: 'air', v: 45, t: 'Down 45 Aircraft' } },
+    { n: 'Leviathan', d: 'Sink the flagship of their fleet.', real: 'leviathan', len: 120, diff: 1.6, boss: 'levi', obj: { k: 'hits', v: 6, t: 'Take 6 Hits or Fewer' } },
   ],
   [
     { n: 'Dust Devils', d: 'Armour columns hold the canyon roads.', real: 'redrock', len: 130, diff: 1.7, obj: { k: 'ground', v: 18, t: 'Destroy 18 Ground Targets' } },
-    { n: 'Black Gold', d: 'Burn the oil field and its guards.', len: 140, diff: 1.85, obj: { k: 'fuel', v: 10, t: 'Destroy 10 Fuel Tanks' } },
-    { n: 'Mesa Run', d: 'Run the canyon under heavy flak.', len: 150, diff: 2, obj: { k: 'combo', v: 12, t: 'Reach a x12 Combo' } },
-    { n: 'Sandstorm', d: 'Their bombers are up. Bring them down.', len: 155, diff: 2.15, obj: { k: 'air', v: 60, t: 'Down 60 Aircraft' } },
-    { n: 'Black Talon', d: 'Bring down their stealth flagship.', len: 125, diff: 2.3, boss: 'vex', obj: { k: 'hits', v: 5, t: 'Take 5 Hits or Fewer' } },
+    { n: 'Black Gold', d: 'Burn the oil field and its guards.', real: 'blackgold', len: 140, diff: 1.85, obj: { k: 'fuel', v: 10, t: 'Destroy 10 Fuel Tanks' } },
+    { n: 'Mesa Run', d: 'Run the canyon under heavy flak.', real: 'mesarun', len: 150, diff: 2, obj: { k: 'combo', v: 12, t: 'Reach a x12 Combo' } },
+    { n: 'Sandstorm', d: 'Their bombers are up. Bring them down.', real: 'sandstorm', len: 155, diff: 2.15, obj: { k: 'air', v: 60, t: 'Down 60 Aircraft' } },
+    { n: 'Black Talon', d: 'Bring down their stealth flagship.', real: 'blacktalon', len: 125, diff: 2.3, boss: 'vex', obj: { k: 'hits', v: 5, t: 'Take 5 Hits or Fewer' } },
   ],
   [
-    { n: 'White Out', d: 'Push across the frozen coast.', len: 140, diff: 2.4, obj: { k: 'ground', v: 22, t: 'Destroy 22 Ground Targets' } },
-    { n: 'Ice Breakers', d: 'Sink the icebreaker convoy.', len: 145, diff: 2.55, obj: { k: 'boats', v: 10, t: 'Sink 10 Boats' } },
-    { n: 'Glacier Gate', d: 'Break the outer guns of the fortress.', len: 155, diff: 2.7, obj: { k: 'combo', v: 15, t: 'Reach a x15 Combo' } },
-    { n: 'Aurora', d: 'Their best aces fly tonight.', len: 160, diff: 2.85, obj: { k: 'air', v: 70, t: 'Down 70 Aircraft' } },
-    { n: 'The Iron Crown', d: 'Destroy their command fortress.', len: 130, diff: 3, boss: 'crown', obj: { k: 'hits', v: 4, t: 'Take 4 Hits or Fewer' } },
+    { n: 'White Out', d: 'Push across the frozen coast.', real: 'whiteout', len: 140, diff: 2.4, obj: { k: 'ground', v: 22, t: 'Destroy 22 Ground Targets' } },
+    { n: 'Ice Breakers', d: 'Sink the icebreaker convoy.', real: 'icebreak', len: 145, diff: 2.55, obj: { k: 'boats', v: 10, t: 'Sink 10 Boats' } },
+    { n: 'Glacier Gate', d: 'Break the outer guns of the fortress.', real: 'glacier', len: 155, diff: 2.7, obj: { k: 'combo', v: 15, t: 'Reach a x15 Combo' } },
+    { n: 'Aurora', d: 'Their best aces fly tonight.', real: 'aurora', len: 160, diff: 2.85, obj: { k: 'air', v: 70, t: 'Down 70 Aircraft' } },
+    { n: 'The Iron Crown', d: 'Destroy their command fortress.', real: 'ironcrown', len: 130, diff: 3, boss: 'crown', obj: { k: 'hits', v: 4, t: 'Take 4 Hits or Fewer' } },
   ],
 ];
 

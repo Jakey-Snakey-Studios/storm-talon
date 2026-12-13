@@ -51,6 +51,8 @@ function placeTown(t0, r) {
 const REALT = t => !!(W.real && t < W.real.len - 4);
 function realTown(t0) { // every lot painted on the ground gets its block, before anything else claims the spot
   for (const b of W.real.b) { if (b[1] < t0) continue; if (b[1] >= t0 + CL) break; spawnBuilding(b[0], b[1], b[2], { small: !!b[3] }) }
+  // oil missions: fuel tanks on the real storage tanks and well pads (Black Gold)
+  if (G.mis && G.mis.obj.k === 'fuel' && W.real.f) { let n = 0; for (const f of W.real.f) if (f[1] >= t0 && f[1] < t0 + CL && !isWater(f[0], f[1]) && n++ < 6) spawnGround('fuel', f[0], f[1]) }
 }
 // on a real strip vehicles go on the map's streets and drive along them; everything else stands clear of streets and
 // houses, squared to the nearest street like real lots

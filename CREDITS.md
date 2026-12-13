@@ -7,7 +7,7 @@ Original top-down air combat shooter. Gameplay inspired by classic 90s vertical 
 - Boats and the battleship: Kenney (kenney.nl) Watercraft Kit, CC0.
 - Explosion and smoke sprites: Kenney Explosion Pack and Smoke Particles, CC0.
 - Terrain, trees, rocks, vehicles, buildings, fortress and water are generated in code, except the Red Rock strip below.
-- Red Rock land (the Dust Devils mission, real/): heights from USGS 3DEP elevation (public domain) via AWS Terrain Tiles (Mapzen terrarium format); streets, buildings, water and parks © OpenStreetMap contributors, available under the Open Database License (openstreetmap.org/copyright). Baked by src/tools/real_strip.py; the place is renamed in the game.
+- Real land for every mission (real/): heights from USGS 3DEP (public domain) and other national elevation models (including Kartverket, Norway) via AWS Terrain Tiles (Mapzen terrarium format); streets, buildings, water and parks © OpenStreetMap contributors, available under the Open Database License (openstreetmap.org/copyright). Baked by src/tools/real_bake.py (places in src/tools/real_places.json); every place is renamed in the game.
 
 ## Music
 - Tanner Helland (github.com/tannerhelland/free-music), CC BY 4.0: Assault on Mist Castle, Retribution, Destiny.

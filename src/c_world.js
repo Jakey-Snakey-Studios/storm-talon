@@ -67,7 +67,7 @@ const W = { s: 0, spd: 7, biome: 'coast', B: BIOMES.coast, seed: 1, chunks: [], 
 const _c = new THREE.Color(), _c2 = new THREE.Color();
 function H01(x, t) { // 0..1 terrain field (a real-world strip when the mission has one, then back to the noise)
   const R = W.real;
-  if (R && t < R.len) { const h = W.B.sea + realY(x, t) / 12, k = clamp((R.len - t) / 60, 0, 1); return k >= 1 ? h : lerp(H01n(x, t), h, k) }
+  if (R && t < R.len) { const y = realY(x, t), h = W.B.sea + y / (y < 0 || W.biome === 'desert' ? 12 : 8), k = clamp((R.len - t) / 60, 0, 1); return k >= 1 ? h : lerp(H01n(x, t), h, k) }
   return H01n(x, t);
 }
 function H01n(x, t) {
@@ -266,7 +266,7 @@ function* buildChunkJob(ch, t0) {
   yield; P.needsUpdate = true; C.needsUpdate = true; AW.needsUpdate = true; AT.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
   yield;
   // trees and rocks: a few models per region, scattered on land, kept off the road and the shore
-  const r = RNG((t0 * 7 + W.seed * 991) | 0), REALC = W.real && t0 < W.real.len, set = REALC ? NATSET.coast : NATSET[W.biome], cnt = {};
+  const r = RNG((t0 * 7 + W.seed * 991) | 0), REALC = W.real && t0 < W.real.len, set = REALC && W.biome === 'desert' ? NATSET.coast : NATSET[W.biome], cnt = {};
   for (const k in NATG.im) cnt[k] = 0;
   const zo = -(t0 + CL / 2), ci = ch.ci;
   const put = (k, x, y, lz, s, rx = 0) => { const im = NATG.im[k]; if (!im || cnt[k] >= NATG.cap[k]) return; _q.setFromEuler(_eu.set(rx, r() * TAU, rx * .5)); _mx.compose(_pv.set(x, y, lz + zo), _q, _sv.set(s, s, s)); im.setMatrixAt(ci * NATG.cap[k] + cnt[k]++, _mx) };
