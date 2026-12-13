@@ -11,7 +11,7 @@ function startMission(sec, idx, mode = 'mission') {
   clearEnemies(); clearFx(); for (const k of PICKS) dropCrate(k); PICKS.length = 0; TIMERS.length = 0; if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null }
   const biome = mode === 'gauntlet' ? ['coast', 'desert', 'arctic'][rint(0, 2)] : SECTORS[sec].biome;
   W.spd = 7; W.seaT = m.boss === 'levi' ? m.len * 7 - 80 : 1e9; W.bias = m.obj.k === 'boats' ? -.12 : 0; W.landT = m.boss === 'crown' ? m.len * 7 - 60 : 1e9;
-  resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), 0);
+  resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), 0, mode === 'mission' && m.real ? REAL.cache[m.real] || null : null);
   // 0.9.6: only the strips near the start get targets now; the rest arrive as each new strip is built, so the opening
   // screen isn't carrying the whole mission's bases at once (it ran slow at the start and smoothed out as they scrolled away)
   for (const ch of W.chunks) if (ch.t0 < W.s + CL * 2.5) populate(ch.t0);
@@ -31,6 +31,7 @@ function placeTown(t0, r) {
   // 0.9.8: towns on every stage. Two or three blocks a strip: a row of buildings each side of the road (or a farm
   // cluster in the fields when the road is off screen), small sheds behind them, and now and then a fuel tank.
   if (!G.mis || t0 < 30) return;
+  if (W.real && t0 < W.real.len) return; // the real town went in first (populate)
   const lim = FIELD.vw / 2 / FIELD.k, blocks = 2 + (r() < .45 ? 1 : 0), road = W.biome !== 'arctic';
   const near = []; for (const e of ENEMIES) if (e.alive && !e.air && M.abs(e.tz - t0 - CL / 2) < CL) near.push(e); // no building on top of another, or on a base
   const ok = (x, tz, rr = 5.6) => !isWater(x, tz) && !isWater(x + 3, tz) && !isWater(x - 3, tz) && M.abs(x) < lim + 5 && !near.some(e => (e.x - x) ** 2 + (e.tz - tz) ** 2 < (e.bld ? rr * (e.bs || 1) : 4.5) ** 2);
@@ -46,7 +47,28 @@ function placeTown(t0, r) {
     }
   }
 }
+// a real strip's town: kit buildings on the real building spots (the biggest first), up to 22 a strip
+const REALT = t => !!(W.real && t < W.real.len - 4);
+function realTown(t0) { // every lot painted on the ground gets its block, before anything else claims the spot
+  for (const b of W.real.b) { if (b[1] < t0) continue; if (b[1] >= t0 + CL) break; spawnBuilding(b[0], b[1], b[2], { small: !!b[3] }) }
+}
+// on a real strip vehicles go on the map's streets and drive along them; everything else stands clear of streets and
+// houses, squared to the nearest street like real lots
+const RVEH = { tank: 1.8, truck: 2.6, stealth: 1.8, mammoth: 1.1, quad: 1.6 };
+function realPut(type, x, t, o = {}) {
+  if (RVEH[type] !== undefined) {
+    const st = realStreet(x, t, 10); if (!st) return null;
+    const back = M.random() < .5 ? -1 : 1, hx = st[2] * back, ht = st[3] * back;
+    return spawnGround(type, st[0], st[1], { ...o, mv: o.park ? 0 : RVEH[type], dir: M.atan2(hx, -ht), rf: !o.park });
+  }
+  for (const [dx, dt] of [[0, 0], [-2.5, 0], [2.5, 0], [0, -2.5], [0, 2.5]]) if (realHouse(x + dx, t + dt) || realRoad(x + dx, t + dt) > .3 || isWater(x + dx, t + dt)) return null;
+  if (realNearB(x, t, 6)) return null;
+  const e = spawnGround(type, x, t, o), st = realStreet(x, t, 14);
+  if (e && st && !e.mv) e.m.rotation.y = M.atan2(st[3], st[2]);
+  return e;
+}
 function populate(t0) {
+  if (W.real && t0 < W.real.len) realTown(t0);
   if (!G.mis || t0 < 40) return; // keep the first screen calm
   if (t0 > G.len * W.spd - 30 && G.mis.boss) return;
   const r = RNG((t0 * 13 + G.sec * 101 + G.idx * 7) | 0), dK = G.diff, B = W.biome;
@@ -62,6 +84,7 @@ function populate(t0) {
     } else {
       if (M.abs(x) > FIELD.vw / 2 / FIELD.k + 4) continue;
       if (G.mis.obj.k === 'fuel' && r() < .3) { spawnGround('fuel', x, tz); placed++; continue }
+      if (REALT(tz)) { const q = r(), type = q < .3 ? 'aa' : q < .5 ? 'tank' : q < .58 ? 'truck' : q < .66 ? 'stealth' : q < .74 ? 'radar' : q < .82 ? 'depot' : q < .9 ? 'containers' : 'bunker'; if (realPut(type, x, tz, { park: r() < .35 })) placed++; continue }
       const q = r(); let type = q < .24 ? 'aa' : q < .36 ? 'tank' : q < .44 ? 'bunker' : q < .5 ? 'radar' : q < .6 ? 'fuel' : q < .66 ? 'depot' : q < .73 ? 'containers' : q < .79 ? 'stealth' : q < .84 ? 'walker' : q < .88 ? 'chimney' : q < .92 ? 'solar' : q < .95 ? 'generator' : 'quad';
       if (type === 'quad' && dK < 1.3) type = 'aa';
       spawnGround(type, x, tz); placed++;
@@ -71,10 +94,12 @@ function populate(t0) {
   if (r() < .55 + dK * .1) {
     for (let k = 0; k < 10; k++) {
       const cx = (r() - .5) * (FIELD.vw - 6) / FIELD.k, ct = t0 + 6 + r() * (CL - 12);
-      let ok = true; for (const [ox, ot] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, 0]]) if (isWater(cx + ox, ct + ot) || M.abs(cx + ox - roadX(ct + ot)) < 4) { ok = false; break }
+      const RB = REALT(ct), st = RB && realStreet(cx, ct, 18), ca = st ? st[2] : 1, sa = st ? -st[3] : 0, rot = st ? M.atan2(st[3], st[2]) : 0;
+      let ok = true; for (const [ox, ot] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, 0], [-7, 0], [7, 0], [0, -7], [0, 7]]) { const px = cx + ox, pt = ct + ot;
+        if (isWater(px, pt) || M.abs(px - roadX(pt)) < 4 || (RB && (realHouse(px, pt) || realRoad(px, pt) > .3 || realNearB(px, pt, 5) || M.abs(realY(px, pt) - realY(cx, ct)) > 1))) { ok = false; break } }
       if (!ok) continue;
       const kind = pick(W.biome === 'desert' ? ['refinery', 'refinery', 'outpost', 'armor', 'power', 'lz', 'heavy'] : W.biome === 'arctic' ? ['outpost', 'airbase', 'armor', 'lz', 'citadel', 'heavy'] : ['airbase', 'outpost', 'refinery', 'armor', 'port', 'power', 'lz', 'citadel']);
-      const at = (t, dx, dt) => spawnGround(t, cx + dx, ct + dt);
+      const at = (t, dx, dt) => { const e = spawnGround(t, cx + dx * ca - dt * sa, ct + dx * sa + dt * ca); if (RB && !e.mv) e.m.rotation.y += rot; return e };
       if (kind === 'airbase') { at('hangar', 0, 0); at('aa', -6, 4); at('aa', 6, -4); at('fuel', 6, 4); at('truck', -5, -5).m.rotation.y = PI / 2 }
       else if (kind === 'refinery') { at('factory', -2, 0); at('fuel', 5.5, 3); at('fuel', 5.5, -3); at('silo', -7, -5); if (dK > 1.3) at('quad', 3, 7); else at('aa', 3, 7) }
       else if (kind === 'outpost') { at('bunker', 0, 0); at('depot', -6, 2); at('radar', 6, 3); at('aa', 0, -6) }
@@ -87,7 +112,7 @@ function populate(t0) {
       break;
     }
   }
-  if (r() < .25) { const x = (r() - .5) * (FIELD.vw + 10) / FIELD.k, tz = t0 + r() * CL; if (!isWater(x, tz) && M.abs(x - roadX(tz)) > 4) spawnGround(W.biome === 'desert' ? 'silo' : 'wind', x, tz) }
+  if (r() < .25) { const x = (r() - .5) * (FIELD.vw + 10) / FIELD.k, tz = t0 + r() * CL; if (!isWater(x, tz) && M.abs(x - roadX(tz)) > 4) { const k = W.biome === 'desert' ? 'silo' : 'wind'; if (REALT(tz)) realPut(k, x, tz); else spawnGround(k, x, tz) } }
   // patrols: squads of small vehicles and mechs crossing open ground, lots of little things to blow up
   if (ENEMIES.length < 55) for (let s = 0, sq = 1 + (r() < .45 + dK * .15 ? 1 : 0); s < sq; s++) for (let k = 0; k < 12; k++) {
     const cx = (r() - .5) * (FIELD.vw - 4) / FIELD.k, ct = t0 + 4 + r() * (CL - 8);
@@ -95,6 +120,7 @@ function populate(t0) {
     const kind = r(), dir = r() * TAU, n = 3 + M.floor(r() * (2 + dK));
     for (let i = 0; i < n; i++) { const a = dir + PI + (i - (n - 1) / 2) * .55, d = 2.6 + (i % 2) * 2.2, x = cx + M.sin(a) * d, tt = ct - M.cos(a) * d; if (isWater(x, tt)) continue;
       const type = kind < .3 ? (i === 0 && dK > 1.2 ? 'tank' : 'truck') : kind < .55 ? (i % 3 === 2 ? 'tank' : 'mech') : kind < .8 ? (i === 0 ? 'walker' : 'mech') : (i === 0 && dK > 1.5 ? 'mammoth' : 'stealth');
+      if (REALT(tt) && (realHouse(x, tt) || realNearB(x, tt, 5) || RVEH[type] !== undefined)) { if (RVEH[type] !== undefined) realPut(type, x, tt); continue }
       spawnGround(type, x, tt, { mv: type === 'mech' || type === 'walker' ? 1.3 : type === 'mammoth' ? 1.1 : type === 'tank' || type === 'stealth' ? 1.8 : 2.6, dir, land: 1 }) }
     break;
   }
@@ -107,7 +133,7 @@ function populate(t0) {
   if (B !== 'arctic' && r() < .4 + dK * .1) {
     const tz = t0 + r() * CL, rx = roadX(tz); if (!isWater(rx, tz) && M.abs(rx) < FIELD.vw / 2 / FIELD.k + 6) {
       const dir = r() < .5 ? 0 : PI, n = 2 + M.floor(r() * 3);
-      for (let i = 0; i < n; i++) { const tt = tz + i * 5 * (dir ? -1 : 1); if (isWater(roadX(tt), tt)) continue; spawnGround(i % 2 && dK > 1.4 ? 'tank' : 'truck', roadX(tt), tt, { mv: 2.2, dir }) }
+      for (let i = 0; i < n; i++) { const tt = tz + i * 5 * (dir ? -1 : 1); if (isWater(roadX(tt), tt)) continue; spawnGround(i % 2 && dK > 1.4 ? 'tank' : 'truck', roadX(tt), tt, { mv: 2.2, dir, rf: REALT(tt) }) }
     }
   }
   placeTown(t0, RNG((t0 * 31 + G.sec * 17 + G.idx * 5) | 0)); // last, so the town fills in round the bases

@@ -2,6 +2,14 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.10.0 — 2026-12-13 · Beta
+Jacob: "Could we use real world terrain as the texture and build buildings over it? It runs great on my phone, only a few slight twitches in the start", then "it needs to be alot sharper, and buildings and structures and vehicles need to align to the terrain design".
+- **Real land, first mission:** Dust Devils (Badlands) now flies a 9 km strip of a real Utah canyon, river and desert town, renamed Red Rock. Heights come from USGS elevation, and streets, houses, water and parks from OpenStreetMap, baked into a painted map (no satellite photos, so no blur or baked-in shadows). After the strip the usual made-up badlands take over.
+- **Sharp ground:** the painted map is 8 pixels a game unit on computers and 5 on phones, in 40-unit pieces; only the pieces near the screen sit on the graphics chip.
+- **Everything lines up with the map:** each town building stands on its own painted lot, turned the way the real house stands; tanks, trucks and convoys drive the real streets and follow their bends; guns, radars and bases stand clear of streets and houses, squared to the nearest street; trees grow where the map has parks, yards and river banks; rocks sit on real slopes, settled into the ground (no more floating).
+- **Fixed: scenery vanishing:** since 0.9.10 trees, rocks and buildings stopped drawing partway into every mission (their batched copies were left at the start of the map). Part of the 0.9.10 speed-up was really this bug; with it fixed, a busy Badlands frame on this studio PC is about 24 ms.
+- **Smoother start:** town blocks, ruins, rubble, trees, rocks and explosions are drawn once behind the loading screen, so their first appearance in a fight no longer hitches.
+
 ## 0.9.10 — 2026-12-13 · Beta
 Jacob: "It's sluggish on the pc."
 - **Scenery drawn only where it's needed:** since the 0.9.8 town, every tree, rock, building, ruin and rubble slot was drawn every frame, even empty slots and ones far off screen: about 2.8 million triangles a frame. Now only the copies in use and near the screen are drawn (about 0.7 million). On this studio PC's Intel graphics a busy Badlands frame went from about 45 ms to about 29 ms. Phones and iPads benefit too.

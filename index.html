@@ -741,12 +741,14 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
   <div><b>Explosions and smoke:</b> Kenney (Explosion Pack, Smoke Particles), CC0.</div>
   <div><b>Music:</b> Tanner Helland, "Assault on Mist Castle", "Retribution" and "Destiny", CC BY 4.0. Kevin MacLeod (incompetech.com), "Shiny Tech", CC BY 4.0.</div>
   <div><b>Sound effects:</b> Sonniss GDC game audio bundles (royalty-free), including Rescopic Sound (Sci-Fi Energy Weapons), BluezoneCorp (Sci Fi Weapon, Modern Cinematic Impact), Pole Position (Indoor Gun Acoustics 2, Metal Hit Sweeteners) and 344 Audio (Bass Drops).</div>
+  <div><b>Red Rock land (Dust Devils):</b> heights from USGS 3DEP elevation (public domain) via AWS Terrain Tiles; streets, buildings, water and parks © OpenStreetMap contributors, ODbL (openstreetmap.org/copyright).</div>
   <div><b>Textures:</b> ambientCG (CC0). <b>Sky lighting:</b> @pmndrs/assets HDRIs (CC0).</div>
   <div><b>More ships and tanks:</b> Helicopter Space Ship by VertaScan; MAX Delta DL Spaceship by miru302; Northstar Fighter Ship by bcfbox; Heavy VTOL Gunship by kirikom9000; Mammoth Tank Mk II by GoobNoob; Stealth Tank by artmanbox; Heavy Evil Mech Concept II by 3DWorkbench (Sketchfab, CC BY 4.0, adapted). <b>Trucks:</b> Jakey Snakey Studios street kit (Meshy).</div>
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.9.10:</b> smoother on computers: trees and town buildings are only drawn when they're near the screen, and slow computers pick a lighter picture on the title screen instead of after a mission.</div>
+  <div><b>What's New In 0.10.0:</b> Dust Devils is flown over real land: a real canyon, river and desert town (renamed Red Rock), with its real heights, streets and houses. The town's buildings stand on their real lots, tanks and trucks drive the real streets, and the ground is much sharper. Trees, rocks and buildings no longer vanish partway through a mission, and the start of a mission is smoother.</div>
+  <div><b>0.9.10:</b> smoother on computers: trees and town buildings are only drawn when they're near the screen, and slow computers pick a lighter picture on the title screen instead of after a mission.</div>
   <div><b>0.9.9:</b> explosions are now real rolling fire and smoke with a deep sub-bass thump; busy dogfights run smoother on the iPad (enemy planes drawn in shared batches); the game quietly eases off when a mission is going badly, so it can be finished; menus and the HUD fit a narrow window on a computer.</div>
   <div><b>0.9.8:</b> a serious new story and radio (Earth Defence Command, Overwatch and the Hive, newly voiced); towns along the roads whose buildings burn, then collapse into rubble; snow-laden pines in the arctic; recorded impact, collapse and switch sounds in place of the metallic pings; slimmer locked missions, sector tabs that never cut off, and a steady hangar ship picker.</div>
   <div style="opacity:.75">Jakey Snakey Studios · Version <span id="cVer"></span></div>
@@ -791,7 +793,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.9.10', VERSION_TAG = 'Beta';
+const VERSION = '0.10.0', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -1213,7 +1215,7 @@ const MISSIONS = [
     { n: 'Leviathan', d: 'Sink the flagship of their fleet.', len: 120, diff: 1.6, boss: 'levi', obj: { k: 'hits', v: 6, t: 'Take 6 Hits or Fewer' } },
   ],
   [
-    { n: 'Dust Devils', d: 'Armour columns hold the canyon roads.', len: 130, diff: 1.7, obj: { k: 'ground', v: 18, t: 'Destroy 18 Ground Targets' } },
+    { n: 'Dust Devils', d: 'Armour columns hold the canyon roads.', real: 'redrock', len: 130, diff: 1.7, obj: { k: 'ground', v: 18, t: 'Destroy 18 Ground Targets' } },
     { n: 'Black Gold', d: 'Burn the oil field and its guards.', len: 140, diff: 1.85, obj: { k: 'fuel', v: 10, t: 'Destroy 10 Fuel Tanks' } },
     { n: 'Mesa Run', d: 'Run the canyon under heavy flak.', len: 150, diff: 2, obj: { k: 'combo', v: 12, t: 'Reach a x12 Combo' } },
     { n: 'Sandstorm', d: 'Their bombers are up. Bring them down.', len: 155, diff: 2.15, obj: { k: 'air', v: 60, t: 'Down 60 Aircraft' } },
@@ -1417,7 +1419,12 @@ const BIOMES = {
 };
 const W = { s: 0, spd: 7, biome: 'coast', B: BIOMES.coast, seed: 1, chunks: [], next: 0, onChunk: null, t: 0 };
 const _c = new THREE.Color(), _c2 = new THREE.Color();
-function H01(x, t) { // 0..1 terrain field
+function H01(x, t) { // 0..1 terrain field (a real-world strip when the mission has one, then back to the noise)
+  const R = W.real;
+  if (R && t < R.len) { const h = W.B.sea + realY(x, t) / 12, k = clamp((R.len - t) / 60, 0, 1); return k >= 1 ? h : lerp(H01n(x, t), h, k) }
+  return H01n(x, t);
+}
+function H01n(x, t) {
   const B = W.biome, sd = W.seed * 13.7;
   if (B === 'desert') {
     const base = (fbm(x * .018 + sd, t * .018, 4) - .5) * 1.8 + .5;
@@ -1436,7 +1443,11 @@ function hY(h) { const sea = W.B.sea; return h < sea ? -(sea - h) * 12 : (h - se
 const W_SEA = () => W.B.sea;
 const groundY = (x, t) => M.max(0, hY(H01(x, t)));
 const isWater = (x, t) => H01(x, t) < W.B.sea + .005;
-const roadX = t => 26 * M.sin(t * .011 + W.seed) + 10 * M.sin(t * .027 + W.seed * 3);
+const roadX = t => {
+  const R = W.real;
+  if (R && t >= 0 && t < R.len - 2) { const i = t / 2, a = i | 0, v0 = R.road[a], v1 = R.road[a + 1]; return v0 == null || v1 == null ? 999 : v0 + (v1 - v0) * (i - a) }
+  return 26 * M.sin(t * .011 + W.seed) + 10 * M.sin(t * .027 + W.seed * 3);
+};
 function colAt(h) {
   const cs = W.B.cols; if (h >= cs[0][0] && h < cs[0][0] + .025) return _c.setHex(W.B.water[1]).lerp(_c2.setHex(cs[0][1]), (h - cs[0][0]) / .025); // soft wet edge
   if (h < cs[0][0]) { const d = clamp((cs[0][0] - h) / .12, 0, 1); return _c.setHex(W.B.water[1]).lerp(_c2.setHex(W.B.water[0]), d) }
@@ -1473,6 +1484,73 @@ terrMat.onBeforeCompile = sh => {
     { vec3 n1 = texture2D(nA, u1).xyz * vW.x + texture2D(nB, u1).xyz * vW.y + texture2D(nC, u1).xyz * vW.z;
       n1 = n1 * 2. - 1.; normal = normalize(normal + vec3(n1.x, n1.y, 0.) * 1.1); }`);
 };
+// ================= real-world strips (0.9.11, Jacob: "use real world terrain and build buildings over it") =================
+// A mission can fly a strip of a real place, renamed: heights from USGS elevation and roads, water, parks and building
+// spots from OpenStreetMap, baked by src/tools/real_strip.py into real/<key>_h.png (16-bit height, tree density),
+// real/<key>_c.webp (painted ground, 3 px a unit; _cs at 2 px for phones) and real/<key>.json (building spots, road line).
+// The painted ground is drawn with the biome's ground photo on top for close-up detail: two textures instead of six.
+const REAL = { cache: {} }, RU = { uSz: { value: new THREE.Vector3(75, 1000, 40) } };
+// one material per ground piece: they share one shader, each with its own sharp 40-unit picture of the map
+function realMatMake() {
+  const m = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0, envMapIntensity: .25 }), U = m.userData.U = { tR: { value: null }, uSeg: { value: 0 } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, TERR, RU, U);
+    sh.vertexShader = 'attribute vec2 aT; varying vec2 vT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = aT;');
+    sh.fragmentShader = `uniform sampler2D tR, tA, nA; uniform vec3 aA, uSz; uniform float uCl, uClAmt, uSeg; varying vec2 vT;
+  float th(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+  float tn2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x), mix(th(i+vec2(0,1)),th(i+vec2(1,1)),f.x), f.y); }
+  float tfbm(vec2 p){ return tn2(p)*.5 + tn2(p*2.03+7.)*.3 + tn2(p*4.1+3.)*.2; }
+  ` + sh.fragmentShader.replace('#include <map_fragment>', `
+    vec3 base = texture2D(tR, vec2((vT.x + uSz.x) / (2. * uSz.x), (vT.y - uSeg) / uSz.z)).rgb;
+    vec3 ta = texture2D(tA, vT / 5.0).rgb / aA;
+    diffuseColor.rgb = base * max(mix(vec3(1.), ta, .45), vec3(.4));
+    float cl = smoothstep(.5, .72, tfbm(vT * .011 + vec2(uCl * .02, uCl * .006)));
+    diffuseColor.rgb *= 1. - cl * uClAmt;`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    { vec3 n1 = texture2D(nA, vT / 5.0).xyz * 2. - 1.; normal = normalize(normal + vec3(n1.x, n1.y, 0.) * .6); }`);
+  };
+  m.customProgramCacheKey = () => 'realGround2';
+  return m;
+}
+function realY(x, t) {
+  const R = W.real, w = 2 * R.hw + 1, fx = clamp(x + R.hw, 0, w - 1.001), ft = clamp(t, 0, R.len - .001), ix = fx | 0, it = ft | 0, ax = fx - ix, at = ft - it, H = R.H, i = it * w + ix;
+  return (H[i] * (1 - ax) + H[i + 1] * ax) * (1 - at) + (H[i + w] * (1 - ax) + H[i + w + 1] * ax) * at;
+}
+// the ground mesh is flat triangles a unit apart: on a real cliff one exact point can sit a unit above the triangle under it,
+// so rocks and trees on a real strip sit on the lowest ground round them instead (sunk a touch, never floating)
+function realLow(x, t) { return M.min(realY(x, t), realY(x - 1, t), realY(x + 1, t), realY(x, t - 1), realY(x, t + 1)) }
+function realI(x, t) { const R = W.real, w = 2 * R.hw + 1; return M.round(clamp(t, 0, R.len)) * w + M.round(clamp(x + R.hw, 0, w - 1)) }
+function realV(x, t) { return W.real.V[realI(x, t)] / 255 }
+function realHouse(x, t) { return (W.real.K[realI(x, t)] & 64) > 0 }
+function realRoad(x, t) { // 0..1, how much of a street is here (any street on the map, not just the highway)
+  const R = W.real; if (t < 0 || t > R.len - 1 || M.abs(x) > R.hw - 1) return 0;
+  const w = 2 * R.hw + 1, fx = x + R.hw, ix = fx | 0, it = t | 0, ax = fx - ix, at = t - it, K = R.Rd, i = it * w + ix;
+  return (K[i] * (1 - ax) + K[i + 1] * ax) * (1 - at) + (K[i + w] * (1 - ax) + K[i + w + 1] * ax) * at;
+}
+// the nearest street to (x, t) within r units, and which way it runs there: [x, t, dx, dt] or null
+function realStreet(x, t, r = 9) {
+  let best = null;
+  for (let d = 0; d <= r && !best; d++) for (let k = 0, n = M.max(1, d * 6); k < n; k++) {
+    const a = k / n * TAU, px = x + M.sin(a) * d, pt = t + M.cos(a) * d;
+    if (realRoad(px, pt) > .6) { best = [px, pt]; break }
+  }
+  if (!best) return null;
+  let ba = 0, bv = -1; for (let k = 0; k < 16; k++) { const a = k / 16 * PI, v = realRoad(best[0] + M.sin(a) * 2.2, best[1] + M.cos(a) * 2.2) + realRoad(best[0] - M.sin(a) * 2.2, best[1] - M.cos(a) * 2.2); if (v > bv) { bv = v; ba = a } }
+  return [best[0], best[1], M.sin(ba), M.cos(ba)];
+}
+function realNearB(x, t, r) { const R = W.real; for (const b of R.b) if (M.abs(b[1] - t) < r && (b[0] - x) ** 2 + (b[1] - t) ** 2 < r * r) return true; return false }
+async function realLoad(key) {
+  if (REAL.cache[key]) return REAL.cache[key];
+  const base = 'real/' + key, R = await (await fetch(base + '.json')).json();
+  const bm = await createImageBitmap(await (await fetch(base + '_h.png')).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(bm, 0, 0);
+  const w = bm.width, h = bm.height, px = cx.getImageData(0, 0, w, h).data; R.H = new Float32Array(w * h); R.V = new Uint8Array(w * h); R.K = new Uint8Array(w * h); R.Rd = new Float32Array(w * h);
+  for (let r = 0; r < h; r++) { const o = (h - 1 - r) * w; for (let c = 0; c < w; c++) { const i = (r * w + c) * 4, b = px[i + 2]; R.H[o + c] = ((px[i] << 8) | px[i + 1]) / 65535 * R.yEnc[0] + R.yEnc[1]; R.V[o + c] = (b & 63) * 4; R.K[o + c] = b & 192; R.Rd[o + c] = b & 128 ? 1 : 0 } }
+  // the painted ground in 40-unit pieces: 8 px a unit (5 on phones), sent to the graphics chip only while a piece is on screen
+  R.tex = await Promise.all(Array.from({ length: R.segs }, (_, k) => texL.loadAsync(base + '/' + (IS_TOUCH ? 's' : 'c') + String(k).padStart(2, '0') + '.webp').then(t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = IS_TOUCH ? 2 : 4; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t })));
+  R.b.sort((a, b) => a[1] - b[1]); REAL.cache[key] = R; return R;
+}
 // the road: ambientCG asphalt and gravel shoulders with painted lines, laid as a strip along the route
 const ROADMAT = new THREE.MeshStandardMaterial({ roughness: .88, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, envMapIntensity: .25, color: 0xb8b4ac });
 const TEXSETS = { coast: ['Grass004', 'Ground037', 'Gravel043'], desert: ['Ground111', 'Ground031', 'Gravel043'], arctic: ['Concrete034', 'Ground031', 'Gravel043'] };
@@ -1501,8 +1579,16 @@ const _mx = new THREE.Matrix4(), _q = new THREE.Quaternion(), _sv = V3(), _pv = 
 // as a stutter every few seconds. The strip being built sits far up the track and stays hidden until it's done.
 let BASEP = null;
 function buildChunk(ch, t0) { const j = buildChunkJob(ch, t0); while (!j.next().done); }
+function chunkMat(ch, t0) {
+  const R = W.real, k = R && t0 + CL <= R.len + 1 ? M.floor(t0 / R.seg) : -1, tex = k >= 0 ? R.tex[k] : null;
+  if (ch.rTex && ch.rTex !== tex) ch.rTex.dispose(); // that piece is behind us: free its memory on the graphics chip
+  ch.rTex = tex;
+  if (!tex) { ch.m.material = terrMat; return }
+  const m = ch.rMat || (ch.rMat = realMatMake()); m.userData.U.tR.value = tex; m.userData.U.uSeg.value = k * R.seg; ch.m.material = m;
+  renderer.initTexture(tex); // upload while the piece is still off screen, not on its first frame in view
+}
 function* buildChunkJob(ch, t0) {
-  ch.t0 = t0; const g = ch.g, P = g.attributes.position, C = g.attributes.color, AW = g.attributes.aW, AT = g.attributes.aT, sea = W.B.sea;
+  ch.t0 = t0; chunkMat(ch, t0); const g = ch.g, P = g.attributes.position, C = g.attributes.color, AW = g.attributes.aW, AT = g.attributes.aT, sea = W.B.sea;
   if (!BASEP) { const base = new THREE.PlaneGeometry(CW, CL, NX, NZ); base.rotateX(-PI / 2); BASEP = base.attributes.position.clone(); base.dispose() } const BP = BASEP;
   const slice = M.ceil(P.count / 4);
   for (let i = 0; i < P.count; i++) {
@@ -1511,7 +1597,7 @@ function* buildChunkJob(ch, t0) {
     let h = H01(x, t);
     const rx = roadX(t), rd = M.abs(x - rx);
     let y = hY(h);
-    if (W.biome !== 'arctic' && rd < 7.5 && h > W.B.sea + .02) { const k = clamp((rd - 3.9) / 3.6, 0, 1), kk = k * k * (3 - 2 * k); y = lerp(M.max(.15, y * .3) - .08, y, kk); }
+    if (!W.real && W.biome !== 'arctic' && rd < 7.5 && h > W.B.sea + .02) { const k = clamp((rd - 3.9) / 3.6, 0, 1), kk = k * k * (3 - 2 * k); y = lerp(M.max(.15, y * .3) - .08, y, kk); }
     P.setXYZ(i, x, y, lz);
     const c = colAt(h), road = W.biome !== 'arctic' && rd < 2.8 && h > sea + .02;
     // layer weights: A and B swap by a slow noise, C on beaches, mesas, peaks and the sea floor
@@ -1525,7 +1611,7 @@ function* buildChunkJob(ch, t0) {
   // road strip: 6 units wide, hidden where the route crosses water or in the arctic
   { const R = ch.road, rp = R.geometry.attributes.position, ru = R.geometry.attributes.uv; let any = false;
     for (let i = 0; i < 41; i++) {
-      const lz = CL / 2 - i, t = t0 + i, x = roadX(t), dx = (roadX(t + .5) - roadX(t - .5)), nl = M.hypot(1, dx), on = W.biome !== 'arctic' && !isWater(x, t) && !isWater(x - 2, t) && !isWater(x + 2, t);
+      const lz = CL / 2 - i, t = t0 + i, x = roadX(t), dx = (roadX(t + .5) - roadX(t - .5)), nl = M.hypot(1, dx), on = !(W.real && t < W.real.len) && W.biome !== 'arctic' && !isWater(x, t) && !isWater(x - 2, t) && !isWater(x + 2, t);
       const hw = on ? 3 : 0, nx = 1 / nl, nz = dx / nl, y = M.max(.15, hY(H01(x, t)) * .3) + .06; any = any || on;
       rp.setXYZ(i * 2, x - nx * hw, y, lz - nz * hw); rp.setXYZ(i * 2 + 1, x + nx * hw, y, lz + nz * hw);
       ru.setXY(i * 2, 0, t / 6); ru.setXY(i * 2 + 1, 1, t / 6);
@@ -1534,23 +1620,23 @@ function* buildChunkJob(ch, t0) {
   yield; P.needsUpdate = true; C.needsUpdate = true; AW.needsUpdate = true; AT.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
   yield;
   // trees and rocks: a few models per region, scattered on land, kept off the road and the shore
-  const r = RNG((t0 * 7 + W.seed * 991) | 0), set = NATSET[W.biome], cnt = {};
+  const r = RNG((t0 * 7 + W.seed * 991) | 0), REALC = W.real && t0 < W.real.len, set = REALC ? NATSET.coast : NATSET[W.biome], cnt = {};
   for (const k in NATG.im) cnt[k] = 0;
   const zo = -(t0 + CL / 2), ci = ch.ci;
   const put = (k, x, y, lz, s, rx = 0) => { const im = NATG.im[k]; if (!im || cnt[k] >= NATG.cap[k]) return; _q.setFromEuler(_eu.set(rx, r() * TAU, rx * .5)); _mx.compose(_pv.set(x, y, lz + zo), _q, _sv.set(s, s, s)); im.setMatrixAt(ci * NATG.cap[k] + cnt[k]++, _mx) };
   for (let k = 0; k < 220; k++) {
     const x = (r() - .5) * CW, lz = (r() - .5) * CL, t = t0 + CL / 2 - lz, h = H01(x, t);
     if (h < W.B.sea + .05 || h > .86 || M.abs(x - roadX(t)) < 4) continue;
-    const dens = W.B.tree * (W.biome === 'coast' ? clamp((h - .52) * 5, 0, 1) : 1);
+    const dens = REALC ? (realNearB(x, t, 6) ? 0 : realV(x, t) * 1.4) : W.B.tree * (W.biome === 'coast' ? clamp((h - .52) * 5, 0, 1) : 1);
     if (r() > dens) continue;
     // clumps: most trees grow near another one
     const n = r() < .5 ? 1 : 2 + M.floor(r() * 3);
-    for (let i = 0; i < n; i++) { const xx = x + (i ? rnd(-3, 3) : 0), zz = lz + (i ? rnd(-3, 3) : 0), tt = t0 + CL / 2 - zz, hh = H01(xx, tt); if (hh < W.B.sea + .05 || M.abs(xx - roadX(tt)) < 4) continue; put(set.t[M.floor(r() * set.t.length)], xx, hY(hh) - .2, zz, NAT_H * (.75 + r() * .5)) }
+    for (let i = 0; i < n; i++) { const xx = x + (i ? rnd(-3, 3) : 0), zz = lz + (i ? rnd(-3, 3) : 0), tt = t0 + CL / 2 - zz, hh = H01(xx, tt); if (hh < W.B.sea + .05 || M.abs(xx - roadX(tt)) < 4) continue; put(set.t[M.floor(r() * set.t.length)], xx, (REALC ? realLow(xx, tt) : hY(hh)) - .2, zz, NAT_H * (.75 + r() * .5)) }
   }
   for (let k = 0; k < 40; k++) {
     const x = (r() - .5) * CW, lz = (r() - .5) * CL, t = t0 + CL / 2 - lz, h = H01(x, t);
-    if (h < W.B.sea + .03 || r() > W.B.rock * 1.6 + .1 || M.abs(x - roadX(t)) < 3.5) continue;
-    put(set.r[M.floor(r() * set.r.length)], x, hY(h) - .3, lz, (.9 + r() * 1.6), r() * .3);
+    if (h < W.B.sea + .03 || r() > W.B.rock * 1.6 + .1 || M.abs(x - roadX(t)) < 3.5 || (REALC && (M.abs(realY(x + 2, t) - realY(x - 2, t)) + M.abs(realY(x, t + 2) - realY(x, t - 2)) < 1.4 || realV(x, t) > .1))) continue;
+    put(set.r[M.floor(r() * set.r.length)], x, (REALC ? realLow(x, t) - .15 : hY(h)) - .3, lz, (.9 + r() * 1.6), r() * .3);
   }
   for (const k in NATG.im) { const im = NATG.im[k], c = NATG.cap[k], n = cnt[k] || 0; for (let i = n; i < c; i++) im.setMatrixAt(ci * c + i, ZEROM); NATG.used[k][ci] = n; im.visible = NATG.used[k].some(v => v > 0); im.instanceMatrix.needsUpdate = true }
 }
@@ -1662,8 +1748,9 @@ function setBiome(b, seed) {
   waterMat.uniforms.uDeep.value.setHex(W.B.water[0]); waterMat.uniforms.uShal.value.setHex(W.B.water[1]);
   hemi.groundColor.setHex(b === 'arctic' ? 0x9fb4c8 : b === 'desert' ? 0x8a6a44 : 0x4a5a3a);
 }
-function resetWorld(b, seed, s = 0) {
-  setBiome(b, seed); W.s = s; W.t = 0;
+function resetWorld(b, seed, s = 0, real = null) {
+  setBiome(b, seed); W.s = s; W.t = 0; W.real = real;
+  if (real) RU.uSz.value.set(real.hw, real.len, real.seg)
   // 6 chunks: the tilted camera sees far up the screen, so keep plenty built ahead (5 left the top edge popping in)
   if (!W.chunks.length) for (let i = 0; i < 6; i++) W.chunks.push(makeChunk());
   W.next = M.floor((s - 50) / CL) * CL;
@@ -2987,8 +3074,9 @@ function packTag(src) {
   scene.add(tw); src.layers.set(IBL); src.userData.pk = tw;
   PK.push({ src, tw, r: src.geometry.boundingSphere.radius, key: '', mv: -1, cv: -1 });
 }
+let PKHOLD = false;
 function packFill() {
-  if (!PK.length && !NATG.root) return;
+  if (PKHOLD || (!PK.length && !NATG.root)) return;
   if (NATG.root) for (const c of NATG.root.children) if (c.isInstancedMesh) packTag(c);
   if (typeof BLD !== 'undefined' && BLD.root) for (const c of BLD.root.children) if (c.isInstancedMesh) packTag(c);
   camera.updateMatrixWorld(); _pkF.setFromProjectionMatrix(_pkM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -2996,7 +3084,7 @@ function packFill() {
     const { src, tw } = k; let on = src.visible; for (let p = src.parent; on && p && p !== scene; p = p.parent) on = p.visible;
     if (!on) { tw.visible = false; continue }
     if (src.instanceColor && !tw.instanceColor) { tw.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(src.instanceMatrix.count * 3), 3); k.cv = -1 }
-    src.updateMatrixWorld(); tw.matrixWorld.copy(src.matrixWorld);
+    src.updateMatrixWorld(); tw.matrix.copy(src.matrixWorld); tw.matrixWorld.copy(src.matrixWorld); // the twin hangs off the scene: its own matrix must carry the move too, or the render's matrix pass puts it back at the origin
     const a = src.instanceMatrix.array, n = src.count, sw = src.matrixWorld.elements, idx = [];
     for (let i = 0; i < n; i++) {
       const o = i * 16, sx = a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2]; if (sx < 1e-8) continue; // an empty slot
@@ -3210,7 +3298,13 @@ function updateGround(e, dt) {
   if (e.mv) {
     const nz = e.tz - M.cos(e.dir) * e.mv * dt, nx = e.x + M.sin(e.dir) * e.mv * dt;
     // boats stay on the water: about to touch the shore (checked a hull length ahead), they turn round
-    if (e.water && !(isWater(nx + M.sin(e.dir) * 3, nz - M.cos(e.dir) * 3) && isWater(nx, nz))) { e.dir += PI + rnd(-.5, .5); e.wT = (e.wT || 0) + 1; if (e.wT > 40 && !isWater(e.x, e.tz)) e.mv = 0 }
+    if (e.o.rf && W.real) { // driving the real streets: look ahead along a few headings and keep to the road (turns round at a dead end)
+      let bd = e.dir, bs = -1; for (let k = -4; k <= 4; k++) { const a = e.dir + k * .3, v = realRoad(e.x + M.sin(a) * 2.2, e.tz - M.cos(a) * 2.2) - M.abs(k) * .04; if (v > bs) { bs = v; bd = a } }
+      if (bs < .25) bd = e.dir + PI;
+      e.dir += M.atan2(M.sin(bd - e.dir), M.cos(bd - e.dir)) * M.min(1, dt * 6); e.m.rotation.y = e.dir;
+      e.x += M.sin(e.dir) * e.mv * dt; e.tz -= M.cos(e.dir) * e.mv * dt;
+    }
+    else if (e.water && !(isWater(nx + M.sin(e.dir) * 3, nz - M.cos(e.dir) * 3) && isWater(nx, nz))) { e.dir += PI + rnd(-.5, .5); e.wT = (e.wT || 0) + 1; if (e.wT > 40 && !isWater(e.x, e.tz)) e.mv = 0 }
     else if (!e.water && isWater(nx + M.sin(e.dir) * 2.5, nz - M.cos(e.dir) * 2.5)) { e.dir += PI * .6 + rnd(-.4, .4); e.m.rotation.y = e.type === 'mech' || e.type === 'walker' ? PI - e.dir : e.dir }
     else { e.tz = nz; e.x = nx }
     if (!e.water) e.y = groundY(e.x, e.tz)
@@ -3560,7 +3654,7 @@ function startMission(sec, idx, mode = 'mission') {
   clearEnemies(); clearFx(); for (const k of PICKS) dropCrate(k); PICKS.length = 0; TIMERS.length = 0; if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null }
   const biome = mode === 'gauntlet' ? ['coast', 'desert', 'arctic'][rint(0, 2)] : SECTORS[sec].biome;
   W.spd = 7; W.seaT = m.boss === 'levi' ? m.len * 7 - 80 : 1e9; W.bias = m.obj.k === 'boats' ? -.12 : 0; W.landT = m.boss === 'crown' ? m.len * 7 - 60 : 1e9;
-  resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), 0);
+  resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), 0, mode === 'mission' && m.real ? REAL.cache[m.real] || null : null);
   // 0.9.6: only the strips near the start get targets now; the rest arrive as each new strip is built, so the opening
   // screen isn't carrying the whole mission's bases at once (it ran slow at the start and smoothed out as they scrolled away)
   for (const ch of W.chunks) if (ch.t0 < W.s + CL * 2.5) populate(ch.t0);
@@ -3580,6 +3674,7 @@ function placeTown(t0, r) {
   // 0.9.8: towns on every stage. Two or three blocks a strip: a row of buildings each side of the road (or a farm
   // cluster in the fields when the road is off screen), small sheds behind them, and now and then a fuel tank.
   if (!G.mis || t0 < 30) return;
+  if (W.real && t0 < W.real.len) return; // the real town went in first (populate)
   const lim = FIELD.vw / 2 / FIELD.k, blocks = 2 + (r() < .45 ? 1 : 0), road = W.biome !== 'arctic';
   const near = []; for (const e of ENEMIES) if (e.alive && !e.air && M.abs(e.tz - t0 - CL / 2) < CL) near.push(e); // no building on top of another, or on a base
   const ok = (x, tz, rr = 5.6) => !isWater(x, tz) && !isWater(x + 3, tz) && !isWater(x - 3, tz) && M.abs(x) < lim + 5 && !near.some(e => (e.x - x) ** 2 + (e.tz - tz) ** 2 < (e.bld ? rr * (e.bs || 1) : 4.5) ** 2);
@@ -3595,7 +3690,28 @@ function placeTown(t0, r) {
     }
   }
 }
+// a real strip's town: kit buildings on the real building spots (the biggest first), up to 22 a strip
+const REALT = t => !!(W.real && t < W.real.len - 4);
+function realTown(t0) { // every lot painted on the ground gets its block, before anything else claims the spot
+  for (const b of W.real.b) { if (b[1] < t0) continue; if (b[1] >= t0 + CL) break; spawnBuilding(b[0], b[1], b[2], { small: !!b[3] }) }
+}
+// on a real strip vehicles go on the map's streets and drive along them; everything else stands clear of streets and
+// houses, squared to the nearest street like real lots
+const RVEH = { tank: 1.8, truck: 2.6, stealth: 1.8, mammoth: 1.1, quad: 1.6 };
+function realPut(type, x, t, o = {}) {
+  if (RVEH[type] !== undefined) {
+    const st = realStreet(x, t, 10); if (!st) return null;
+    const back = M.random() < .5 ? -1 : 1, hx = st[2] * back, ht = st[3] * back;
+    return spawnGround(type, st[0], st[1], { ...o, mv: o.park ? 0 : RVEH[type], dir: M.atan2(hx, -ht), rf: !o.park });
+  }
+  for (const [dx, dt] of [[0, 0], [-2.5, 0], [2.5, 0], [0, -2.5], [0, 2.5]]) if (realHouse(x + dx, t + dt) || realRoad(x + dx, t + dt) > .3 || isWater(x + dx, t + dt)) return null;
+  if (realNearB(x, t, 6)) return null;
+  const e = spawnGround(type, x, t, o), st = realStreet(x, t, 14);
+  if (e && st && !e.mv) e.m.rotation.y = M.atan2(st[3], st[2]);
+  return e;
+}
 function populate(t0) {
+  if (W.real && t0 < W.real.len) realTown(t0);
   if (!G.mis || t0 < 40) return; // keep the first screen calm
   if (t0 > G.len * W.spd - 30 && G.mis.boss) return;
   const r = RNG((t0 * 13 + G.sec * 101 + G.idx * 7) | 0), dK = G.diff, B = W.biome;
@@ -3611,6 +3727,7 @@ function populate(t0) {
     } else {
       if (M.abs(x) > FIELD.vw / 2 / FIELD.k + 4) continue;
       if (G.mis.obj.k === 'fuel' && r() < .3) { spawnGround('fuel', x, tz); placed++; continue }
+      if (REALT(tz)) { const q = r(), type = q < .3 ? 'aa' : q < .5 ? 'tank' : q < .58 ? 'truck' : q < .66 ? 'stealth' : q < .74 ? 'radar' : q < .82 ? 'depot' : q < .9 ? 'containers' : 'bunker'; if (realPut(type, x, tz, { park: r() < .35 })) placed++; continue }
       const q = r(); let type = q < .24 ? 'aa' : q < .36 ? 'tank' : q < .44 ? 'bunker' : q < .5 ? 'radar' : q < .6 ? 'fuel' : q < .66 ? 'depot' : q < .73 ? 'containers' : q < .79 ? 'stealth' : q < .84 ? 'walker' : q < .88 ? 'chimney' : q < .92 ? 'solar' : q < .95 ? 'generator' : 'quad';
       if (type === 'quad' && dK < 1.3) type = 'aa';
       spawnGround(type, x, tz); placed++;
@@ -3620,10 +3737,12 @@ function populate(t0) {
   if (r() < .55 + dK * .1) {
     for (let k = 0; k < 10; k++) {
       const cx = (r() - .5) * (FIELD.vw - 6) / FIELD.k, ct = t0 + 6 + r() * (CL - 12);
-      let ok = true; for (const [ox, ot] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, 0]]) if (isWater(cx + ox, ct + ot) || M.abs(cx + ox - roadX(ct + ot)) < 4) { ok = false; break }
+      const RB = REALT(ct), st = RB && realStreet(cx, ct, 18), ca = st ? st[2] : 1, sa = st ? -st[3] : 0, rot = st ? M.atan2(st[3], st[2]) : 0;
+      let ok = true; for (const [ox, ot] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, 0], [-7, 0], [7, 0], [0, -7], [0, 7]]) { const px = cx + ox, pt = ct + ot;
+        if (isWater(px, pt) || M.abs(px - roadX(pt)) < 4 || (RB && (realHouse(px, pt) || realRoad(px, pt) > .3 || realNearB(px, pt, 5) || M.abs(realY(px, pt) - realY(cx, ct)) > 1))) { ok = false; break } }
       if (!ok) continue;
       const kind = pick(W.biome === 'desert' ? ['refinery', 'refinery', 'outpost', 'armor', 'power', 'lz', 'heavy'] : W.biome === 'arctic' ? ['outpost', 'airbase', 'armor', 'lz', 'citadel', 'heavy'] : ['airbase', 'outpost', 'refinery', 'armor', 'port', 'power', 'lz', 'citadel']);
-      const at = (t, dx, dt) => spawnGround(t, cx + dx, ct + dt);
+      const at = (t, dx, dt) => { const e = spawnGround(t, cx + dx * ca - dt * sa, ct + dx * sa + dt * ca); if (RB && !e.mv) e.m.rotation.y += rot; return e };
       if (kind === 'airbase') { at('hangar', 0, 0); at('aa', -6, 4); at('aa', 6, -4); at('fuel', 6, 4); at('truck', -5, -5).m.rotation.y = PI / 2 }
       else if (kind === 'refinery') { at('factory', -2, 0); at('fuel', 5.5, 3); at('fuel', 5.5, -3); at('silo', -7, -5); if (dK > 1.3) at('quad', 3, 7); else at('aa', 3, 7) }
       else if (kind === 'outpost') { at('bunker', 0, 0); at('depot', -6, 2); at('radar', 6, 3); at('aa', 0, -6) }
@@ -3636,7 +3755,7 @@ function populate(t0) {
       break;
     }
   }
-  if (r() < .25) { const x = (r() - .5) * (FIELD.vw + 10) / FIELD.k, tz = t0 + r() * CL; if (!isWater(x, tz) && M.abs(x - roadX(tz)) > 4) spawnGround(W.biome === 'desert' ? 'silo' : 'wind', x, tz) }
+  if (r() < .25) { const x = (r() - .5) * (FIELD.vw + 10) / FIELD.k, tz = t0 + r() * CL; if (!isWater(x, tz) && M.abs(x - roadX(tz)) > 4) { const k = W.biome === 'desert' ? 'silo' : 'wind'; if (REALT(tz)) realPut(k, x, tz); else spawnGround(k, x, tz) } }
   // patrols: squads of small vehicles and mechs crossing open ground, lots of little things to blow up
   if (ENEMIES.length < 55) for (let s = 0, sq = 1 + (r() < .45 + dK * .15 ? 1 : 0); s < sq; s++) for (let k = 0; k < 12; k++) {
     const cx = (r() - .5) * (FIELD.vw - 4) / FIELD.k, ct = t0 + 4 + r() * (CL - 8);
@@ -3644,6 +3763,7 @@ function populate(t0) {
     const kind = r(), dir = r() * TAU, n = 3 + M.floor(r() * (2 + dK));
     for (let i = 0; i < n; i++) { const a = dir + PI + (i - (n - 1) / 2) * .55, d = 2.6 + (i % 2) * 2.2, x = cx + M.sin(a) * d, tt = ct - M.cos(a) * d; if (isWater(x, tt)) continue;
       const type = kind < .3 ? (i === 0 && dK > 1.2 ? 'tank' : 'truck') : kind < .55 ? (i % 3 === 2 ? 'tank' : 'mech') : kind < .8 ? (i === 0 ? 'walker' : 'mech') : (i === 0 && dK > 1.5 ? 'mammoth' : 'stealth');
+      if (REALT(tt) && (realHouse(x, tt) || realNearB(x, tt, 5) || RVEH[type] !== undefined)) { if (RVEH[type] !== undefined) realPut(type, x, tt); continue }
       spawnGround(type, x, tt, { mv: type === 'mech' || type === 'walker' ? 1.3 : type === 'mammoth' ? 1.1 : type === 'tank' || type === 'stealth' ? 1.8 : 2.6, dir, land: 1 }) }
     break;
   }
@@ -3656,7 +3776,7 @@ function populate(t0) {
   if (B !== 'arctic' && r() < .4 + dK * .1) {
     const tz = t0 + r() * CL, rx = roadX(tz); if (!isWater(rx, tz) && M.abs(rx) < FIELD.vw / 2 / FIELD.k + 6) {
       const dir = r() < .5 ? 0 : PI, n = 2 + M.floor(r() * 3);
-      for (let i = 0; i < n; i++) { const tt = tz + i * 5 * (dir ? -1 : 1); if (isWater(roadX(tt), tt)) continue; spawnGround(i % 2 && dK > 1.4 ? 'tank' : 'truck', roadX(tt), tt, { mv: 2.2, dir }) }
+      for (let i = 0; i < n; i++) { const tt = tz + i * 5 * (dir ? -1 : 1); if (isWater(roadX(tt), tt)) continue; spawnGround(i % 2 && dK > 1.4 ? 'tank' : 'truck', roadX(tt), tt, { mv: 2.2, dir, rf: REALT(tt) }) }
     }
   }
   placeTown(t0, RNG((t0 * 31 + G.sec * 17 + G.idx * 5) | 0)); // last, so the town fills in round the bases
@@ -4067,10 +4187,11 @@ async function launch(mode, sec, idx) {
   $('ldTip').textContent = pick(TIPS); $('ldBar').style.width = '30%'; $('ldPic').style.display = 'none';
   $('result').classList.remove('on'); $('pause').classList.remove('on');
   await new Promise(r => setTimeout(r, 320));
+  if (m && m.real && mode === 'mission') try { await realLoad(m.real) } catch (e) { console.warn('real strip', e) } // falls back to the usual land
   startMission(sec, idx, mode); G.hold = true;
   // warm up: draw a few frames hidden behind the loading screen so the first fight doesn't hitch
   for (const s of ['boom', 'bigboom', 'cannon', 'laser']) if (!SFX[s]) await loadSfx(s);
-  warmUp(); renderer.compile(scene, camera); $('ldBar').style.width = '70%';
+  warmUp(); warmScenery(); renderer.compile(scene, camera); $('ldBar').style.width = '70%';
   for (let i = 0; i < 6; i++) { renderMain(); await new Promise(r => requestAnimationFrame(r)) }
   $('ldBar').style.width = '100%'; await new Promise(r => setTimeout(r, 380));
   for (const e of document.querySelectorAll('.scr')) e.classList.toggle('on', e.id === 'hud' || e.id === 'load'); SCREEN = 'hud';
@@ -4329,6 +4450,18 @@ if (window.JSSCTL) JSSCTL.skin({ theme: 'storm', buttons: {
 // behind the loading screen, then removed. Before this, the first tank, walker or gunship of a mission compiled its
 // shaders and uploaded its pictures mid-fight: a hitch of a tenth of a second or more on the iPad, the "choppy" feel.
 let warmed = 0;
+// 0.9.11 (Jacob: "only a few slight twitches in the start" on the phone): town blocks, ruins, rubble, trees, rocks and
+// the explosion layers each had their shaders built and textures sent to the graphics chip the first time they showed
+// up mid-fight. Every launch now draws each of them once behind the loading screen (cheap after the first time).
+function warmScenery() {
+  try { bldInit() } catch (e) { }
+  packFill(); const set = [];
+  for (const k of PK) { const tw = k.tw; set.push([tw, tw.visible, tw.count]); tw.visible = true; tw.count = M.max(1, tw.count) }
+  const fx = P.z - 4; boom(0, AIR, fx, 1.6, 1); shockwave(0, AIR, fx, 8); updateFx(1 / 60);
+  PKHOLD = true; renderer.compile(scene, camera); renderMain(); renderMain(); PKHOLD = false;
+  for (const [tw, v, c] of set) { tw.visible = v; tw.count = c }
+  clearFx();
+}
 function warmUp() {
   if (warmed > 2) return; warmed++;
   const keep = ENEMIES.slice(), sp = G.spawned, made = [], z0 = W.s - (P.z - 6);
@@ -5082,7 +5215,7 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) { P.z = FIELD.hz * .62; if (SCREEN === 'title' || SCREEN === 'load') titleSpot() } };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, boom, updateFx, get EXF() { return EXF }, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) }, step, renderMain, get POST() { return POST }, scene, camera, placeTown, populate, BLD, bldDamage, killEnemy };
+window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, boom, updateFx, get EXF() { return EXF }, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) }, step, renderMain, get POST() { return POST }, scene, camera, placeTown, populate, BLD, bldDamage, killEnemy, bldInit, get REAL() { return REAL }, realY, realRoad, realStreet, launch };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });
 
 // ================= on-device Benchmark (#bench, 0.9.6) =================

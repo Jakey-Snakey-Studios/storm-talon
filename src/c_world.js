@@ -65,7 +65,12 @@ const BIOMES = {
 };
 const W = { s: 0, spd: 7, biome: 'coast', B: BIOMES.coast, seed: 1, chunks: [], next: 0, onChunk: null, t: 0 };
 const _c = new THREE.Color(), _c2 = new THREE.Color();
-function H01(x, t) { // 0..1 terrain field
+function H01(x, t) { // 0..1 terrain field (a real-world strip when the mission has one, then back to the noise)
+  const R = W.real;
+  if (R && t < R.len) { const h = W.B.sea + realY(x, t) / 12, k = clamp((R.len - t) / 60, 0, 1); return k >= 1 ? h : lerp(H01n(x, t), h, k) }
+  return H01n(x, t);
+}
+function H01n(x, t) {
   const B = W.biome, sd = W.seed * 13.7;
   if (B === 'desert') {
     const base = (fbm(x * .018 + sd, t * .018, 4) - .5) * 1.8 + .5;
@@ -84,7 +89,11 @@ function hY(h) { const sea = W.B.sea; return h < sea ? -(sea - h) * 12 : (h - se
 const W_SEA = () => W.B.sea;
 const groundY = (x, t) => M.max(0, hY(H01(x, t)));
 const isWater = (x, t) => H01(x, t) < W.B.sea + .005;
-const roadX = t => 26 * M.sin(t * .011 + W.seed) + 10 * M.sin(t * .027 + W.seed * 3);
+const roadX = t => {
+  const R = W.real;
+  if (R && t >= 0 && t < R.len - 2) { const i = t / 2, a = i | 0, v0 = R.road[a], v1 = R.road[a + 1]; return v0 == null || v1 == null ? 999 : v0 + (v1 - v0) * (i - a) }
+  return 26 * M.sin(t * .011 + W.seed) + 10 * M.sin(t * .027 + W.seed * 3);
+};
 function colAt(h) {
   const cs = W.B.cols; if (h >= cs[0][0] && h < cs[0][0] + .025) return _c.setHex(W.B.water[1]).lerp(_c2.setHex(cs[0][1]), (h - cs[0][0]) / .025); // soft wet edge
   if (h < cs[0][0]) { const d = clamp((cs[0][0] - h) / .12, 0, 1); return _c.setHex(W.B.water[1]).lerp(_c2.setHex(W.B.water[0]), d) }
@@ -121,6 +130,73 @@ terrMat.onBeforeCompile = sh => {
     { vec3 n1 = texture2D(nA, u1).xyz * vW.x + texture2D(nB, u1).xyz * vW.y + texture2D(nC, u1).xyz * vW.z;
       n1 = n1 * 2. - 1.; normal = normalize(normal + vec3(n1.x, n1.y, 0.) * 1.1); }`);
 };
+// ================= real-world strips (0.9.11, Jacob: "use real world terrain and build buildings over it") =================
+// A mission can fly a strip of a real place, renamed: heights from USGS elevation and roads, water, parks and building
+// spots from OpenStreetMap, baked by src/tools/real_strip.py into real/<key>_h.png (16-bit height, tree density),
+// real/<key>_c.webp (painted ground, 3 px a unit; _cs at 2 px for phones) and real/<key>.json (building spots, road line).
+// The painted ground is drawn with the biome's ground photo on top for close-up detail: two textures instead of six.
+const REAL = { cache: {} }, RU = { uSz: { value: new THREE.Vector3(75, 1000, 40) } };
+// one material per ground piece: they share one shader, each with its own sharp 40-unit picture of the map
+function realMatMake() {
+  const m = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0, envMapIntensity: .25 }), U = m.userData.U = { tR: { value: null }, uSeg: { value: 0 } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, TERR, RU, U);
+    sh.vertexShader = 'attribute vec2 aT; varying vec2 vT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = aT;');
+    sh.fragmentShader = `uniform sampler2D tR, tA, nA; uniform vec3 aA, uSz; uniform float uCl, uClAmt, uSeg; varying vec2 vT;
+  float th(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+  float tn2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x), mix(th(i+vec2(0,1)),th(i+vec2(1,1)),f.x), f.y); }
+  float tfbm(vec2 p){ return tn2(p)*.5 + tn2(p*2.03+7.)*.3 + tn2(p*4.1+3.)*.2; }
+  ` + sh.fragmentShader.replace('#include <map_fragment>', `
+    vec3 base = texture2D(tR, vec2((vT.x + uSz.x) / (2. * uSz.x), (vT.y - uSeg) / uSz.z)).rgb;
+    vec3 ta = texture2D(tA, vT / 5.0).rgb / aA;
+    diffuseColor.rgb = base * max(mix(vec3(1.), ta, .45), vec3(.4));
+    float cl = smoothstep(.5, .72, tfbm(vT * .011 + vec2(uCl * .02, uCl * .006)));
+    diffuseColor.rgb *= 1. - cl * uClAmt;`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    { vec3 n1 = texture2D(nA, vT / 5.0).xyz * 2. - 1.; normal = normalize(normal + vec3(n1.x, n1.y, 0.) * .6); }`);
+  };
+  m.customProgramCacheKey = () => 'realGround2';
+  return m;
+}
+function realY(x, t) {
+  const R = W.real, w = 2 * R.hw + 1, fx = clamp(x + R.hw, 0, w - 1.001), ft = clamp(t, 0, R.len - .001), ix = fx | 0, it = ft | 0, ax = fx - ix, at = ft - it, H = R.H, i = it * w + ix;
+  return (H[i] * (1 - ax) + H[i + 1] * ax) * (1 - at) + (H[i + w] * (1 - ax) + H[i + w + 1] * ax) * at;
+}
+// the ground mesh is flat triangles a unit apart: on a real cliff one exact point can sit a unit above the triangle under it,
+// so rocks and trees on a real strip sit on the lowest ground round them instead (sunk a touch, never floating)
+function realLow(x, t) { return M.min(realY(x, t), realY(x - 1, t), realY(x + 1, t), realY(x, t - 1), realY(x, t + 1)) }
+function realI(x, t) { const R = W.real, w = 2 * R.hw + 1; return M.round(clamp(t, 0, R.len)) * w + M.round(clamp(x + R.hw, 0, w - 1)) }
+function realV(x, t) { return W.real.V[realI(x, t)] / 255 }
+function realHouse(x, t) { return (W.real.K[realI(x, t)] & 64) > 0 }
+function realRoad(x, t) { // 0..1, how much of a street is here (any street on the map, not just the highway)
+  const R = W.real; if (t < 0 || t > R.len - 1 || M.abs(x) > R.hw - 1) return 0;
+  const w = 2 * R.hw + 1, fx = x + R.hw, ix = fx | 0, it = t | 0, ax = fx - ix, at = t - it, K = R.Rd, i = it * w + ix;
+  return (K[i] * (1 - ax) + K[i + 1] * ax) * (1 - at) + (K[i + w] * (1 - ax) + K[i + w + 1] * ax) * at;
+}
+// the nearest street to (x, t) within r units, and which way it runs there: [x, t, dx, dt] or null
+function realStreet(x, t, r = 9) {
+  let best = null;
+  for (let d = 0; d <= r && !best; d++) for (let k = 0, n = M.max(1, d * 6); k < n; k++) {
+    const a = k / n * TAU, px = x + M.sin(a) * d, pt = t + M.cos(a) * d;
+    if (realRoad(px, pt) > .6) { best = [px, pt]; break }
+  }
+  if (!best) return null;
+  let ba = 0, bv = -1; for (let k = 0; k < 16; k++) { const a = k / 16 * PI, v = realRoad(best[0] + M.sin(a) * 2.2, best[1] + M.cos(a) * 2.2) + realRoad(best[0] - M.sin(a) * 2.2, best[1] - M.cos(a) * 2.2); if (v > bv) { bv = v; ba = a } }
+  return [best[0], best[1], M.sin(ba), M.cos(ba)];
+}
+function realNearB(x, t, r) { const R = W.real; for (const b of R.b) if (M.abs(b[1] - t) < r && (b[0] - x) ** 2 + (b[1] - t) ** 2 < r * r) return true; return false }
+async function realLoad(key) {
+  if (REAL.cache[key]) return REAL.cache[key];
+  const base = 'real/' + key, R = await (await fetch(base + '.json')).json();
+  const bm = await createImageBitmap(await (await fetch(base + '_h.png')).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(bm, 0, 0);
+  const w = bm.width, h = bm.height, px = cx.getImageData(0, 0, w, h).data; R.H = new Float32Array(w * h); R.V = new Uint8Array(w * h); R.K = new Uint8Array(w * h); R.Rd = new Float32Array(w * h);
+  for (let r = 0; r < h; r++) { const o = (h - 1 - r) * w; for (let c = 0; c < w; c++) { const i = (r * w + c) * 4, b = px[i + 2]; R.H[o + c] = ((px[i] << 8) | px[i + 1]) / 65535 * R.yEnc[0] + R.yEnc[1]; R.V[o + c] = (b & 63) * 4; R.K[o + c] = b & 192; R.Rd[o + c] = b & 128 ? 1 : 0 } }
+  // the painted ground in 40-unit pieces: 8 px a unit (5 on phones), sent to the graphics chip only while a piece is on screen
+  R.tex = await Promise.all(Array.from({ length: R.segs }, (_, k) => texL.loadAsync(base + '/' + (IS_TOUCH ? 's' : 'c') + String(k).padStart(2, '0') + '.webp').then(t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = IS_TOUCH ? 2 : 4; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t })));
+  R.b.sort((a, b) => a[1] - b[1]); REAL.cache[key] = R; return R;
+}
 // the road: ambientCG asphalt and gravel shoulders with painted lines, laid as a strip along the route
 const ROADMAT = new THREE.MeshStandardMaterial({ roughness: .88, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, envMapIntensity: .25, color: 0xb8b4ac });
 const TEXSETS = { coast: ['Grass004', 'Ground037', 'Gravel043'], desert: ['Ground111', 'Ground031', 'Gravel043'], arctic: ['Concrete034', 'Ground031', 'Gravel043'] };
@@ -149,8 +225,16 @@ const _mx = new THREE.Matrix4(), _q = new THREE.Quaternion(), _sv = V3(), _pv = 
 // as a stutter every few seconds. The strip being built sits far up the track and stays hidden until it's done.
 let BASEP = null;
 function buildChunk(ch, t0) { const j = buildChunkJob(ch, t0); while (!j.next().done); }
+function chunkMat(ch, t0) {
+  const R = W.real, k = R && t0 + CL <= R.len + 1 ? M.floor(t0 / R.seg) : -1, tex = k >= 0 ? R.tex[k] : null;
+  if (ch.rTex && ch.rTex !== tex) ch.rTex.dispose(); // that piece is behind us: free its memory on the graphics chip
+  ch.rTex = tex;
+  if (!tex) { ch.m.material = terrMat; return }
+  const m = ch.rMat || (ch.rMat = realMatMake()); m.userData.U.tR.value = tex; m.userData.U.uSeg.value = k * R.seg; ch.m.material = m;
+  renderer.initTexture(tex); // upload while the piece is still off screen, not on its first frame in view
+}
 function* buildChunkJob(ch, t0) {
-  ch.t0 = t0; const g = ch.g, P = g.attributes.position, C = g.attributes.color, AW = g.attributes.aW, AT = g.attributes.aT, sea = W.B.sea;
+  ch.t0 = t0; chunkMat(ch, t0); const g = ch.g, P = g.attributes.position, C = g.attributes.color, AW = g.attributes.aW, AT = g.attributes.aT, sea = W.B.sea;
   if (!BASEP) { const base = new THREE.PlaneGeometry(CW, CL, NX, NZ); base.rotateX(-PI / 2); BASEP = base.attributes.position.clone(); base.dispose() } const BP = BASEP;
   const slice = M.ceil(P.count / 4);
   for (let i = 0; i < P.count; i++) {
@@ -159,7 +243,7 @@ function* buildChunkJob(ch, t0) {
     let h = H01(x, t);
     const rx = roadX(t), rd = M.abs(x - rx);
     let y = hY(h);
-    if (W.biome !== 'arctic' && rd < 7.5 && h > W.B.sea + .02) { const k = clamp((rd - 3.9) / 3.6, 0, 1), kk = k * k * (3 - 2 * k); y = lerp(M.max(.15, y * .3) - .08, y, kk); }
+    if (!W.real && W.biome !== 'arctic' && rd < 7.5 && h > W.B.sea + .02) { const k = clamp((rd - 3.9) / 3.6, 0, 1), kk = k * k * (3 - 2 * k); y = lerp(M.max(.15, y * .3) - .08, y, kk); }
     P.setXYZ(i, x, y, lz);
     const c = colAt(h), road = W.biome !== 'arctic' && rd < 2.8 && h > sea + .02;
     // layer weights: A and B swap by a slow noise, C on beaches, mesas, peaks and the sea floor
@@ -173,7 +257,7 @@ function* buildChunkJob(ch, t0) {
   // road strip: 6 units wide, hidden where the route crosses water or in the arctic
   { const R = ch.road, rp = R.geometry.attributes.position, ru = R.geometry.attributes.uv; let any = false;
     for (let i = 0; i < 41; i++) {
-      const lz = CL / 2 - i, t = t0 + i, x = roadX(t), dx = (roadX(t + .5) - roadX(t - .5)), nl = M.hypot(1, dx), on = W.biome !== 'arctic' && !isWater(x, t) && !isWater(x - 2, t) && !isWater(x + 2, t);
+      const lz = CL / 2 - i, t = t0 + i, x = roadX(t), dx = (roadX(t + .5) - roadX(t - .5)), nl = M.hypot(1, dx), on = !(W.real && t < W.real.len) && W.biome !== 'arctic' && !isWater(x, t) && !isWater(x - 2, t) && !isWater(x + 2, t);
       const hw = on ? 3 : 0, nx = 1 / nl, nz = dx / nl, y = M.max(.15, hY(H01(x, t)) * .3) + .06; any = any || on;
       rp.setXYZ(i * 2, x - nx * hw, y, lz - nz * hw); rp.setXYZ(i * 2 + 1, x + nx * hw, y, lz + nz * hw);
       ru.setXY(i * 2, 0, t / 6); ru.setXY(i * 2 + 1, 1, t / 6);
@@ -182,23 +266,23 @@ function* buildChunkJob(ch, t0) {
   yield; P.needsUpdate = true; C.needsUpdate = true; AW.needsUpdate = true; AT.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
   yield;
   // trees and rocks: a few models per region, scattered on land, kept off the road and the shore
-  const r = RNG((t0 * 7 + W.seed * 991) | 0), set = NATSET[W.biome], cnt = {};
+  const r = RNG((t0 * 7 + W.seed * 991) | 0), REALC = W.real && t0 < W.real.len, set = REALC ? NATSET.coast : NATSET[W.biome], cnt = {};
   for (const k in NATG.im) cnt[k] = 0;
   const zo = -(t0 + CL / 2), ci = ch.ci;
   const put = (k, x, y, lz, s, rx = 0) => { const im = NATG.im[k]; if (!im || cnt[k] >= NATG.cap[k]) return; _q.setFromEuler(_eu.set(rx, r() * TAU, rx * .5)); _mx.compose(_pv.set(x, y, lz + zo), _q, _sv.set(s, s, s)); im.setMatrixAt(ci * NATG.cap[k] + cnt[k]++, _mx) };
   for (let k = 0; k < 220; k++) {
     const x = (r() - .5) * CW, lz = (r() - .5) * CL, t = t0 + CL / 2 - lz, h = H01(x, t);
     if (h < W.B.sea + .05 || h > .86 || M.abs(x - roadX(t)) < 4) continue;
-    const dens = W.B.tree * (W.biome === 'coast' ? clamp((h - .52) * 5, 0, 1) : 1);
+    const dens = REALC ? (realNearB(x, t, 6) ? 0 : realV(x, t) * 1.4) : W.B.tree * (W.biome === 'coast' ? clamp((h - .52) * 5, 0, 1) : 1);
     if (r() > dens) continue;
     // clumps: most trees grow near another one
     const n = r() < .5 ? 1 : 2 + M.floor(r() * 3);
-    for (let i = 0; i < n; i++) { const xx = x + (i ? rnd(-3, 3) : 0), zz = lz + (i ? rnd(-3, 3) : 0), tt = t0 + CL / 2 - zz, hh = H01(xx, tt); if (hh < W.B.sea + .05 || M.abs(xx - roadX(tt)) < 4) continue; put(set.t[M.floor(r() * set.t.length)], xx, hY(hh) - .2, zz, NAT_H * (.75 + r() * .5)) }
+    for (let i = 0; i < n; i++) { const xx = x + (i ? rnd(-3, 3) : 0), zz = lz + (i ? rnd(-3, 3) : 0), tt = t0 + CL / 2 - zz, hh = H01(xx, tt); if (hh < W.B.sea + .05 || M.abs(xx - roadX(tt)) < 4) continue; put(set.t[M.floor(r() * set.t.length)], xx, (REALC ? realLow(xx, tt) : hY(hh)) - .2, zz, NAT_H * (.75 + r() * .5)) }
   }
   for (let k = 0; k < 40; k++) {
     const x = (r() - .5) * CW, lz = (r() - .5) * CL, t = t0 + CL / 2 - lz, h = H01(x, t);
-    if (h < W.B.sea + .03 || r() > W.B.rock * 1.6 + .1 || M.abs(x - roadX(t)) < 3.5) continue;
-    put(set.r[M.floor(r() * set.r.length)], x, hY(h) - .3, lz, (.9 + r() * 1.6), r() * .3);
+    if (h < W.B.sea + .03 || r() > W.B.rock * 1.6 + .1 || M.abs(x - roadX(t)) < 3.5 || (REALC && (M.abs(realY(x + 2, t) - realY(x - 2, t)) + M.abs(realY(x, t + 2) - realY(x, t - 2)) < 1.4 || realV(x, t) > .1))) continue;
+    put(set.r[M.floor(r() * set.r.length)], x, (REALC ? realLow(x, t) - .15 : hY(h)) - .3, lz, (.9 + r() * 1.6), r() * .3);
   }
   for (const k in NATG.im) { const im = NATG.im[k], c = NATG.cap[k], n = cnt[k] || 0; for (let i = n; i < c; i++) im.setMatrixAt(ci * c + i, ZEROM); NATG.used[k][ci] = n; im.visible = NATG.used[k].some(v => v > 0); im.instanceMatrix.needsUpdate = true }
 }
@@ -310,8 +394,9 @@ function setBiome(b, seed) {
   waterMat.uniforms.uDeep.value.setHex(W.B.water[0]); waterMat.uniforms.uShal.value.setHex(W.B.water[1]);
   hemi.groundColor.setHex(b === 'arctic' ? 0x9fb4c8 : b === 'desert' ? 0x8a6a44 : 0x4a5a3a);
 }
-function resetWorld(b, seed, s = 0) {
-  setBiome(b, seed); W.s = s; W.t = 0;
+function resetWorld(b, seed, s = 0, real = null) {
+  setBiome(b, seed); W.s = s; W.t = 0; W.real = real;
+  if (real) RU.uSz.value.set(real.hw, real.len, real.seg)
   // 6 chunks: the tilted camera sees far up the screen, so keep plenty built ahead (5 left the top edge popping in)
   if (!W.chunks.length) for (let i = 0; i < 6; i++) W.chunks.push(makeChunk());
   W.next = M.floor((s - 50) / CL) * CL;

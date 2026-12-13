@@ -163,10 +163,11 @@ async function launch(mode, sec, idx) {
   $('ldTip').textContent = pick(TIPS); $('ldBar').style.width = '30%'; $('ldPic').style.display = 'none';
   $('result').classList.remove('on'); $('pause').classList.remove('on');
   await new Promise(r => setTimeout(r, 320));
+  if (m && m.real && mode === 'mission') try { await realLoad(m.real) } catch (e) { console.warn('real strip', e) } // falls back to the usual land
   startMission(sec, idx, mode); G.hold = true;
   // warm up: draw a few frames hidden behind the loading screen so the first fight doesn't hitch
   for (const s of ['boom', 'bigboom', 'cannon', 'laser']) if (!SFX[s]) await loadSfx(s);
-  warmUp(); renderer.compile(scene, camera); $('ldBar').style.width = '70%';
+  warmUp(); warmScenery(); renderer.compile(scene, camera); $('ldBar').style.width = '70%';
   for (let i = 0; i < 6; i++) { renderMain(); await new Promise(r => requestAnimationFrame(r)) }
   $('ldBar').style.width = '100%'; await new Promise(r => setTimeout(r, 380));
   for (const e of document.querySelectorAll('.scr')) e.classList.toggle('on', e.id === 'hud' || e.id === 'load'); SCREEN = 'hud';
@@ -425,6 +426,18 @@ if (window.JSSCTL) JSSCTL.skin({ theme: 'storm', buttons: {
 // behind the loading screen, then removed. Before this, the first tank, walker or gunship of a mission compiled its
 // shaders and uploaded its pictures mid-fight: a hitch of a tenth of a second or more on the iPad, the "choppy" feel.
 let warmed = 0;
+// 0.9.11 (Jacob: "only a few slight twitches in the start" on the phone): town blocks, ruins, rubble, trees, rocks and
+// the explosion layers each had their shaders built and textures sent to the graphics chip the first time they showed
+// up mid-fight. Every launch now draws each of them once behind the loading screen (cheap after the first time).
+function warmScenery() {
+  try { bldInit() } catch (e) { }
+  packFill(); const set = [];
+  for (const k of PK) { const tw = k.tw; set.push([tw, tw.visible, tw.count]); tw.visible = true; tw.count = M.max(1, tw.count) }
+  const fx = P.z - 4; boom(0, AIR, fx, 1.6, 1); shockwave(0, AIR, fx, 8); updateFx(1 / 60);
+  PKHOLD = true; renderer.compile(scene, camera); renderMain(); renderMain(); PKHOLD = false;
+  for (const [tw, v, c] of set) { tw.visible = v; tw.count = c }
+  clearFx();
+}
 function warmUp() {
   if (warmed > 2) return; warmed++;
   const keep = ENEMIES.slice(), sp = G.spawned, made = [], z0 = W.s - (P.z - 6);

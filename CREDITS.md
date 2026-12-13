@@ -6,7 +6,8 @@ Original top-down air combat shooter. Gameplay inspired by classic 90s vertical 
 - Jets, enemy ships and turrets: Quaternius (quaternius.com) Ultimate Spaceships and Turret Pack, CC0 public domain (shared with Nova Lanes).
 - Boats and the battleship: Kenney (kenney.nl) Watercraft Kit, CC0.
 - Explosion and smoke sprites: Kenney Explosion Pack and Smoke Particles, CC0.
-- Terrain, trees, rocks, vehicles, buildings, fortress and water are generated in code.
+- Terrain, trees, rocks, vehicles, buildings, fortress and water are generated in code, except the Red Rock strip below.
+- Red Rock land (the Dust Devils mission, real/): heights from USGS 3DEP elevation (public domain) via AWS Terrain Tiles (Mapzen terrarium format); streets, buildings, water and parks © OpenStreetMap contributors, available under the Open Database License (openstreetmap.org/copyright). Baked by src/tools/real_strip.py; the place is renamed in the game.
 
 ## Music
 - Tanner Helland (github.com/tannerhelland/free-music), CC BY 4.0: Assault on Mist Castle, Retribution, Destiny.

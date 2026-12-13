@@ -79,7 +79,7 @@ const MISSIONS = [
     { n: 'Leviathan', d: 'Sink the flagship of their fleet.', len: 120, diff: 1.6, boss: 'levi', obj: { k: 'hits', v: 6, t: 'Take 6 Hits or Fewer' } },
   ],
   [
-    { n: 'Dust Devils', d: 'Armour columns hold the canyon roads.', len: 130, diff: 1.7, obj: { k: 'ground', v: 18, t: 'Destroy 18 Ground Targets' } },
+    { n: 'Dust Devils', d: 'Armour columns hold the canyon roads.', real: 'redrock', len: 130, diff: 1.7, obj: { k: 'ground', v: 18, t: 'Destroy 18 Ground Targets' } },
     { n: 'Black Gold', d: 'Burn the oil field and its guards.', len: 140, diff: 1.85, obj: { k: 'fuel', v: 10, t: 'Destroy 10 Fuel Tanks' } },
     { n: 'Mesa Run', d: 'Run the canyon under heavy flak.', len: 150, diff: 2, obj: { k: 'combo', v: 12, t: 'Reach a x12 Combo' } },
     { n: 'Sandstorm', d: 'Their bombers are up. Bring them down.', len: 155, diff: 2.15, obj: { k: 'air', v: 60, t: 'Down 60 Aircraft' } },

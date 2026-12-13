@@ -666,8 +666,9 @@ function packTag(src) {
   scene.add(tw); src.layers.set(IBL); src.userData.pk = tw;
   PK.push({ src, tw, r: src.geometry.boundingSphere.radius, key: '', mv: -1, cv: -1 });
 }
+let PKHOLD = false;
 function packFill() {
-  if (!PK.length && !NATG.root) return;
+  if (PKHOLD || (!PK.length && !NATG.root)) return;
   if (NATG.root) for (const c of NATG.root.children) if (c.isInstancedMesh) packTag(c);
   if (typeof BLD !== 'undefined' && BLD.root) for (const c of BLD.root.children) if (c.isInstancedMesh) packTag(c);
   camera.updateMatrixWorld(); _pkF.setFromProjectionMatrix(_pkM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -675,7 +676,7 @@ function packFill() {
     const { src, tw } = k; let on = src.visible; for (let p = src.parent; on && p && p !== scene; p = p.parent) on = p.visible;
     if (!on) { tw.visible = false; continue }
     if (src.instanceColor && !tw.instanceColor) { tw.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(src.instanceMatrix.count * 3), 3); k.cv = -1 }
-    src.updateMatrixWorld(); tw.matrixWorld.copy(src.matrixWorld);
+    src.updateMatrixWorld(); tw.matrix.copy(src.matrixWorld); tw.matrixWorld.copy(src.matrixWorld); // the twin hangs off the scene: its own matrix must carry the move too, or the render's matrix pass puts it back at the origin
     const a = src.instanceMatrix.array, n = src.count, sw = src.matrixWorld.elements, idx = [];
     for (let i = 0; i < n; i++) {
       const o = i * 16, sx = a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2]; if (sx < 1e-8) continue; // an empty slot
@@ -889,7 +890,13 @@ function updateGround(e, dt) {
   if (e.mv) {
     const nz = e.tz - M.cos(e.dir) * e.mv * dt, nx = e.x + M.sin(e.dir) * e.mv * dt;
     // boats stay on the water: about to touch the shore (checked a hull length ahead), they turn round
-    if (e.water && !(isWater(nx + M.sin(e.dir) * 3, nz - M.cos(e.dir) * 3) && isWater(nx, nz))) { e.dir += PI + rnd(-.5, .5); e.wT = (e.wT || 0) + 1; if (e.wT > 40 && !isWater(e.x, e.tz)) e.mv = 0 }
+    if (e.o.rf && W.real) { // driving the real streets: look ahead along a few headings and keep to the road (turns round at a dead end)
+      let bd = e.dir, bs = -1; for (let k = -4; k <= 4; k++) { const a = e.dir + k * .3, v = realRoad(e.x + M.sin(a) * 2.2, e.tz - M.cos(a) * 2.2) - M.abs(k) * .04; if (v > bs) { bs = v; bd = a } }
+      if (bs < .25) bd = e.dir + PI;
+      e.dir += M.atan2(M.sin(bd - e.dir), M.cos(bd - e.dir)) * M.min(1, dt * 6); e.m.rotation.y = e.dir;
+      e.x += M.sin(e.dir) * e.mv * dt; e.tz -= M.cos(e.dir) * e.mv * dt;
+    }
+    else if (e.water && !(isWater(nx + M.sin(e.dir) * 3, nz - M.cos(e.dir) * 3) && isWater(nx, nz))) { e.dir += PI + rnd(-.5, .5); e.wT = (e.wT || 0) + 1; if (e.wT > 40 && !isWater(e.x, e.tz)) e.mv = 0 }
     else if (!e.water && isWater(nx + M.sin(e.dir) * 2.5, nz - M.cos(e.dir) * 2.5)) { e.dir += PI * .6 + rnd(-.4, .4); e.m.rotation.y = e.type === 'mech' || e.type === 'walker' ? PI - e.dir : e.dir }
     else { e.tz = nz; e.x = nx }
     if (!e.water) e.y = groundY(e.x, e.tz)

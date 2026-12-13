@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.9.10
+Stage: Beta   Current version: 0.10.0
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -9,6 +9,11 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [ ] Offline check: play a mission with the network off after saving it in the Showcase's Offline Mode, then reload and confirm the pilot is kept — Dec 11, release gate
 
 ## P2 (Jacob Asked)
+- [x] "Could we use real world terrain as the texture and build buildings over it?" (Dec 13): Dust Devils flies the real Red Rock strip (USGS heights, OpenStreetMap streets and houses, baked map, renamed) (0.10.0)
+- [x] "it needs to be alot sharper, and buildings and structures and vehicles need to align to the terrain design" (Dec 13): 8 px a unit ground in pieces; buildings on their lots, vehicles on the streets, structures squared to streets (0.10.0)
+- [x] "only a few slight twitches in the start" (Dec 13): scenery and explosions drawn once behind the loading screen (0.10.0)
+- [x] "rocks and things are floating around, some buildings are clipping" (Dec 13): rocks and trees settled into real slopes, lots spaced for kit-sized blocks, no lots on slopes (0.10.0)
+- [ ] Next for real land: more missions on real strips if Jacob likes Red Rock (one bake each, about 1 MB)
 - [x] "It's sluggish on the pc" (Dec 13): every tree, building, ruin and rubble slot (72 per building type and state) was drawn every frame, empty or off screen, about 2.8 million triangles; now only copies in use and near the view are drawn (Intel laptop graphics: ~45 ms to ~29 ms a frame). Slow computers also lower the resolution on the title screen. The ground shader is the next biggest cost (~11 ms) if it is still slow (0.9.10)
 - [x] Serious story and radio, researched (0.9.8)
 - [x] More buildings to destroy, with damaged and ruined states (0.9.8)
