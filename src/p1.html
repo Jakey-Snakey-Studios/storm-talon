@@ -666,6 +666,12 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
 #shI{background:linear-gradient(90deg,#2a9dff,#8ee6ff);box-shadow:0 0 8px #5cc8ff88}
 body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLow .6s ease-in-out infinite}
 @keyframes hpLow{50%{opacity:.55}}
+
+/* Styles: a scrolling grid of ready-made paint jobs */
+#hgL .strip.livgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;max-height:min(28vh,420px);overflow-y:auto;overflow-x:hidden;white-space:normal}
+#hgL .strip.livgrid .item{width:auto;min-width:0;margin:0;flex-direction:column;padding:6px 4px;gap:4px;text-align:center}
+#hgL .strip.livgrid .item .ic{width:44px;height:44px;flex-basis:44px;border-radius:50%}
+#hgL .strip.livgrid .item .t b{font-size:12px;white-space:normal;line-height:1.1}#hgL .strip.livgrid .item .t span{display:none}
 </style>
 <script src="jss-dev.js"></script>
 </head>
@@ -796,7 +802,8 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.14.1:</b> boss beams track you and burn (sitting still is no longer safe). Giant bosses roll in faster, hold for less time, fire more and bring twice the escorts. The Iron Crown has main battery turrets and parks with the crown fully on screen.</div>
+  <div><b>What's New In 0.15.0:</b> Styles: 120 ready-made paint jobs in the Paint tab, each a complete look (hull colour, shader, finish, glow and trim) from six families: Military, Racing, Neon, Luxury, Alien and Hazard. All free. Randomise now invents a brand-new style every press, in any colour. Shaders now work on the Hornet.</div>
+  <div><b>0.14.1:</b> boss beams track you and burn (sitting still is no longer safe). Giant bosses roll in faster, hold for less time, fire more and bring twice the escorts. The Iron Crown has main battery turrets and parks with the crown fully on screen.</div>
   <div><b>0.14.0:</b> main guns come alive: Pulse Cannon overcharged rounds arc to a second target, Pulse Laser bolts throw lightning, Plasma Lance orbs arc to two more enemies, and Scatter Gun pellets ricochet into the next enemy and hit harder.</div>
   <div><b>0.13.0:</b> Nova Storm charges as you fight and fires itself when the sky is crowded (tap to fire it early when full). New energy secondaries: Seeker Swarm, Arc Caster lightning and the Ion Lance beam. Roll is now a Phase Roll that blasts away fire and anything close. Boss fights keep escorts coming, Leviathan has main battery turrets, The Black Talon is far tougher with a nose cannon, giants' crews scream on the radio, and boss music is metal. New round buttons, hull and shield bars, more targets in the desert and Frostline, no more white flash on hits.</div>
   <div><b>0.12.0:</b> giant bosses. Leviathan is a capital warship three screens long: fight along it from bow to reactor. The Iron Crown is a fortress crawl: wall, beam towers, then the crown. Beam cannons sweep the screen (dodge or roll). Missions 2 to 4 end with a Sea, River or Ice Titan or a Behemoth super tank. Some enemies fly under hex shields. Main guns at level 3 lock two targets. Rampage is now Obliterate, the bomb is Nova Storm, and new pilots learn it on First Light. Hornet and Mantis fixed, trail preview in the hangar.</div>

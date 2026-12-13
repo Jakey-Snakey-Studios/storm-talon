@@ -167,7 +167,37 @@ const LOOKS = {
     { k: 'embers', n: 'Embers', price: 1200, lv: 5 }, { k: 'prism', n: 'Prism', price: 3000, lv: 10 },
   ],
 };
-const LOOK_CATS = [['paint', 'Hull'], ['pat', 'Shader'], ['fin', 'Finish'], ['glow', 'Glow'], ['trim', 'Trim'], ['trail', 'Trail']];
+// ---- Styles (0.15.0, Jacob: "instead of picking paints and finishes separately you make a bunch of randomized ones,
+// make a lot. mix textures and colours like you did in crumple zone"): 120 ready-made paint jobs, each a whole look (hull
+// colour, shader, finish, glow, trim) from one of six families, all free. Colours are free-form ('x' + hex), not just the shop's.
+const LIV_FAM = {
+  Military: { h: [[70, 110], [30, 45], [200, 220], [0, 360]], s: [.12, .32], l: [.22, .42], pat: ['splinter', 'digital', 'worn', 'tiger', 'none'], fin: ['matte', 'stealth', 'stock'], glow: [[25, 45], [90, 130]], trim: 'dark',
+    w: ['Ranger', 'Desert', 'Ghost', 'Grunt', 'Recon', 'Warden', 'Scout', 'Trench', 'Ironside', 'Outpost'] },
+  Racing: { h: [[0, 360]], s: [.72, .95], l: [.42, .55], pat: ['chevron', 'fade', 'tiger', 'none', 'hex'], fin: ['gloss', 'gloss', 'chrome'], glow: [[0, 360]], trim: 'contrast',
+    w: ['Apex', 'Blitz', 'Redline', 'Nitro', 'Turbo', 'Podium', 'Slipstream', 'Velocity', 'Checker', 'Overdrive'] },
+  Neon: { h: [[0, 360]], s: [.15, .4], l: [.06, .14], pat: ['circuit', 'hex', 'runes', 'carbon'], fin: ['gloss', 'stealth'], glow: [[0, 360]], trim: 'glow',
+    w: ['Synth', 'Pulse', 'Hacker', 'Midnight', 'Voltage', 'Laser', 'Static', 'Grid', 'Signal', 'Arcade'] },
+  Luxury: { h: [[38, 50], [0, 360], [30, 40]], s: [.05, .65], l: [.12, .78], pat: ['marble', 'carbon', 'none', 'fade'], fin: ['chrome', 'gloss'], glow: [[40, 55], [190, 210]], trim: 'gold',
+    w: ['Sovereign', 'Regent', 'Velvet', 'Monarch', 'Gilt', 'Opal', 'Empress', 'Baron', 'Prestige', 'Crown'] },
+  Alien: { h: [[260, 320], [160, 190], [90, 140]], s: [.45, .85], l: [.18, .45], pat: ['runes', 'marble', 'hex', 'circuit', 'fade'], fin: ['gloss', 'chrome', 'stock'], glow: [[150, 330]], trim: 'contrast',
+    w: ['Hive', 'Nebula', 'Spore', 'Xeno', 'Rift', 'Void', 'Chitin', 'Psionic', 'Swarm', 'Eclipse'] },
+  Hazard: { h: [[45, 60], [15, 30], [0, 10]], s: [.8, 1], l: [.45, .55], pat: ['chevron', 'worn', 'digital', 'splinter'], fin: ['matte', 'stock', 'gloss'], glow: [[0, 60]], trim: 'black',
+    w: ['Hazard', 'Wrecker', 'Inferno', 'Hornet', 'Caution', 'Furnace', 'Molten', 'Riot', 'Breaker', 'Scorch'] },
+};
+const LIV_N2 = ['Strike', 'Fang', 'Storm', 'Edge', 'Wing', 'Spear', 'Talon', 'Halo', 'Comet', 'Shard', 'Fury', 'Nova'];
+function hslHex(h, s, l) { return new THREE.Color().setHSL(((h % 360) + 360) % 360 / 360, s, l).getHex() }
+function livHex(c) { return 'x' + c.toString(16).padStart(6, '0') }
+function genLivery(r, fam) {
+  const F = LIV_FAM[fam], rr = (a) => a[0] + (a[1] - a[0]) * r(), pk = a => a[M.floor(r() * a.length)];
+  const hr = pk(F.h), h = rr(hr), sat = rr(F.s), lum = rr(F.l), paint = hslHex(h, sat, lum), gh = rr(pk(F.glow)), glow = hslHex(gh, 1, .6);
+  const trim = F.trim === 'dark' ? hslHex(h, sat * .6, lum * .45) : F.trim === 'black' ? 0x141518 : F.trim === 'gold' ? (r() < .5 ? 0xc9a24a : 0xe8e2d4)
+    : F.trim === 'glow' ? hslHex(gh, .9, .45) : hslHex(h + 150 + r() * 60, M.min(1, sat + .1), lum > .45 ? .12 : .82);
+  return { paint: livHex(paint), pat: pk(F.pat), fin: pk(F.fin), glow: livHex(glow), trim: livHex(trim) };
+}
+LOOKS.livery = (() => { const r = RNG(90210), out = [], used = {}; const fams = Object.keys(LIV_FAM);
+  for (let i = 0; i < 120; i++) { const fam = fams[i % fams.length], F = LIV_FAM[fam]; let n; do n = F.w[M.floor(r() * F.w.length)] + ' ' + LIV_N2[M.floor(r() * LIV_N2.length)]; while (used[n]); used[n] = 1;
+    out.push({ k: 'lv' + i, n, fam, set: genLivery(r, fam), price: 0 }) } return out })();
+const LOOK_CATS = [['livery', 'Styles'], ['paint', 'Hull'], ['pat', 'Shader'], ['fin', 'Finish'], ['glow', 'Glow'], ['trim', 'Trim'], ['trail', 'Trail']];
 // ---- story: short comms lines, one at a time ----
 // 0.9.8 rewrite (Jacob: "more serious"). Modelled on Ace Combat's radio storytelling: the war is told through the other
 // side's radio, terse and professional, and you hear what each of your victories costs them. No jokes.

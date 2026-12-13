@@ -2,6 +2,12 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.15.0 — 2026-12-13 · Beta
+- **Styles** (Jacob: "instead of picking paints and finishes separately you make a bunch of randomized ones, make a lot. mix textures and colours like you did in crumple zone", "just like the ships in destiny 2"): a new first tab in Paint with 120 ready-made paint jobs, each a whole look (hull colour, shader, finish, glow, trim), from six families (Military, Racing, Neon, Luxury, Alien, Hazard), shown as a grid of swatches. Tap to preview on the ship, Equip to wear. All free. Colours are free-form, not limited to the shop's paints. The single-part tabs are still there for fine tuning.
+- **Randomise** invents a brand-new style every press, in any colour, from one of the six families (it used to shuffle your owned parts). Your trail is kept.
+- **Shaders work on the Hornet** (Jacob: "shaders dont work on hornet"): patterns are painted into each part's texture, and the Hornet's parts had none; plain parts now get a texture of their own colour.
+- Mantis gun pods sit on the hull (from 0.14.1).
+
 ## 0.14.1 — 2026-12-13 · Beta
 - **Beams hurt** (Jacob: "these beams are harmless, i am sitting still and letting them aim and fire and they do nothing"): the beam swept a fixed arc that crossed you once in a third of a second, which your shield soaked. It now tracks you while it fires and hits every 0.15 s: a ship that sits still loses its shield and most of its hull.
 - **Giant boss fights faster and busier** (Jacob: "iron crown same as leviathan", "slow and boring", "not enough action"): giants slide in at 7.5 (was 6), hold at most 6 s per section (was 9), their guns fire about 25% faster, and escorts come every 1.5 to 2.5 s (was 2.6 to 4) with up to 15 in the sky.

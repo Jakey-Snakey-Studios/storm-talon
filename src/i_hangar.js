@@ -145,7 +145,7 @@ function buildHangar() {
 }
 // the jet on Nova Lanes' turntable pad; it only turns when you drag it
 function hgSetJet(k) {
-  const H0 = buildHangar(), kit = S.jets[k] ? kitOf(k) : null, L = lookOf(k); if (hgTab === 'look' && hgLookTry && k === S.jet) L[hgLookCat] = hgLookTry;
+  const H0 = buildHangar(), kit = S.jets[k] ? kitOf(k) : null, L = lookOf(k); if (hgTab === 'look' && hgLookTry && k === S.jet) { if (hgLookCat === 'livery') Object.assign(L, lookItem('livery', hgLookTry).set); else L[hgLookCat] = hgLookTry }
   const key = k + '|' + (kit ? kitSig(kit) : '') + '|' + lookSig(L);
   if (H0.shipK === key && H0.ship) return;
   if (H0.ship) H0.turn.remove(H0.ship);

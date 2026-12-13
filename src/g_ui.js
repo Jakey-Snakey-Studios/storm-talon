@@ -239,12 +239,13 @@ function renderHangar0() {
   } else if (hgTab === 'look') {
     // the paint shop: pick a category, tap a swatch to try it on the ship, buy once, then wear it on any ship
     const LK = lookOf(S.jet), items = LOOKS[hgLookCat], cur = LK[hgLookCat], sel = hgLookTry || cur;
-    const sw = it => { if (hgLookCat === 'pat') { const p0 = lookItem('paint', LK.paint).c ?? 0x9aa3ab; return `<span class="ic sw" style="background:url(${shaderSwatch(it.k, p0, lookCol('trim', LK.trim, LK) ?? 0x3b434b, lookCol('glow', LK.glow, LK))}) center/cover"></span>` }
+    const sw = it => { if (hgLookCat === 'livery') { const z = it.set, cc = k => parseInt(k.slice(1), 16); return `<span class="ic sw" style="background:url(${shaderSwatch(z.pat === 'none' ? 'fade' : z.pat, cc(z.paint), cc(z.trim), cc(z.glow))}) center/cover;box-shadow:inset 0 0 0 2px #${z.glow.slice(1)}"></span>` }
+      if (hgLookCat === 'pat') { const p0 = lookItem('paint', LK.paint).c ?? 0x9aa3ab; return `<span class="ic sw" style="background:url(${shaderSwatch(it.k, p0, lookCol('trim', LK.trim, LK) ?? 0x3b434b, lookCol('glow', LK.glow, LK))}) center/cover"></span>` }
       if (hgLookCat === 'fin') return `<span class="ic sw" style="background:radial-gradient(circle at 35% 30%,#fff ${it.k === 'chrome' ? 30 : it.k === 'gloss' ? 18 : 4}%,${it.k === 'stealth' ? '#1a1c20' : '#7d8790'} 60%,#2a2f35)"></span>`;
       if (hgLookCat === 'trail') return `<span class="ic sw" style="background:${it.k === 'prism' ? 'conic-gradient(#ff4b4b,#ffd24a,#5cff8a,#46c8ff,#b07bff,#ff4b4b)' : it.k === 'embers' ? 'radial-gradient(#ffd27a,#d0461c)' : it.k === 'none' ? '#20252b' : 'linear-gradient(0deg,#46c8ff00,#46c8ff)'}"></span>`;
       const c = hgLookCat === 'glow' ? lookCol('glow', it.k, LK) : hgLookCat === 'trim' && it.k === 'hull' ? lookCol('trim', 'hull', LK) : it.c, hex = c == null ? null : '#' + new THREE.Color(c).getHexString();
       return `<span class="ic sw${hgLookCat === 'glow' ? ' gl' : ''}" style="background:${hex || 'linear-gradient(135deg,#9aa3ab 50%,#4a5158 50%)'};--g:${hex || '#fff'}"></span>` };
-    L.innerHTML = `<div class="seg lookseg">${LOOK_CATS.map(([c, n]) => `<button data-lcat="${c}" class="${c === hgLookCat ? 'on' : ''}">${n}</button>`).join('')}</div><div class="strip">` + items.map(it => { const own = it.ach ? !!S.lookOwn[hgLookCat + ':' + it.k] : !it.price || S.lookOwn[hgLookCat + ':' + it.k], lock = !own && (it.ach || S.lv < (it.lv || 0));
+    L.innerHTML = `<div class="seg lookseg">${LOOK_CATS.map(([c, n]) => `<button data-lcat="${c}" class="${c === hgLookCat ? 'on' : ''}">${n}</button>`).join('')}</div><div class="strip${hgLookCat === 'livery' ? ' livgrid' : ''}">` + items.map(it => { const own = it.ach ? !!S.lookOwn[hgLookCat + ':' + it.k] : !it.price || S.lookOwn[hgLookCat + ':' + it.k], lock = !own && (it.ach || S.lv < (it.lv || 0));
       return `<button class="item${sel === it.k ? ' on' : ''}${hgLookTry === it.k && it.k !== cur ? ' try' : ''}${lock ? ' lock' : ''}" data-look="${it.k}">${sw(it)}<span class="t"><b>${it.n}</b><span>${cur === it.k ? 'Equipped' : own ? 'Owned' : it.ach ? 'Feat' : lock ? 'Level ' + it.lv : fmt(it.price)}</span></span></button>` }).join('') + '</div>';
     const it = items.find(i => i.k === sel) || items[0], own = it.ach ? !!S.lookOwn[hgLookCat + ':' + it.k] : !it.price || S.lookOwn[hgLookCat + ':' + it.k], lock = !own && (it.ach || S.lv < (it.lv || 0));
     let h = `<div class="sec">${LOOK_CATS.find(c => c[0] === hgLookCat)[1]}</div><h3 style="font-size:20px">${it.n}</h3><div class="lookbar">${LOOK_CATS.map(([c, n]) => `<span>${n} <b>${lookItem(c, LK[c]).n}</b></span>`).join('')}</div>`;
@@ -298,7 +299,7 @@ $('hangar').addEventListener('click', e => {
   else if (d.look) { const it = lookItem(hgLookCat, d.look); hgLookTry = d.look; renderHangar(); sfx('click', .3, 1.1); hgSpark && HG && HG.ship && hgSpark(HG.ship.position, 14) }
   else if (d.buylook) { const it = lookItem(hgLookCat, d.buylook); if (S.cr >= it.price) { S.cr -= it.price; S.lookOwn[hgLookCat + ':' + it.k] = 1; wearLook(hgLookCat, it.k); sfx('pickup', .6, 1.1); toast(it.n + ' Equipped') } }
   else if (d.wearlook) { wearLook(hgLookCat, d.wearlook); sfx('boost', .35, 1.3) }
-  else if (t.id === 'lookRand') { const L0 = lookOf(S.jet); for (const [c] of LOOK_CATS) { const own = LOOKS[c].filter(i => i.ach ? S.lookOwn[c + ':' + i.k] : !i.price || S.lookOwn[c + ':' + i.k]); (S.look[S.jet] || (S.look[S.jet] = {}))[c] = pick(own).k } save(); hgLookTry = null; renderHangar(); sfx('uiswoosh', .3, 1.2) }
+  else if (t.id === 'lookRand') { const o = S.look[S.jet] || (S.look[S.jet] = {}), tr = o.trail; Object.assign(o, genLivery(Math.random, pick(Object.keys(LIV_FAM)))); o.livery = 'rand'; if (tr) o.trail = tr; save(); hgLookTry = null; renderHangar(); sfx('uiswoosh', .3, 1.2) }
   else if (d.slot) { hgArm = S.eq[d.slot] || ARM_ORDER[d.slot][0]; renderHangar(); sfx('click', .3) }
   else if (d.buyarm) { const a = ARMS[d.buyarm]; if (S.cr >= a.price) { S.cr -= a.price; S.arms[d.buyarm] = 1; S.eq[a.slot] = d.buyarm; save(); sfx('pickup', .7, .8); toast(a.name + ' Equipped'); renderHangar() } }
   else if (d.uparm) { const lv = S.arms[d.uparm], c = armUpCost(d.uparm, lv); if (S.cr >= c && lv < 5) { S.cr -= c; S.arms[d.uparm]++; save(); sfx('pickup', .6, .9); renderHangar() } }
@@ -310,7 +311,7 @@ $('hangar').addEventListener('click', e => {
 function setHangarJet(k) { hgSetJet(k) }
 let hgOn = false;
 function hangarScene(on) { hgOn = on }
-function wearLook(cat, k) { (S.look[S.jet] || (S.look[S.jet] = {}))[cat] = k; hgLookTry = null; save(); renderHangar() }
+function wearLook(cat, k) { const o = S.look[S.jet] || (S.look[S.jet] = {}); o[cat] = k; if (cat === 'livery') Object.assign(o, lookItem('livery', k).set); hgLookTry = null; save(); renderHangar() }
 
 // ================= settings =================
 function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }

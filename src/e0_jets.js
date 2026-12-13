@@ -328,7 +328,7 @@ function kitAnim(J, dt, firing) {
 // roughness and metalness, glow recolours every light on the ship (engines, its own emissive parts, the modules, the
 // pulse bolts), trim colours the module plates, and the trail is drawn behind the engines in flight.
 function lookOf(k) { const d = { paint: 'stock', fin: 'stock', pat: 'none', glow: 'ship', trim: 'gun', trail: 'none' }; return Object.assign(d, (S.look && S.look[k]) || {}, { ship: k }) }
-function lookItem(cat, key) { return (LOOKS[cat] || []).find(i => i.k === key) || LOOKS[cat][0] }
+function lookItem(cat, key) { if (typeof key === 'string' && /^x[0-9a-f]{6}$/.test(key)) return { k: key, n: 'Custom', c: parseInt(key.slice(1), 16), mix: .92 }; return (LOOKS[cat] || []).find(i => i.k === key) || LOOKS[cat][0] }
 function lookCol(cat, key, L) {
   const it = lookItem(cat, key);
   if (cat === 'glow' && it.k === 'ship') { const J = JETS[L.ship], A = J && ALIEN[J.spr]; return A ? A.glow : 0x46c8ff }
@@ -347,6 +347,7 @@ function applyLook(inner, L) {
       const m = m0.clone();
       if (m.color && m.opacity > .95 && recolour) {
         const pc = paint.c != null ? new THREE.Color(paint.c) : null, mx = paint.mix ?? .72;
+        if (!m.map && pat.k !== 'none' && o.geometry.attributes.uv) { m.map = solidTex(m.color); m.color = new THREE.Color(1, 1, 1) } // plain parts (the Hornet) get a texture of their own colour so patterns can paint them (Jacob: "shaders dont work on hornet")
         if (m.map) { const r = shaderMap(m.map, pc, mx, pat, sec, L); m.map = r.map; if (r.glow) { m.emissiveMap = r.glow; m.emissive = gc.clone(); m.emissiveIntensity = 2.2 } }
         else if (pc) { const l = m.color.r * .3 + m.color.g * .59 + m.color.b * .11; m.color.lerp(pc.clone().multiplyScalar(M.min(1.2, .55 + l * .6)), mx) }
         if ('metalness' in m && fin.r == null) { m.metalness = M.min(m.metalness, pat.met ?? .4); if (m.metalnessMap) m.metalnessMap = null }
@@ -391,6 +392,7 @@ const PAT = {
     const k = (h * 97 | 0) % 4, r = M.hypot(fx, fy), on = k === 0 ? M.abs(r - .3) < .04 : k === 1 ? M.abs(fx) < .04 && M.abs(fy) < .32 || M.abs(fy - .2) < .04 && M.abs(fx) < .25 : k === 2 ? M.abs(fy - fx * .8) < .05 && r < .35 : M.abs(r - .22) < .035 || M.abs(fy) < .03 && M.abs(fx) < .32; return [0, on ? .3 : 0, on ? 1 : 0] },
 };
 const PMAP = {};
+const SOLIDT = {}; function solidTex(c) { const h = c.getHexString(); if (SOLIDT[h]) return SOLIDT[h]; const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'); x.fillStyle = '#' + c.clone().convertLinearToSRGB().getHexString(); x.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return SOLIDT[h] = t }
 function shaderMap(tex, pc, mx, pat, sec, L) {
   const id = tex.uuid + '|' + (pc ? pc.getHex() : 'o') + '|' + pat.k + '|' + sec.getHex(); if (PMAP[id]) return PMAP[id];
   const img = tex.image; if (!img || !img.width) return { map: tex };
