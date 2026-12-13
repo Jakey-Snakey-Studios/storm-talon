@@ -685,6 +685,12 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
 .rivl i{font-style:normal;color:#ffffff70}.rivl em{font-style:normal;font-size:11px;color:#ffffff60;text-transform:uppercase;letter-spacing:.06em}.rivl u{text-decoration:none;text-align:right}
 .rivl span.me{background:#3a2a0a;outline:1px solid var(--am);color:#ffd36a}.rivl span.me em{color:#ffd36a}
 .rivnew{font:600 13px Rajdhani;color:#ff8a6a;margin-bottom:6px}
+
+/* 0.16.1 QA: nothing under 13 px on the HUD, and the radio box never sits on the action buttons */
+#acts .act .lb{font-size:13px!important;letter-spacing:.02em!important}
+.gauge{font-size:13px}.mcard .tag{font-size:13px}#side{font-size:13px}#obj{font-size:13px}.brkrow{font-size:13px}#acts .act .pc,#acts .act .n{font-size:13px!important}.act .lb{font-size:13px}
+#comms{max-width:min(360px,calc(100% - 104px - var(--sl) - var(--sr)))}
+#hud.lefty #comms{max-width:min(360px,calc(100% - 104px - var(--sl) - var(--sr)))}
 </style>
 <script src="jss-dev.js"></script>
 </head>
@@ -815,7 +821,8 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.16.0:</b> Gauntlet Rival Board: ten rival pilots of the Talon wing, from Rookie to Ace, with your best score ranked among them. Climb to first, but hold it too long and an ace will come back with a new record.</div>
+  <div><b>What's New In 0.16.1:</b> Nova Storm still charges as you fight but only fires when you tap it. Smoother fights on phones: your ship's upgrade modules now draw as a few pieces instead of about 150, which halves the work per frame in big fights. The radio box no longer covers the action buttons, and small HUD labels are bigger.</div>
+  <div><b>0.16.0:</b> Gauntlet Rival Board: ten rival pilots of the Talon wing, from Rookie to Ace, with your best score ranked among them. Climb to first, but hold it too long and an ace will come back with a new record.</div>
   <div><b>0.15.0:</b> Styles: 120 ready-made paint jobs in the Paint tab, each a complete look (hull colour, shader, finish, glow and trim) from six families: Military, Racing, Neon, Luxury, Alien and Hazard. All free. Randomise now invents a brand-new style every press, in any colour. Shaders now work on the Hornet.</div>
   <div><b>0.14.1:</b> boss beams track you and burn (sitting still is no longer safe). Giant bosses roll in faster, hold for less time, fire more and bring twice the escorts. The Iron Crown has main battery turrets and parks with the crown fully on screen.</div>
   <div><b>0.14.0:</b> main guns come alive: Pulse Cannon overcharged rounds arc to a second target, Pulse Laser bolts throw lightning, Plasma Lance orbs arc to two more enemies, and Scatter Gun pellets ricochet into the next enemy and hit harder.</div>
@@ -868,7 +875,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.16.0', VERSION_TAG = 'Beta';
+const VERSION = '0.16.1', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -2414,7 +2421,26 @@ function addKit(inner, k, lk) {
   if (back && k.u === 'nanites') { mesh(kgeo('can', () => new THREE.CapsuleGeometry(.012, .035, 4, 10).rotateX(PI / 2)), M0.glass, back, 0, .014, 0); for (const z of [-.025, .025]) cyl(.014, .014, .006, M0.plate, 0, .014, z, 10, back); J.anim.push({ k: 'pulse', mat: M0.glass, ph: 0, base: .9 }) }
   if (lk && S.asc && S.asc[lk.ship]) { const A = new THREE.Group(); put(A, 0, top + .06, .05); for (let i = 0; i < 4; i++) { const a = i * PI / 2, sh = glow(mesh(kgeo('shard', () => new THREE.OctahedronGeometry(.012).scale(1, 2.2, 1)), M0.glow, A, M.cos(a) * .07, 0, M.sin(a) * .07)) } glow(ring(.075, .0025, M0.glowS, 0, 0, 0, A)).rotation.x = PI / 2; spin(A, 'y', .8) }
   if (k.u === 'drones') for (const s of [-1, 1]) { const G0 = onHull(s * tw * .5, J.alien ? .12 : tz + .05, true, .002); if (G0) { mesh(plateGeo(.02, .04, .006), M0.dark, G0); glow(ball(.004, M0.glow, 0, .01, -.016, G0)) } }
-  m.add(g);
+  kitWeld(g, J); m.add(g);
+}
+// 0.16.1 (Jacob: "small performance stutters on my phone during combat"): the kit was up to ~150 separate little meshes,
+// each drawn twice (picture and shadow), about two thirds of a boss fight's draw calls. Every piece that doesn't spin
+// or pulse is now welded into one mesh per material when the kit is built.
+function kitWeld(g, J) {
+  const live = new Set(); for (const a of J.anim) { if (a.o) a.o.traverse(o => live.add(o)); }
+  const pulse = new Set(J.anim.filter(a => a.mat).map(a => a.mat));
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map();
+  g.traverse(o => { if (!o.isMesh || live.has(o) || Array.isArray(o.material) || pulse.has(o.material) || o.material.isShaderMaterial) return;
+    const k = o.material; if (!by.has(k)) by.set(k, []); by.get(k).push(o) });
+  for (const [mat, arr] of by) { if (arr.length < 2) continue;
+    const gs = arr.map(o => { let q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const a of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(a)) q.deleteAttribute(a);
+      if (!q.attributes.uv) q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2));
+      if (!q.attributes.normal) q.computeVertexNormals(); q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); return q });
+    let geo = null; try { geo = mergeGeometries(gs, false) } catch (e) { geo = null } if (!geo) continue;
+    const w = new THREE.Mesh(geo, mat); w.castShadow = !arr.every(o => o.userData.noFlash); w.receiveShadow = true; if (arr.some(o => o.userData.noFlash)) w.userData.noFlash = true; w.name = 'kitWeld';
+    for (const o of arr) o.parent.remove(o); g.add(w) }
+  // empty holder groups left behind are dropped too
+  const empty = []; g.traverse(o => { if (o !== g && o.isGroup && !o.children.length && !live.has(o)) empty.push(o) }); for (const o of empty) o.parent && o.parent.remove(o);
 }
 // module animation: spinning rings and rotors (faster while firing), pulsing reactor cells
 function kitAnim(J, dt, firing) {
@@ -3748,7 +3774,7 @@ function collect(k) {
     P.pow = 12; P.pulse = .45; shockwave(P.x, AIR, P.z, 10, 1, .8, .35); sparks(P.x, AIR, P.z, 14, 20, 1, .85, .45); camPunch(.25); if ((P.pup || 0) < 3) P.pup = (P.pup || 0) + 1;
     pickMsg('Overcharge', '#ffb347'); sfx('boost', .5, 1.2) }
   else if (k.type === 'bomb') { // a full rack doesn't waste it: the spare goes off on the spot
-    if (P.nova < 100) { novaAdd(45); pickMsg('+45% Nova Storm', '#ff6a5a') } else { G.waveCd = 0; megaBomb(); pickMsg('Mega Wave', '#ff6a5a') } sfx('pickup', .6, 1) }
+    if (P.nova < 100) { novaAdd(45); pickMsg('+45% Nova Storm', '#ff6a5a') } else { P.od = M.min(100, P.od + 35); pickMsg('Nova Full · +35% Obliterate', '#ff6a5a') } sfx('pickup', .6, 1) }
   if (k.type === 'cr') FXA.add({ x: k.x, y: AIR + 1, z: k.z, life: .25, s0: 1, s1: 3, f0: 2, r: 1, g: .9, b: .5, a0: 1, a1: 0 });
   else { const c = CRATECOL[k.type] || [1, 1, 1]; screenFlash(.12, '#' + new THREE.Color(...c).getHexString()); buzz(2);
     FXA.add({ x: P.x, y: AIR + 1, z: P.z, life: .5, s0: 2, s1: 16, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
@@ -3850,9 +3876,7 @@ function novaCrowd() { let n = 0; const hz = FIELD.hz;
 function novaTick(dt) {
   if (!G.on || !P.alive) return;
   if (P.nova < 100) { novaAdd(dt * .9 * novaRate()); return }
-  P.novaFull += dt;
-  if (G.wave || G.t < (G.waveCd || 0)) return;
-  if (novaCrowd() >= 7 || P.hp < P.hpMax * .3 || P.novaFull > 4) megaBomb() }
+  P.novaFull += dt } // 0.16.1 (Jacob: "leave it on a charge but don't make it auto fire"): it charges, then waits for your press
 function novaNope() { const b = $('aBomb'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('beep', .3, .7) }
 
 // ----- 0.13.0 secondaries, energy weapons (Jacob: "the ground bomb is useless rework the secondary weapons",
@@ -4782,7 +4806,7 @@ function renderHangar0() {
       h += eq ? (a.slot !== 'p' ? `<button class="btn" style="width:100%;margin-top:8px" data-uneq="${a.slot}">Unequip</button>` : '<div class="mu" style="text-align:center;margin-top:8px">Equipped</div>') : `<button class="btn pri" style="width:100%;margin-top:8px" data-eq="${hgArm}">Equip</button>`;
     }
     const bmax = JETS[S.jet].bombs + perk('pay');
-    h += `<div class="sec" style="margin-top:16px">Nova Storm</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>Charges As You Fight</b><div class="mu" style="font-size:13px">Kills fill it. When full it fires itself as the sky crowds, or tap it to fire. Charge rate ${M.round((.7 + .1 * bmax) * 100)}%.</div></div></div>`;
+    h += `<div class="sec" style="margin-top:16px">Nova Storm</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>Charges As You Fight</b><div class="mu" style="font-size:13px">Kills fill it. When full, tap it to fire. Charge rate ${M.round((.7 + .1 * bmax) * 100)}%.</div></div></div>`;
     R.innerHTML = h; setHangarJet(S.jet);
   } else if (hgTab === 'salv') {
     // salvage: parts torn from Earth's machines. Three slots; each part has a rarity, rolled stats and, if Exotic, a trait
@@ -5291,7 +5315,7 @@ const CARDS = [
   { k: 'c_dmg', n: 'Old Wounds', d: '+5% damage' }, { k: 'c_rof', n: 'Quick Hands', d: '+5% fire rate' }, { k: 'c_hp', n: 'Thick Shell', d: '+10% hull' },
   { k: 'c_cr', n: 'Scavenger', d: '+8% credits' }, { k: 'c_drv', n: 'Live Wire', d: '+15% Obliterate charge' }, { k: 'c_mag', n: 'Long Reach', d: '+25% pickup range' },
   { k: 'c_brk', n: 'Edge Runner', d: 'Break fills 25% faster' }, { k: 'c_med', n: 'Collector', d: 'Medals start at 200' }, { k: 'c_crit', n: 'Killer Instinct', d: '+4% crit' },
-  { k: 'c_bomb', n: 'Spare Payload', d: 'Start with an extra bomb' }, { k: 'c_heal', n: 'Regenerator', d: 'Hull heals 20% faster' }, { k: 'c_luck', n: 'Lucky Find', d: 'Better salvage' },
+  { k: 'c_bomb', n: 'Spare Payload', d: 'Start with 60% Nova Storm' }, { k: 'c_heal', n: 'Regenerator', d: 'Hull heals 20% faster' }, { k: 'c_luck', n: 'Lucky Find', d: 'Better salvage' },
   { k: 'c_aegis', n: 'Guardian', d: 'Aegis lasts 3 s longer' }, { k: 'c_wing', n: 'Old Friends', d: 'Wingmen last 6 s longer' }, { k: 'c_elite', n: 'Veteran', d: '+10% Elite rewards' },
 ];
 // per-ship Drive specials
@@ -5589,7 +5613,7 @@ function applyQuality() {
   PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : window.JSS_DEV && JSS_DEV.lock ? M.min(JSS_DEV.dpr, 1.4) : M.min(dpr, IS_TOUCH ? 1.25 : 1.6);   // family devices: fixed for the session
   PR = PR_CAP;
   // low quality: no post stack, smaller shadow map (iPad mini safety valve)
-  POST = q !== 'low'; const ms = q === 'low' ? 1024 : 2048;
+  POST = q !== 'low'; const ms = q === 'low' || (IS_TOUCH && q !== 'high') ? 1024 : 2048; // phones: a quarter of the shadow pixels
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null } }
   resize();
 }
@@ -5801,7 +5825,7 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) { P.z = FIELD.hz * .62; if (SCREEN === 'title' || SCREEN === 'load') titleSpot() } };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, hitPart, spawnCrawl, midBoss, beamsClear, get BEAMS() { return BEAMS }, get SHIELDS() { return SHIELDS }, get S() { return S }, W, ENEMIES, boom, updateFx, get EXF() { return EXF }, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) }, step, renderMain, get POST() { return POST }, scene, camera, placeTown, populate, BLD, bldDamage, killEnemy, bldInit, get REAL() { return REAL }, realY, realRoad, realStreet, launch };
+window.__scene = scene; window.__dbg = { camera, renderMain, get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, hitPart, spawnCrawl, midBoss, beamsClear, get BEAMS() { return BEAMS }, get SHIELDS() { return SHIELDS }, get S() { return S }, W, ENEMIES, boom, updateFx, get EXF() { return EXF }, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) }, step, renderMain, get POST() { return POST }, scene, camera, placeTown, populate, BLD, bldDamage, killEnemy, bldInit, get REAL() { return REAL }, realY, realRoad, realStreet, launch };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });
 
 // ================= on-device Benchmark (#bench, 0.9.6) =================

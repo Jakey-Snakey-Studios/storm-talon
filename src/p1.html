@@ -679,6 +679,12 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
 .rivl i{font-style:normal;color:#ffffff70}.rivl em{font-style:normal;font-size:11px;color:#ffffff60;text-transform:uppercase;letter-spacing:.06em}.rivl u{text-decoration:none;text-align:right}
 .rivl span.me{background:#3a2a0a;outline:1px solid var(--am);color:#ffd36a}.rivl span.me em{color:#ffd36a}
 .rivnew{font:600 13px Rajdhani;color:#ff8a6a;margin-bottom:6px}
+
+/* 0.16.1 QA: nothing under 13 px on the HUD, and the radio box never sits on the action buttons */
+#acts .act .lb{font-size:13px!important;letter-spacing:.02em!important}
+.gauge{font-size:13px}.mcard .tag{font-size:13px}#side{font-size:13px}#obj{font-size:13px}.brkrow{font-size:13px}#acts .act .pc,#acts .act .n{font-size:13px!important}.act .lb{font-size:13px}
+#comms{max-width:min(360px,calc(100% - 104px - var(--sl) - var(--sr)))}
+#hud.lefty #comms{max-width:min(360px,calc(100% - 104px - var(--sl) - var(--sr)))}
 </style>
 <script src="jss-dev.js"></script>
 </head>
@@ -809,7 +815,8 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.16.0:</b> Gauntlet Rival Board: ten rival pilots of the Talon wing, from Rookie to Ace, with your best score ranked among them. Climb to first, but hold it too long and an ace will come back with a new record.</div>
+  <div><b>What's New In 0.16.1:</b> Nova Storm still charges as you fight but only fires when you tap it. Smoother fights on phones: your ship's upgrade modules now draw as a few pieces instead of about 150, which halves the work per frame in big fights. The radio box no longer covers the action buttons, and small HUD labels are bigger.</div>
+  <div><b>0.16.0:</b> Gauntlet Rival Board: ten rival pilots of the Talon wing, from Rookie to Ace, with your best score ranked among them. Climb to first, but hold it too long and an ace will come back with a new record.</div>
   <div><b>0.15.0:</b> Styles: 120 ready-made paint jobs in the Paint tab, each a complete look (hull colour, shader, finish, glow and trim) from six families: Military, Racing, Neon, Luxury, Alien and Hazard. All free. Randomise now invents a brand-new style every press, in any colour. Shaders now work on the Hornet.</div>
   <div><b>0.14.1:</b> boss beams track you and burn (sitting still is no longer safe). Giant bosses roll in faster, hold for less time, fire more and bring twice the escorts. The Iron Crown has main battery turrets and parks with the crown fully on screen.</div>
   <div><b>0.14.0:</b> main guns come alive: Pulse Cannon overcharged rounds arc to a second target, Pulse Laser bolts throw lightning, Plasma Lance orbs arc to two more enemies, and Scatter Gun pellets ricochet into the next enemy and hit harder.</div>

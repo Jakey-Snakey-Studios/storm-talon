@@ -1215,7 +1215,7 @@ function collect(k) {
     P.pow = 12; P.pulse = .45; shockwave(P.x, AIR, P.z, 10, 1, .8, .35); sparks(P.x, AIR, P.z, 14, 20, 1, .85, .45); camPunch(.25); if ((P.pup || 0) < 3) P.pup = (P.pup || 0) + 1;
     pickMsg('Overcharge', '#ffb347'); sfx('boost', .5, 1.2) }
   else if (k.type === 'bomb') { // a full rack doesn't waste it: the spare goes off on the spot
-    if (P.nova < 100) { novaAdd(45); pickMsg('+45% Nova Storm', '#ff6a5a') } else { G.waveCd = 0; megaBomb(); pickMsg('Mega Wave', '#ff6a5a') } sfx('pickup', .6, 1) }
+    if (P.nova < 100) { novaAdd(45); pickMsg('+45% Nova Storm', '#ff6a5a') } else { P.od = M.min(100, P.od + 35); pickMsg('Nova Full · +35% Obliterate', '#ff6a5a') } sfx('pickup', .6, 1) }
   if (k.type === 'cr') FXA.add({ x: k.x, y: AIR + 1, z: k.z, life: .25, s0: 1, s1: 3, f0: 2, r: 1, g: .9, b: .5, a0: 1, a1: 0 });
   else { const c = CRATECOL[k.type] || [1, 1, 1]; screenFlash(.12, '#' + new THREE.Color(...c).getHexString()); buzz(2);
     FXA.add({ x: P.x, y: AIR + 1, z: P.z, life: .5, s0: 2, s1: 16, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
@@ -1317,9 +1317,7 @@ function novaCrowd() { let n = 0; const hz = FIELD.hz;
 function novaTick(dt) {
   if (!G.on || !P.alive) return;
   if (P.nova < 100) { novaAdd(dt * .9 * novaRate()); return }
-  P.novaFull += dt;
-  if (G.wave || G.t < (G.waveCd || 0)) return;
-  if (novaCrowd() >= 7 || P.hp < P.hpMax * .3 || P.novaFull > 4) megaBomb() }
+  P.novaFull += dt } // 0.16.1 (Jacob: "leave it on a charge but don't make it auto fire"): it charges, then waits for your press
 function novaNope() { const b = $('aBomb'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('beep', .3, .7) }
 
 // ----- 0.13.0 secondaries, energy weapons (Jacob: "the ground bomb is useless rework the secondary weapons",

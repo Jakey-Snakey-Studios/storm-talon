@@ -312,7 +312,26 @@ function addKit(inner, k, lk) {
   if (back && k.u === 'nanites') { mesh(kgeo('can', () => new THREE.CapsuleGeometry(.012, .035, 4, 10).rotateX(PI / 2)), M0.glass, back, 0, .014, 0); for (const z of [-.025, .025]) cyl(.014, .014, .006, M0.plate, 0, .014, z, 10, back); J.anim.push({ k: 'pulse', mat: M0.glass, ph: 0, base: .9 }) }
   if (lk && S.asc && S.asc[lk.ship]) { const A = new THREE.Group(); put(A, 0, top + .06, .05); for (let i = 0; i < 4; i++) { const a = i * PI / 2, sh = glow(mesh(kgeo('shard', () => new THREE.OctahedronGeometry(.012).scale(1, 2.2, 1)), M0.glow, A, M.cos(a) * .07, 0, M.sin(a) * .07)) } glow(ring(.075, .0025, M0.glowS, 0, 0, 0, A)).rotation.x = PI / 2; spin(A, 'y', .8) }
   if (k.u === 'drones') for (const s of [-1, 1]) { const G0 = onHull(s * tw * .5, J.alien ? .12 : tz + .05, true, .002); if (G0) { mesh(plateGeo(.02, .04, .006), M0.dark, G0); glow(ball(.004, M0.glow, 0, .01, -.016, G0)) } }
-  m.add(g);
+  kitWeld(g, J); m.add(g);
+}
+// 0.16.1 (Jacob: "small performance stutters on my phone during combat"): the kit was up to ~150 separate little meshes,
+// each drawn twice (picture and shadow), about two thirds of a boss fight's draw calls. Every piece that doesn't spin
+// or pulse is now welded into one mesh per material when the kit is built.
+function kitWeld(g, J) {
+  const live = new Set(); for (const a of J.anim) { if (a.o) a.o.traverse(o => live.add(o)); }
+  const pulse = new Set(J.anim.filter(a => a.mat).map(a => a.mat));
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map();
+  g.traverse(o => { if (!o.isMesh || live.has(o) || Array.isArray(o.material) || pulse.has(o.material) || o.material.isShaderMaterial) return;
+    const k = o.material; if (!by.has(k)) by.set(k, []); by.get(k).push(o) });
+  for (const [mat, arr] of by) { if (arr.length < 2) continue;
+    const gs = arr.map(o => { let q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const a of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(a)) q.deleteAttribute(a);
+      if (!q.attributes.uv) q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2));
+      if (!q.attributes.normal) q.computeVertexNormals(); q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); return q });
+    let geo = null; try { geo = mergeGeometries(gs, false) } catch (e) { geo = null } if (!geo) continue;
+    const w = new THREE.Mesh(geo, mat); w.castShadow = !arr.every(o => o.userData.noFlash); w.receiveShadow = true; if (arr.some(o => o.userData.noFlash)) w.userData.noFlash = true; w.name = 'kitWeld';
+    for (const o of arr) o.parent.remove(o); g.add(w) }
+  // empty holder groups left behind are dropped too
+  const empty = []; g.traverse(o => { if (o !== g && o.isGroup && !o.children.length && !live.has(o)) empty.push(o) }); for (const o of empty) o.parent && o.parent.remove(o);
 }
 // module animation: spinning rings and rotors (faster while firing), pulsing reactor cells
 function kitAnim(J, dt, firing) {

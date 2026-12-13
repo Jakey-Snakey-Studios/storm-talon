@@ -35,7 +35,7 @@ const CARDS = [
   { k: 'c_dmg', n: 'Old Wounds', d: '+5% damage' }, { k: 'c_rof', n: 'Quick Hands', d: '+5% fire rate' }, { k: 'c_hp', n: 'Thick Shell', d: '+10% hull' },
   { k: 'c_cr', n: 'Scavenger', d: '+8% credits' }, { k: 'c_drv', n: 'Live Wire', d: '+15% Obliterate charge' }, { k: 'c_mag', n: 'Long Reach', d: '+25% pickup range' },
   { k: 'c_brk', n: 'Edge Runner', d: 'Break fills 25% faster' }, { k: 'c_med', n: 'Collector', d: 'Medals start at 200' }, { k: 'c_crit', n: 'Killer Instinct', d: '+4% crit' },
-  { k: 'c_bomb', n: 'Spare Payload', d: 'Start with an extra bomb' }, { k: 'c_heal', n: 'Regenerator', d: 'Hull heals 20% faster' }, { k: 'c_luck', n: 'Lucky Find', d: 'Better salvage' },
+  { k: 'c_bomb', n: 'Spare Payload', d: 'Start with 60% Nova Storm' }, { k: 'c_heal', n: 'Regenerator', d: 'Hull heals 20% faster' }, { k: 'c_luck', n: 'Lucky Find', d: 'Better salvage' },
   { k: 'c_aegis', n: 'Guardian', d: 'Aegis lasts 3 s longer' }, { k: 'c_wing', n: 'Old Friends', d: 'Wingmen last 6 s longer' }, { k: 'c_elite', n: 'Veteran', d: '+10% Elite rewards' },
 ];
 // per-ship Drive specials

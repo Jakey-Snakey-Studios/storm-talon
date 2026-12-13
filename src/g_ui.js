@@ -253,7 +253,7 @@ function renderHangar0() {
       h += eq ? (a.slot !== 'p' ? `<button class="btn" style="width:100%;margin-top:8px" data-uneq="${a.slot}">Unequip</button>` : '<div class="mu" style="text-align:center;margin-top:8px">Equipped</div>') : `<button class="btn pri" style="width:100%;margin-top:8px" data-eq="${hgArm}">Equip</button>`;
     }
     const bmax = JETS[S.jet].bombs + perk('pay');
-    h += `<div class="sec" style="margin-top:16px">Nova Storm</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>Charges As You Fight</b><div class="mu" style="font-size:13px">Kills fill it. When full it fires itself as the sky crowds, or tap it to fire. Charge rate ${M.round((.7 + .1 * bmax) * 100)}%.</div></div></div>`;
+    h += `<div class="sec" style="margin-top:16px">Nova Storm</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>Charges As You Fight</b><div class="mu" style="font-size:13px">Kills fill it. When full, tap it to fire. Charge rate ${M.round((.7 + .1 * bmax) * 100)}%.</div></div></div>`;
     R.innerHTML = h; setHangarJet(S.jet);
   } else if (hgTab === 'salv') {
     // salvage: parts torn from Earth's machines. Three slots; each part has a rarity, rolled stats and, if Exotic, a trait

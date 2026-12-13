@@ -6,7 +6,7 @@ function applyQuality() {
   PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : window.JSS_DEV && JSS_DEV.lock ? M.min(JSS_DEV.dpr, 1.4) : M.min(dpr, IS_TOUCH ? 1.25 : 1.6);   // family devices: fixed for the session
   PR = PR_CAP;
   // low quality: no post stack, smaller shadow map (iPad mini safety valve)
-  POST = q !== 'low'; const ms = q === 'low' ? 1024 : 2048;
+  POST = q !== 'low'; const ms = q === 'low' || (IS_TOUCH && q !== 'high') ? 1024 : 2048; // phones: a quarter of the shadow pixels
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null } }
   resize();
 }
@@ -218,7 +218,7 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) { P.z = FIELD.hz * .62; if (SCREEN === 'title' || SCREEN === 'load') titleSpot() } };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, hitPart, spawnCrawl, midBoss, beamsClear, get BEAMS() { return BEAMS }, get SHIELDS() { return SHIELDS }, get S() { return S }, W, ENEMIES, boom, updateFx, get EXF() { return EXF }, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) }, step, renderMain, get POST() { return POST }, scene, camera, placeTown, populate, BLD, bldDamage, killEnemy, bldInit, get REAL() { return REAL }, realY, realRoad, realStreet, launch };
+window.__scene = scene; window.__dbg = { camera, renderMain, get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, hitPart, spawnCrawl, midBoss, beamsClear, get BEAMS() { return BEAMS }, get SHIELDS() { return SHIELDS }, get S() { return S }, W, ENEMIES, boom, updateFx, get EXF() { return EXF }, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) }, step, renderMain, get POST() { return POST }, scene, camera, placeTown, populate, BLD, bldDamage, killEnemy, bldInit, get REAL() { return REAL }, realY, realRoad, realStreet, launch };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });
 
 // ================= on-device Benchmark (#bench, 0.9.6) =================

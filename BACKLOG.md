@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.16.0
+Stage: Beta   Current version: 0.16.1
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -22,7 +22,7 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [x] (0.16.0) Survival high score table (Dec 13): labelled rival pilots, an ace retakes first after you hold it a while
 - [ ] "battle trains, giant boats, ground fortresses with turrets and mechs and little tiny soldiers" (Dec 13)
 - [ ] "rework all voices to be better" (Dec 13): Kokoro is on this PC; Chatterbox (the current voices) is not installed
-- [ ] "the framerate was dropping for a while then picked up" (Dec 13): profile the Leviathan fight on the phone
+- [x] (0.16.1) "the framerate was dropping for a while then picked up" / "small performance stutters on my phone during combat": the ship kit was two thirds of the draw calls; welded
 - [ ] Hive voice line in Jacob's own words ("They think they can beat you, show them what they are up against"): needs the voice tool installed (Jacob's OK)
 - [ ] Void Ace warship polish still to bring over: hull breaking in two, wreckage plates
 - [ ] Nova Storm style per ship (offered, not asked yet)
@@ -41,8 +41,8 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 
 ## P3 (Polish And Ideas)
 - [x] (Passed, Jacob Dec 12) Jacob's iPad mini 6 check of 0.9.4 sideways: title, hangar and a mission in the Wide Stage column (cloud tests ran in Chrome with the iPad mini 6 size, 2x and touch; no WebKit or CPU throttle, the shared test machine was overloaded) — Dec 12
-- [ ] The radio message box covers the Bomb button for a few seconds in short, wide computer windows (seen at 844x390 on 0.9.8 too; phones held sideways get the turn card) — Dec 13, QA
-- [ ] HUD button labels (Overdrive %, Rampage/Roll/Bomb labels 9–11 px), the BOSS tag (11 px) and a few 12 px labels are under the 13 px floor — Dec 13, QA
+- [x] (0.16.1) The radio message box covers the Bomb button for a few seconds in short, wide computer windows (seen at 844x390 on 0.9.8 too; phones held sideways get the turn card) — Dec 13, QA
+- [x] (0.16.1) HUD button labels (Overdrive %, Rampage/Roll/Bomb labels 9–11 px), the BOSS tag (11 px) and a few 12 px labels are under the 13 px floor — Dec 13, QA
 - [x] App Store kit (Jacob: "Yes, set it up"), 0.9.9: Capacitor project in app/ (com.jakeysnakeystudios.stormtalon, iPhone upright, iPad any way), Codemagic workflow, new Talon icon and splash, privacy page, listing and screenshots in app/store. Developer tools, studio links and three-finger notes are left out of the app.
 - [ ] App Store, Jacob's part (needs his Apple account, money and sign-in): Apple Developer membership; create the app in App Store Connect (bundle ID above, SKU stormtalon) and put its Apple ID number in codemagic.yaml; add the App Store Connect API key in Codemagic (same as Wreck Rally); pick the price; run the workflow, test from TestFlight on his iPhone and iPad, then submit
 
