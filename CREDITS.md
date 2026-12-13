@@ -36,7 +36,7 @@ Tanks, trucks, boats, base buildings and gun pits: the game's existing CC0 model
 - Fishing Ship Game-Ready Asset by Dominik Bialy (@crazyyuan) - https://sketchfab.com/3d-models/f791868a8b5f4996a49a3c8cd99336f6
 Models were reduced to about 20,000 triangles and 512px textures for phones and tablets.
 
-## Storm Talon Rebuild (play.html) - Sketchfab, CC Attribution 4.0
+## Ships And Armour - Sketchfab, CC Attribution 4.0
 - Player ship: Death Row Spaceship by BlackniboGamestudio (@blacknibogamestudio) - https://sketchfab.com/3d-models/712057c4562d413594beb723f6ec6dd6 (re-skinned)
 - MAX Delta DL Spaceship by miru302 - https://sketchfab.com/3d-models/364b8b1821164c9c83c9102c235dc331
 - The Sonic Wing, Silver Wing, Vtol Glider, Helicopter Space Ship, Escursion Air Support Platform by VertaScan - https://sketchfab.com/VertaScan
@@ -47,7 +47,7 @@ Models were reduced to about 20,000 triangles and 512px textures for phones and 
 Models were reduced to 25,000 triangles or fewer with 512px textures for phones and tablets.
 
 ## Gun Upgrades (2D)
-Gun, turret and rocket pod models: Quaternius (quaternius.com), CC0 public domain (Sci-Fi Modular Gun Pack and Cyberpunk Game Kit turrets), rendered top-down to sprites in `2d/guns/`.
+Gun, turret and rocket pod models: Quaternius (quaternius.com), CC0 public domain (Sci-Fi Modular Gun Pack and Cyberpunk Game Kit turrets), used for the gun upgrade looks.
 
 ## Added For 0.9.0
 - Stealth Tank by artmanbox and Mammoth Tank Mk II by GoobNoob (Sketchfab, CC BY 4.0) are the heavy ground units; both listed above and now also in the in-game Credits.

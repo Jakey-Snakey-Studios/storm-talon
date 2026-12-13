@@ -50,7 +50,8 @@ function jetPaintMat(hex, camo, opt = {}) {
 }
 const FLAMEMAT = new THREE.ShaderMaterial({
   uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  // instanceMatrix: enemy engine flames are drawn as one shared batch (0.9.9)
+  vertexShader: 'varying vec2 vU; void main(){ vU = uv; vec4 p = vec4(position, 1.);\n#ifdef USE_INSTANCING\n p = instanceMatrix * p;\n#endif\n gl_Position = projectionMatrix * modelViewMatrix * p; }',
   fragmentShader: `varying vec2 vU; uniform float uT;
   void main(){ float a = vU.y; // 1 at the nozzle, 0 at the tip
     float core = pow(a, 3.); vec3 c = mix(vec3(1., .42, .12), vec3(1., .86, .6), core) + vec3(.5, .6, 1.) * pow(a, 10.) ;

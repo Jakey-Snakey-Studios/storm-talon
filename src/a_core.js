@@ -105,7 +105,7 @@ const gradePass = new ShaderPass({ uniforms: GRADE,
     gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` });
 composer.addPass(gradePass);
 let POST = true;
-function renderMain() { if (POST) { GRADE.uT.value = (GRADE.uT.value + .37) % 100; composer.render() } else renderer.render(scene, camera) }
+function renderMain() { instFill(); if (POST) { GRADE.uT.value = (GRADE.uT.value + .37) % 100; composer.render() } else renderer.render(scene, camera) }
 const SUN_OFF = { x: .9, z: .55 }; // where air units' shadows fall on the ground (from sun direction)
 
 // play field: fixed width; height comes from the screen shape

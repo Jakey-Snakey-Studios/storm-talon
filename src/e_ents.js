@@ -611,7 +611,44 @@ function spawnAir(type, x, z, path, o = {}) {
   const mats = []; m.traverse(c => { if (c.isMesh && !c.userData.noFlash) mats.push([c, c.material]) });
   const hp = f.hp * toughK(f.hp) * (.75 + dK * .35) * (o.hpK || 1);
   const e = { air: true, type, f, m, mats, x, z, y: AIR + .4, sx: x, sz: z, vx: 0, vz: 0, hp, hpMax: hp, r: f.r * (o.sc || 1), t: 0, fireT: rnd(.3, .9) / M.sqrt(dK), alive: true, path, o, bank: 0, flashT: 0, val: f.val, xp: f.xp, ph: 0, ang: 0 };
-  m.position.set(x, e.y, z); ENEMIES.push(e); G.spawned++; return e;
+  m.position.set(x, e.y, z); if (m.userData.jet) instTag(m); ENEMIES.push(e); G.spawned++; return e;
+}
+// Shared planes (0.9.9, iPad mini draw calls): every enemy jet of one type and paint is drawn as one InstancedMesh per
+// part, and every engine flame of one colour as one more. Each jet keeps its own (hidden) meshes, so movement, banking,
+// flame flicker and hits work as before; just before each frame their places are copied into the shared batches.
+// A jet whose part is flashing from a hit or charred as a wreck shows that part on its own until it is back to normal.
+const IB = new Map(), IBL = 30;
+function instTag(m) {
+  const list = []; m.traverse(c => {
+    if (!c.isMesh) return; const k = c.geometry.uuid + c.material.uuid + (c.castShadow ? 's' : '');
+    let b = IB.get(k); if (!b) IB.set(k, b = { geo: c.geometry, mat: c.material, shadow: c.castShadow, ro: c.renderOrder, im: null, cap: 0, a: [] });
+    list.push({ o: c, base: c.material, b }); c.layers.set(IBL);
+  });
+  m.userData.inst = list;
+}
+function instShown(o) { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === scene) return true } return false }
+function instGrow(b, n) {
+  let cap = 8; while (cap < n) cap *= 2;
+  if (b.im) { scene.remove(b.im); b.im.dispose() }
+  const im = new THREE.InstancedMesh(b.geo, b.mat, cap); im.frustumCulled = false; im.castShadow = b.shadow; im.receiveShadow = true; im.renderOrder = b.ro;
+  im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.userData.noFlash = true; scene.add(im); b.im = im; b.cap = cap;
+}
+function instPass(m) {
+  const L = m.userData.inst; if (!L || m.parent !== scene) return; m.updateMatrixWorld(true);
+  for (const it of L) { const o = it.o; if (!instShown(o)) continue; if (o.material !== it.base) { o.layers.set(0); continue } o.layers.set(IBL); it.b.a.push(o) }
+}
+function instFill() {
+  if (!IB.size) return;
+  for (const b of IB.values()) b.a.length = 0;
+  for (const e of ENEMIES) if (e.alive && e.m) instPass(e.m);
+  for (const w of WRECKS) instPass(w.m);
+  for (const b of IB.values()) {
+    const n = b.a.length; if (!n && !b.im) continue;
+    if (n > b.cap) instGrow(b, n);
+    const im = b.im; im.count = n;
+    for (let i = 0; i < n; i++) im.setMatrixAt(i, b.a[i].matrixWorld);
+    if (n) im.instanceMatrix.needsUpdate = true;
+  }
 }
 // draw-call saver (iPad mini): the still parts of a ground unit that share one material are joined into one mesh.
 // Moving parts (turrets, dishes, engine flames) stay separate. Joined shapes are cached, so each model is joined only once.
