@@ -10,6 +10,13 @@ const JETS = {
   corsair: { name: 'Corsair', cls: 'Gunboat', spr: 'northstar', model: 'Insurgent', tex: 'insurgent_red', len: 5.2, hp: 150, sh: 110, spd: 1.04, bombs: 4, price: 26000, lv: 10, perk: '+10% gun damage.', tier: 3, priK: 1.1 },
   juggernaut: { name: 'Juggernaut', cls: 'Dreadnought', spr: 'gunship', model: 'Omen', tex: 'omen_orange', len: 6, hp: 240, sh: 160, spd: .82, bombs: 6, price: 45000, lv: 14, perk: 'Heaviest. +40% secondary damage.', tier: 3, secK: 1.4, priK: 1.05 },
 };
+// 0.17.1 each ship's own Nova Storm: the crest (main) and skirt (edge) colours, and its name in the hangar
+const NOVA_LOOK = {
+  talon: { n: 'Ion Storm', c: [.35, .9, 1], v: [.75, .4, 1] }, hornet: { n: 'Hive Fire', c: [1, .72, .2], v: [1, .3, .12] },
+  mantis: { n: 'Verdant Surge', c: [.45, 1, .55], v: [.1, .75, .7] }, rhino: { n: 'Forge Wave', c: [1, .55, .15], v: [1, .9, .3] },
+  viper: { n: 'Neon Rush', c: [1, .35, .85], v: [.55, .3, 1] }, wraith: { n: 'Ghost Tide', c: [.85, .95, 1], v: [.45, .6, 1] },
+  corsair: { n: 'Gilded Storm', c: [1, .82, .35], v: [.9, .2, .3] }, juggernaut: { n: 'Red Dawn', c: [1, .25, .2], v: [1, .6, .2] },
+};
 const JET_ORDER = ['talon', 'hornet', 'mantis', 'rhino', 'viper', 'wraith', 'corsair', 'juggernaut'];
 const TRACKS = [
   { k: 'a', name: 'Armour', ic: '🛡', d: '+15% hull per level' },

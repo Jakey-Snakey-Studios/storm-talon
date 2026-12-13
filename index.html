@@ -821,7 +821,8 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.17.0:</b> Battle trains roll across the map on rail lines, armoured cars with laser turrets. Destroyers patrol open water. Fortress bases: walls, a heavy gun on every corner, a bunker, mechs and a garrison. Squads of tiny soldiers run across the ground. The Leviathan breaks in two when it goes down, throwing hull plates onto the sea.</div>
+  <div><b>What's New In 0.17.1:</b> Every ship has its own Nova Storm: Ion Storm (Talon), Hive Fire (Hornet), Verdant Surge (Mantis), Forge Wave (Rhino), Neon Rush (Viper), Ghost Tide (Wraith), Gilded Storm (Corsair) and Red Dawn (Juggernaut), each in its own colours.</div>
+  <div><b>0.17.0:</b> Battle trains roll across the map on rail lines, armoured cars with laser turrets. Destroyers patrol open water. Fortress bases: walls, a heavy gun on every corner, a bunker, mechs and a garrison. Squads of tiny soldiers run across the ground. The Leviathan breaks in two when it goes down, throwing hull plates onto the sea.</div>
   <div><b>0.16.1:</b> Nova Storm still charges as you fight but only fires when you tap it. Smoother fights on phones: your ship's upgrade modules now draw as a few pieces instead of about 150, which halves the work per frame in big fights. The radio box no longer covers the action buttons, and small HUD labels are bigger.</div>
   <div><b>0.16.0:</b> Gauntlet Rival Board: ten rival pilots of the Talon wing, from Rookie to Ace, with your best score ranked among them. Climb to first, but hold it too long and an ace will come back with a new record.</div>
   <div><b>0.15.0:</b> Styles: 120 ready-made paint jobs in the Paint tab, each a complete look (hull colour, shader, finish, glow and trim) from six families: Military, Racing, Neon, Luxury, Alien and Hazard. All free. Randomise now invents a brand-new style every press, in any colour. Shaders now work on the Hornet.</div>
@@ -876,7 +877,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.17.0', VERSION_TAG = 'Beta';
+const VERSION = '0.17.1', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -1228,6 +1229,13 @@ const JETS = {
   viper: { name: 'Viper', cls: 'Racer', spr: 'maxdelta', model: 'Zenith', tex: 'zenith_red', len: 4.6, hp: 85, sh: 75, spd: 1.32, bombs: 3, price: 20000, lv: 8, perk: 'Fastest. Roll recharges 40% sooner.', tier: 3, rollK: .6 },
   corsair: { name: 'Corsair', cls: 'Gunboat', spr: 'northstar', model: 'Insurgent', tex: 'insurgent_red', len: 5.2, hp: 150, sh: 110, spd: 1.04, bombs: 4, price: 26000, lv: 10, perk: '+10% gun damage.', tier: 3, priK: 1.1 },
   juggernaut: { name: 'Juggernaut', cls: 'Dreadnought', spr: 'gunship', model: 'Omen', tex: 'omen_orange', len: 6, hp: 240, sh: 160, spd: .82, bombs: 6, price: 45000, lv: 14, perk: 'Heaviest. +40% secondary damage.', tier: 3, secK: 1.4, priK: 1.05 },
+};
+// 0.17.1 each ship's own Nova Storm: the crest (main) and skirt (edge) colours, and its name in the hangar
+const NOVA_LOOK = {
+  talon: { n: 'Ion Storm', c: [.35, .9, 1], v: [.75, .4, 1] }, hornet: { n: 'Hive Fire', c: [1, .72, .2], v: [1, .3, .12] },
+  mantis: { n: 'Verdant Surge', c: [.45, 1, .55], v: [.1, .75, .7] }, rhino: { n: 'Forge Wave', c: [1, .55, .15], v: [1, .9, .3] },
+  viper: { n: 'Neon Rush', c: [1, .35, .85], v: [.55, .3, 1] }, wraith: { n: 'Ghost Tide', c: [.85, .95, 1], v: [.45, .6, 1] },
+  corsair: { n: 'Gilded Storm', c: [1, .82, .35], v: [.9, .2, .3] }, juggernaut: { n: 'Red Dawn', c: [1, .25, .2], v: [1, .6, .2] },
 };
 const JET_ORDER = ['talon', 'hornet', 'mantis', 'rhino', 'viper', 'wraith', 'corsair', 'juggernaut'];
 const TRACKS = [
@@ -3114,6 +3122,7 @@ function megaBomb() {
   if (!P.alive) return;
   if (G.wave || G.t < (G.waveCd || 0)) return; G.waveCd = G.t + .6;
   P.nova = 0; P.novaFull = 0;
+  { const L = NOVA_LOOK[S.jet] || NOVA_LOOK.talon; MW.CY = L.c; MW.VI = L.v } // this ship's own colours
   const n = clearShots(0, 0, 0, true); G.score += n * 10;
   const x0 = P.x, z0 = P.z, Y = AIR + 1, { CY, VI, WH } = MW;
   const fx = (o, c) => FXA.add(Object.assign({ r: c[0], g: c[1], b: c[2] }, o));
@@ -4935,7 +4944,7 @@ function renderHangar0() {
       h += eq ? (a.slot !== 'p' ? `<button class="btn" style="width:100%;margin-top:8px" data-uneq="${a.slot}">Unequip</button>` : '<div class="mu" style="text-align:center;margin-top:8px">Equipped</div>') : `<button class="btn pri" style="width:100%;margin-top:8px" data-eq="${hgArm}">Equip</button>`;
     }
     const bmax = JETS[S.jet].bombs + perk('pay');
-    h += `<div class="sec" style="margin-top:16px">Nova Storm</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>Charges As You Fight</b><div class="mu" style="font-size:13px">Kills fill it. When full, tap it to fire. Charge rate ${M.round((.7 + .1 * bmax) * 100)}%.</div></div></div>`;
+    h += `<div class="sec" style="margin-top:16px">Nova Storm</div><div class="up"><span class="ic" style="font-size:18px;color:rgb(${(NOVA_LOOK[hgJet] || NOVA_LOOK.talon).c.map(v => M.round(v * 255)).join(',')})">✸</span><div class="t"><b>${(NOVA_LOOK[hgJet] || NOVA_LOOK.talon).n}</b><div class="mu" style="font-size:13px">Kills fill it. When full, tap it to fire. Charge rate ${M.round((.7 + .1 * bmax) * 100)}%.</div></div></div>`;
     R.innerHTML = h; setHangarJet(S.jet);
   } else if (hgTab === 'salv') {
     // salvage: parts torn from Earth's machines. Three slots; each part has a rarity, rolled stats and, if Exotic, a trait

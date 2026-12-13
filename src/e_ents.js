@@ -545,6 +545,7 @@ function megaBomb() {
   if (!P.alive) return;
   if (G.wave || G.t < (G.waveCd || 0)) return; G.waveCd = G.t + .6;
   P.nova = 0; P.novaFull = 0;
+  { const L = NOVA_LOOK[S.jet] || NOVA_LOOK.talon; MW.CY = L.c; MW.VI = L.v } // this ship's own colours
   const n = clearShots(0, 0, 0, true); G.score += n * 10;
   const x0 = P.x, z0 = P.z, Y = AIR + 1, { CY, VI, WH } = MW;
   const fx = (o, c) => FXA.add(Object.assign({ r: c[0], g: c[1], b: c[2] }, o));

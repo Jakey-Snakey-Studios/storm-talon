@@ -2,6 +2,9 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.17.1 — 2026-12-13 · Beta
+- **Each ship's own Nova Storm**: the wave, lance and strikes take the ship's colours, and the hangar names it: Ion Storm (Talon, cyan and violet), Hive Fire (Hornet, amber and red), Verdant Surge (Mantis, green and teal), Forge Wave (Rhino, orange and yellow), Neon Rush (Viper, magenta and violet), Ghost Tide (Wraith, white and blue), Gilded Storm (Corsair, gold and crimson), Red Dawn (Juggernaut, red and orange).
+
 ## 0.17.0 — 2026-12-13 · Beta
 - **Battle trains** (Jacob: "battle trains, giant boats, ground fortresses with turrets and mechs and little tiny soldiers"): a rail line is laid right across the field (running over short wet stretches on a causeway) and an armoured train of 3 to 5 cars rolls along it: a locomotive with a quad laser turret and gun cars with a twin laser turret, painted for the biome. Each car is its own target and burns where it dies. Model: Quaternius train (CC0); track: ambientCG Rails001.
 - **Warships**: destroyers patrol wherever the water is wide open, a ring of shots and twin gun fans, 460 hull.

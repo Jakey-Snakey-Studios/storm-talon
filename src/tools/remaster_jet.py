@@ -18,7 +18,7 @@ RES = 512
 # per jet: markings and stores. x/y in model space (Blender: +Y nose, X span, length 1)
 CFG = {
     'mig29': {'star': (0.215, -0.115, 0.052), 'radome': 0.095, 'soot': True,
-              'stores': [(0.42, 0.17, 0.0095), (0.64, 0.14, 0.008)]},  # (fraction of half-span, length, radius)
+              'stores': [(0.135, -0.06, 0.15, 0.0085), (0.2, -0.1, 0.12, 0.0072)]},  # (x, middle y, length, radius)
 }
 C = CFG[KEY]
 
@@ -37,11 +37,10 @@ V = np.array([v.co[:] for v in air.data.vertices])
 half = np.abs(V[:, 0]).max()
 store_attr = air.data.attributes.new('store', 'FLOAT', 'FACE')
 
-def wing_under(x):
-    """lowest wing skin and chord middle at span position x (right side)."""
-    sel = V[np.abs(V[:, 0] - x) < 0.02]
-    sel = sel[np.abs(sel[:, 2] - np.median(sel[:, 2])) < 0.03]
-    return (sel[:, 1].min() + sel[:, 1].max()) / 2, sel[:, 2].min(), sel[:, 1].max() - sel[:, 1].min()
+def wing_under(x, y):
+    """underside of the wing skin near (x, y)"""
+    sel = V[(np.abs(V[:, 0] - x) < 0.03) & (np.abs(V[:, 1] - y) < 0.06)]
+    return sel[:, 2].min()
 
 def missile(bm, cx, cy, cz, L, r):
     """an 8-sided body, ogive nose, 4 tail fins and 4 canards, nose toward +Y; returns new faces"""
@@ -64,12 +63,11 @@ def missile(bm, cx, cy, cz, L, r):
 bm = bmesh.new(); bm.from_mesh(air.data)
 st = bm.faces.layers.float.get('store')
 main_idx = [m.name for m in air.data.materials].index('main')
-for frac, L, r in C['stores']:
-    x = half * frac
-    cy, zlow, chord = wing_under(x)
+for x, cy, L, r in C['stores']:
+    zlow = wing_under(x, cy)
     for s in (-1, 1):
         cz = zlow - r * 1.6
-        fs = missile(bm, s * x, cy - chord * .05, cz, L, r)
+        fs = missile(bm, s * x, cy, cz, L, r)
         # pylon
         pv = [bm.verts.new(p) for p in ((s * x - .0015, cy + L * .2, zlow + .004), (s * x - .0015, cy - L * .25, zlow + .004), (s * x - .0015, cy - L * .25, cz), (s * x - .0015, cy + L * .2, cz))]
         pv2 = [bm.verts.new(p) for p in ((s * x + .0015, cy + L * .2, zlow + .004), (s * x + .0015, cy - L * .25, zlow + .004), (s * x + .0015, cy - L * .25, cz), (s * x + .0015, cy + L * .2, cz))]
@@ -94,7 +92,7 @@ bake = bpy.data.materials.new('bake'); bake.use_nodes = True; nt = bake.node_tre
 for n in list(nt.nodes): nt.nodes.remove(n)
 out = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(em.outputs[0], out.inputs[0])
 img_node = nt.nodes.new('ShaderNodeTexImage'); nt.nodes.active = img_node
-air.data.materials.clear(); air.data.materials.append(bake)
+for i in range(len(air.material_slots)): air.material_slots[i].material = bake  # keep each face's slot (main/glass/...)
 
 def run(kind, src=None, floaty=True):
     im = bpy.data.images.new('b_' + kind, RES, RES, alpha=True, float_buffer=floaty)
@@ -167,13 +165,12 @@ png = os.path.join(os.path.dirname(OUT), KEY + '_detail.png')
 det.filepath_raw = png; det.file_format = 'PNG'; det.save()
 
 # ---- back to the role materials (main / sec / acc / glass / dark), each carrying the detail texture
-air.data.materials.clear()
-for m in orig_mats:
+for i, m in enumerate(orig_mats):
     m.use_nodes = True; t = m.node_tree
     b = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED')
     tx = t.nodes.new('ShaderNodeTexImage'); tx.image = det
     t.links.new(tx.outputs['Color'], b.inputs['Base Color'])
-    air.data.materials.append(m)
+    air.material_slots[i].material = m
 bpy.data.materials.remove(bake)
 air.data.attributes.remove(air.data.attributes['store'])
 tris = sum(len(p.vertices) - 2 for p in air.data.polygons)
