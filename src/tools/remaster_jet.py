@@ -16,9 +16,19 @@ BLEND = argv[3] if len(argv) > 3 else None
 RES = 512
 
 # per jet: markings and stores. x/y in model space (Blender: +Y nose, X span, length 1)
+# hand-placed (MiG-29, the approved sample): stores (x, middle y, length, radius), star (x, y, radius)
+# auto: 'pyl' = (fraction of half-span, length, radius, 'm' missile | 't' tank), placed so the nose shows
+#       ahead of the wing; 'mark' = (style, fraction of half-span, max radius), centred on the wing there
 CFG = {
-    'mig29': {'star': (0.215, -0.115, 0.052), 'radome': 0.095, 'soot': True,
-              'stores': [(0.135, -0.06, 0.15, 0.0085), (0.2, -0.1, 0.12, 0.0072)]},  # (x, middle y, length, radius)
+    'mig29': {'star': (0.215, -0.115, 0.052), 'nat': 'red', 'radome': 0.095, 'soot': True,
+              'stores': [(0.13, 0.13, 0.17, 0.0085), (0.195, 0.07, 0.13, 0.0072)]},
+    'mig15': {'mark': ('red', .62, .05), 'soot': True, 'pyl': [(.45, .14, .016, 't')]},
+    'f4':    {'mark': ('us', .6, .05), 'radome': .07, 'radcol': '#26292b', 'soot': True, 'pyl': [(.38, .16, .008, 'm'), (.54, .15, .0078, 'm')]},
+    'a10':   {'mark': ('us', .72, .045), 'soot': False, 'pyl': [(.3, .13, .011, 'm'), (.44, .13, .011, 'm'), (.58, .11, .009, 'm')]},
+    'typhoon': {'mark': ('raf', .62, .045), 'soot': True, 'pyl': [(.45, .15, .0085, 'm'), (.68, .12, .007, 'm')]},
+    'su27':  {'mark': ('red', .6, .05), 'radome': .08, 'soot': True, 'pyl': [(.3, .17, .009, 'm'), (.47, .15, .0085, 'm'), (.66, .12, .0072, 'm')]},
+    'f14':   {'mark': ('us', .6, .05), 'radome': .07, 'soot': True, 'pyl': [(.5, .16, .0085, 'm'), (.64, .13, .0075, 'm')]},
+    'f22':   {'mark': ('low', .6, .045), 'soot': True, 'pyl': []},  # stealth: weapons inside
 }
 C = CFG[KEY]
 
@@ -39,8 +49,40 @@ store_attr = air.data.attributes.new('store', 'FLOAT', 'FACE')
 
 def wing_under(x, y):
     """underside of the wing skin near (x, y)"""
-    sel = V[(np.abs(V[:, 0] - x) < 0.03) & (np.abs(V[:, 1] - y) < 0.06)]
-    return sel[:, 2].min()
+    from mathutils.bvhtree import BVHTree
+    hit = BVHTree.FromObject(air, bpy.context.evaluated_depsgraph_get()).ray_cast(Vector((x, y, -1)), Vector((0, 0, 1)))
+    return hit[0].z if hit[0] else float(np.median(V[:, 2]))
+
+def wing_run(x):
+    """leading and trailing edge (y) of the frontmost wing surface at span x, looking straight down"""
+    from mathutils.bvhtree import BVHTree
+    bvh = BVHTree.FromObject(air, bpy.context.evaluated_depsgraph_get())
+    ys = np.arange(V[:, 1].max(), V[:, 1].min(), -0.003); hit = [bvh.ray_cast(Vector((x, y, 1)), Vector((0, 0, -1)))[0] is not None for y in ys]
+    runs, st0 = [], None
+    for y, h in zip(ys, hit + [False]):
+        if h and st0 is None: st0 = y
+        if not h and st0 is not None: runs.append((st0, y)); st0 = None
+    runs = [r for r in runs if r[0] - r[1] > .04] or runs or [(0.05, -0.1)]
+    return max(runs, key=lambda r: r[0] - r[1]) if len(runs) > 1 and runs[0][0] - runs[0][1] < .06 else runs[0]
+
+if 'pyl' in C:
+    C['stores'] = []
+    for fr, L, r, kind in C['pyl']:
+        x = fr * half; le, te = wing_run(x)
+        C['stores'].append((x, le + L * (.32 if kind == 'm' else .42) - L / 2, L, r, kind))
+if 'mark' in C:
+    sty, fr, rmax = C['mark']; x = fr * half; le, te = wing_run(x)
+    C['star'] = (x, le - .48 * (le - te), min(rmax, .3 * (le - te))); C['nat'] = sty
+
+def tank(bm, cx, cy, cz, L, r):
+    """a drop tank: 8-sided, pointed both ends"""
+    faces = []; n = 8
+    rings = [(-L / 2, r * .1), (-L * .3, r * .8), (-L * .1, r), (L * .2, r), (L * .38, r * .7), (L / 2, r * .1)]
+    vs = [[bm.verts.new((cx + rr * math.cos(a), cy + y, cz + rr * math.sin(a))) for a in (2 * math.pi * i / n for i in range(n))] for y, rr in rings]
+    for a, b in zip(vs, vs[1:]):
+        for i in range(n): faces.append(bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i])))
+    faces.append(bm.faces.new(list(reversed(vs[0])))); faces.append(bm.faces.new(vs[-1]))
+    return faces
 
 def missile(bm, cx, cy, cz, L, r):
     """an 8-sided body, ogive nose, 4 tail fins and 4 canards, nose toward +Y; returns new faces"""
@@ -63,11 +105,12 @@ def missile(bm, cx, cy, cz, L, r):
 bm = bmesh.new(); bm.from_mesh(air.data)
 st = bm.faces.layers.float.get('store')
 main_idx = [m.name for m in air.data.materials].index('main')
-for x, cy, L, r in C['stores']:
-    zlow = wing_under(x, cy)
+for sto in C['stores']:
+    x, cy, L, r = sto[:4]; kind = sto[4] if len(sto) > 4 else 'm'
+    zlow = wing_under(x, cy - L * .1)
     for s in (-1, 1):
         cz = zlow - r * 1.6
-        fs = missile(bm, s * x, cy, cz, L, r)
+        fs = (tank if kind == 't' else missile)(bm, s * x, cy, cz, L, r)
         # pylon
         pv = [bm.verts.new(p) for p in ((s * x - .0015, cy + L * .2, zlow + .004), (s * x - .0015, cy - L * .25, zlow + .004), (s * x - .0015, cy - L * .25, cz), (s * x - .0015, cy + L * .2, cz))]
         pv2 = [bm.verts.new(p) for p in ((s * x + .0015, cy + L * .2, zlow + .004), (s * x + .0015, cy - L * .25, zlow + .004), (s * x + .0015, cy - L * .25, cz), (s * x + .0015, cy + L * .2, cz))]
@@ -139,15 +182,21 @@ def star_inside(px, py, cx, cy, R, rot=0.0):
 top = (up > .35).astype(np.float32)
 ymax, ymin = y[cover[..., 3] > 0].max(), y[cover[..., 3] > 0].min()
 if 'radome' in C:  # light grey nose cone, soft edge
-    put(np.clip((y - (ymax - C['radome'])) / .012, 0, 1), srgb2lin('#b9b8ad'))
+    put(np.clip((y - (ymax - C['radome'])) / .012, 0, 1), srgb2lin(C.get('radcol', '#b9b8ad')))
 if C.get('soot'):  # exhaust soot fading forward from the tail
     put(np.clip((ymin + .1 - y) / .1, 0, 1) * .55 * (np.abs(x) < .09), srgb2lin('#15130f'))
+def disc(cx, cy, R): return np.clip((R - np.hypot(x - cx, y - cy)) / .003, 0, 1)
 if 'star' in C:
-    sx, sy, R = C['star']
+    sx, sy, R = C['star']; nat = C.get('nat', 'red')
     for s in (-1, 1):
-        ring = star_inside(x, y, s * sx, sy, R * 1.22) * top
-        red = star_inside(x, y, s * sx, sy, R) * top
-        put(ring, srgb2lin('#e9e6dc')); put(red, srgb2lin('#b3261e'))
+        if nat == 'red':  # Soviet / Russian: red star, white border
+            put(star_inside(x, y, s * sx, sy, R * 1.22) * top, srgb2lin('#e9e6dc')); put(star_inside(x, y, s * sx, sy, R) * top, srgb2lin('#b3261e'))
+        elif nat == 'us':  # white star on a dark blue disc
+            put(disc(s * sx, sy, R * 1.05) * top, srgb2lin('#22325a')); put(star_inside(x, y, s * sx, sy, R) * top, srgb2lin('#ecebe4'))
+        elif nat == 'raf':  # roundel: blue, white, red
+            put(disc(s * sx, sy, R) * top, srgb2lin('#24407a')); put(disc(s * sx, sy, R * .66) * top, srgb2lin('#ecebe4')); put(disc(s * sx, sy, R * .33) * top, srgb2lin('#b3261e'))
+        else:  # low-visibility: a dark grey star
+            put(star_inside(x, y, s * sx, sy, R) * top * .85, srgb2lin('#2c3034'))
 put(STO, srgb2lin('#dcdcd4'))  # missiles: white bodies
 
 ao = np.clip(AO, 0, 1) ** 1.3

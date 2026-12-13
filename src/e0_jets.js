@@ -30,11 +30,11 @@ float jfbm(vec3 p){ return jn(p) * .55 + jn(p * 2.1) * .3 + jn(p * 4.3) * .15; }
 function jetPaintMat(hex, camo, opt = {}) {
   const m = new THREE.MeshStandardMaterial({ color: hex, roughness: opt.rough ?? .46, metalness: opt.metal ?? .32, envMapIntensity: .9 });
   // opt.det: a jet's baked detail texture (src/tools/remaster_jet.py): soft shadows and markings over the paint
-  const U = { uDet: { value: opt.det || null }, uC1: { value: new THREE.Color(camo ? camo[0] : hex) }, uC2: { value: new THREE.Color(camo ? camo[1] : hex) }, uC3: { value: new THREE.Color(camo ? camo[2] : hex) }, uCamo: { value: camo ? 1 : 0 }, uSeam: { value: opt.seam ?? 1 } };
+  const U = { uDet: { value: opt.det || null }, uDetOn: { value: opt.det ? 1 : 0 }, uC1: { value: new THREE.Color(camo ? camo[0] : hex) }, uC2: { value: new THREE.Color(camo ? camo[1] : hex) }, uC3: { value: new THREE.Color(camo ? camo[2] : hex) }, uCamo: { value: camo ? 1 : 0 }, uSeam: { value: opt.seam ?? 1 } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = 'varying vec3 vJP; varying vec2 vJUv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vJP = position; vJUv = uv;');
-    sh.fragmentShader = 'varying vec3 vJP; varying vec2 vJUv;\nuniform vec3 uC1, uC2, uC3; uniform float uCamo, uSeam; uniform sampler2D uDet;\n' + JET_GLSL_NOISE +
+    sh.fragmentShader = 'varying vec3 vJP; varying vec2 vJUv;\nuniform vec3 uC1, uC2, uC3; uniform float uCamo, uSeam, uDetOn; uniform sampler2D uDet;\n' + JET_GLSL_NOISE +
       sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   vec3 jp = vJP * 18.;
   if (uCamo > .5) { float c = jfbm(jp * .22 + 3.1); diffuseColor.rgb = c < .45 ? uC1 : c < .6 ? uC2 : uC3; }
@@ -44,13 +44,10 @@ function jetPaintMat(hex, camo, opt = {}) {
   float rivet = smoothstep(.43, .5, d.x) * step(.6, fract(vJP.x * 90.)) * .4;
   float grime = mix(.86, 1.04, jfbm(jp * 1.7));
   diffuseColor.rgb *= grime * (1. - .42 * seam * uSeam) * (1. - .12 * rivet * uSeam);
-#ifdef JDET
-  vec4 jdt = texture2D(uDet, vJUv); diffuseColor.rgb = diffuseColor.rgb * jdt.a + jdt.rgb;
-#endif`)
+  if (uDetOn > .5) { vec4 jdt = texture2D(uDet, vJUv); diffuseColor.rgb = diffuseColor.rgb * jdt.a + jdt.rgb; }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor * mix(.85, 1.25, jfbm(vJP * 30.)), .05, 1.);');
   };
-  if (opt.det) m.defines = { JDET: '' };
-  m.customProgramCacheKey = () => 'jetpaint' + (opt.det ? 'd' : '');
+  m.customProgramCacheKey = () => 'jetpaint';
   return m;
 }
 const FLAMEMAT = new THREE.ShaderMaterial({
