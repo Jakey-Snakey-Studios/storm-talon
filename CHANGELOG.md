@@ -2,6 +2,12 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.14.1 — 2026-12-13 · Beta
+- **Beams hurt** (Jacob: "these beams are harmless, i am sitting still and letting them aim and fire and they do nothing"): the beam swept a fixed arc that crossed you once in a third of a second, which your shield soaked. It now tracks you while it fires and hits every 0.15 s: a ship that sits still loses its shield and most of its hull.
+- **Giant boss fights faster and busier** (Jacob: "iron crown same as leviathan", "slow and boring", "not enough action"): giants slide in at 7.5 (was 6), hold at most 6 s per section (was 9), their guns fire about 25% faster, and escorts come every 1.5 to 2.5 s (was 2.6 to 4) with up to 15 in the sky.
+- **The Iron Crown** gets three main battery turrets (centre of the courtyard and both flanks).
+- **The fight stays on screen** (Jacob: "the fight is off screen"): every giant stops when its core reaches the upper part of the screen; the Iron Crown used to park with the crown cut off at the top edge.
+
 ## 0.14.0 — 2026-12-13 · Beta
 - **Main guns reworked** (Jacob: "just rework them", "funner and more dynamic"), still firing while your finger is down:
   - Pulse Cannon: overcharged rounds arc lightning to a second enemy for triple damage.

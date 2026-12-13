@@ -317,7 +317,7 @@ function updateBoss(dt) {
     if (!pt.alive || !P.alive || B.z < -FIELD.hz - (B.front || 0) * FIELD.k) continue;
     if (pt.gen || pt.sz < -FIELD.hz || pt.sz > FIELD.hz - 3) continue;
     if (pt === B.core && !pt.on) continue;
-    pt.fireT -= dt * (.7 + dK * .25) * helpFire() * (B.crawl ? 1.5 : 1.2);
+    pt.fireT -= dt * (.7 + dK * .25) * helpFire() * (B.crawl ? 1.9 : 1.4);
     if (pt.fireT > 0) continue;
     const x = pt.sx, z = pt.sz;
     if (pt === B.core) {
@@ -471,10 +471,10 @@ function beamTick(B, pt, dt) {
   else if (b.st === 1) { b.a += (aimAt(x, z) - b.a) * M.min(1, dt * 2.2); w = .4; FXA.once({ x, y: AIR + .4, z, s: 3 + M.sin(u.t.value * 30) * .8, f: PX.glow, r: 1, g: .2, b: .1, a: .9 });
     if (b.t <= 0) { b.st = 2; b.t = 2.1; b.s = M.sign(aimAt(x, z) - b.a) || (M.random() < .5 ? -1 : 1); b.a0 = b.a - b.s * .42; sfx('elaser', .9, .45, .1); sfx('mega', .45, 1.5, .2); addTrauma(.22); camKick(.06) } }
   else {
-    const k = 1 - b.t / 2.1; b.a = b.a0 + b.s * .84 * k; w = W0 * M.min(1, k * 8) * M.min(1, b.t * 5);
+    const k = 1 - b.t / 2.1; let da = aimAt(x, z) - b.a; da = M.atan2(M.sin(da), M.cos(da)); b.a += clamp(da, -1.1 * dt, 1.1 * dt) + M.sin(u.t.value * 3) * .12 * dt; w = W0 * M.min(1, k * 8) * M.min(1, b.t * 5); // 0.14.0: tracks you while it fires (Jacob: "these beams are harmless, i am sitting still")
     FXA.once({ x, y: AIR + .45, z, s: w * 2.6, f: PX.glow, r: 1, g: .55, b: .4, a: 1 }); if (M.random() < .5) sparks(x, AIR + .4, z, 1, 14, 1, .6, .4);
     const dx = P.x - x, dz = P.z - z, al = dx * M.sin(b.a) + dz * M.cos(b.a), pp = M.abs(dx * M.cos(b.a) - dz * M.sin(b.a));
-    if (al > 0 && pp < w * .5 + .6 && G.t - (b.hT || 0) > .3) { b.hT = G.t; if (damagePlayer(14 * G.dmgK, P.x, P.z)) sparks(P.x, AIR + .5, P.z, 6, 16, 1, .6, .4) }
+    if (al > 0 && pp < w * .5 + .6 && G.t - (b.hT || 0) > .15) { b.hT = G.t; if (damagePlayer(10 * G.dmgK, P.x, P.z)) sparks(P.x, AIR + .5, P.z, 6, 16, 1, .6, .4) }
     if (b.t <= 0) { b.st = 0; b.t = rnd(3.4, 5.2) }
   }
   if (pt.m) pt.m.rotation.y = b.a;
@@ -484,10 +484,11 @@ function beamTick(B, pt, dt) {
 function crawlMove(B, dt) {
   const hz = FIELD.hz;
   for (const pt of B.parts) if (pt.alive && pt.sz > hz + 3 && B.zv > 0) { pt.alive = false; if (pt.m && pt.m.parent) pt.m.parent.remove(pt.m) } // a section that slid past is gone
-  const hold = B.parts.some(p => p.alive && p.sz > -hz * .98 && p.sz < hz * .2) && B.holdT < 9;
+  const hold = B.parts.some(p => p.alive && p.sz > -hz * .98 && p.sz < hz * .2) && B.holdT < 6;
+  if (B.core.sz < -FIELD.hz) B.coreSeen = 1; if (B.coreSeen && B.core.sz > -FIELD.hz * .44 && B.z < B.zEnd) B.zEnd = B.z; // stop with the core well on screen (Jacob: "the fight is off screen")
   B.holdT = hold ? B.holdT + dt : (B.z < B.zEnd ? 0 : B.holdT);
-  const want = !hold && B.z < B.zEnd ? B.v : 0; B.zv = lerp(B.zv || 0, want, M.min(1, dt * 1.6)); B.z = M.min(B.zEnd, B.z + B.zv * dt);
-  if (B.fixedW) W.spd = B.zv / FIELD.k; // the fortress is part of the land: the land moves with it
+  const want = !hold && B.z < B.zEnd ? B.v : 0, z0 = B.z; B.zv = lerp(B.zv || 0, want, M.min(1, dt * 1.6)); B.z = M.min(B.zEnd, B.z + B.zv * dt); if (B.z >= B.zEnd) B.zv = 0;
+  if (B.fixedW) W.spd = dt > 0 ? (B.z - z0) / dt / FIELD.k : 0; // the land moves exactly as far as the fortress did (it used to coast on after the fortress stopped: Jacob "the whole structure floated")
   else W.spd = lerp(W.spd, B.sea ? 2.5 : 3, M.min(1, dt));
   if (B.kind === 'tank') { B.x = M.sin(B.t * .3) * 3; const y = groundY(gX(B.x), W.s - gZ(B.z)); B.y = lerp(B.y, y, M.min(1, dt * 3)) }
   if (B.sea) B.x = M.sin(B.t * .2) * 2;
@@ -510,6 +511,15 @@ function spawnCrawl(kind, mini) {
   const part = (lx, lz, y, hp, o = {}) => { const p = mkPart(Object.assign({ lx, lz, y, hp: hp * hpK, hpMax: hp * hpK, r: 2.2 }, o)); B.parts.push(p); return p };
   const gun = (lx, lz, y, hp, s = 3.2, o = {}) => { const m = tankTurret() || new THREE.Group(); m.scale.multiplyScalar(s / 1.6); m.traverse(c => { if (c.isMesh) c.castShadow = true }); m.position.set(lx, y, lz); root.add(m); const p = part(lx, lz, y, hp, Object.assign({ m, r: 1.9 * s / 3.2 }, o)); m.traverse(c => { if (c.isMesh) p.mats.push([c, c.material]) }); return p };
   const beam = (lx, lz, y, hp) => gun(lx, lz, y, hp, 4.6, { beam: 1, r: 2.6 });
+  // main battery (Jacob: "an invisible giant gun, that should be an elaborate mechanical gun"): a generator plant base with
+  // the quad laser turret on top, sized to the gun, so it reads as a heavy gun emplacement
+  const mainGun = (lx, lz, y, hp, s = 7.5) => {
+    const g = new THREE.Group(); let by = 0;
+    try { const base = gmodelOf('g_ks_machine_generatorLarge', s * .9, 'veh'); g.add(base); by = new THREE.Box3().setFromObject(base).max.y * .85 } catch (e) { }
+    const src = MODELS.turret_Laser_Quad || MODELS.turret_Laser_Doble; const top = src ? src.clone(true) : tankTurret();
+    if (top) { const bb = new THREE.Box3().setFromObject(top), sz = bb.getSize(V3()), k = s / M.max(sz.x, sz.z, .01); top.scale.multiplyScalar(k); top.position.y = by - bb.min.y * k; g.add(top) }
+    g.traverse(c => { if (c.isMesh) c.castShadow = true }); g.position.set(lx, y, lz); root.add(g);
+    const p = part(lx, lz, y + by, hp, { m: g, main: 1, r: s * .55 }); g.traverse(c => { if (c.isMesh) p.mats.push([c, c.material]) }); return p };
   const gen = (lx, lz, y, hp) => { const m = gmodelOf('g_ki_detail-tank', 4.2, 'veh'); m.traverse(c => { if (c.isMesh) { c.material = c.material.clone(); c.material.emissive = new THREE.Color(0x2a8cff); c.material.emissiveIntensity = .9 } }); m.position.set(lx, y, lz); root.add(m); const p = part(lx, lz, y + 1, hp, { m, gen: 1, r: 2.4 }); m.traverse(c => { if (c.isMesh) p.mats.push([c, c.material]) }); return p };
   const hull = (k, len, ys, sink, rot = 0, lz = 0) => { const h = gmodelOf(k, len, kind === 'tank' ? 'veh' : 'ship'); h.scale.y *= ys; h.position.set(0, -sink, lz); h.rotation.y = rot; root.add(h); return h };
   let F = 0, coreM = null, coreR = 4.5, coreHp = 1100, coreY = 2;
@@ -519,13 +529,13 @@ function spawnCrawl(kind, mini) {
     const yd = 1.6, f = L / 104;
     if (kind === 'warship') {
       gun(-4, 76, yd, 200); gun(4, 76, yd, 200); gun(0, 82, yd, 240, 3.4, { ringer: 1 });
-      gun(0, 68, yd + .4, 520, 7.5, { main: 1, r: 4.2 }); // main battery (Jacob: "no main gun?"): two huge turrets that fire heavy salvos
-      beam(0, 58, yd + .6, 420); gun(0, 40, yd + .4, 520, 7.5, { main: 1, r: 4.2 }); gun(-5.5, 50, yd, 220); gun(5.5, 50, yd, 220);
+      mainGun(0, 68, yd, 520, 7.5); // main battery (Jacob: "no main gun?"): two huge turrets that fire heavy salvos
+      beam(0, 58, yd + .6, 420); mainGun(0, 40, yd, 520, 7.5); gun(-5.5, 50, yd, 220); gun(5.5, 50, yd, 220);
       gen(-5.5, 32, yd, 360); gen(5.5, 32, yd, 360); gun(-6, 22, yd, 230); gun(6, 22, yd, 230, 3.2, { ringer: 1 });
       beam(-5.5, 11, yd + .6, 420); beam(5.5, 11, yd + .6, 420);
       B.name = SECTORS[G.sec].boss; coreHp = 1400;
     } else {
-      gun(-3.5, 48 * f + 8, yd, 180); gun(3.5, 48 * f + 8, yd, 180); gun(0, 44, yd + .4, 400, 6.5, { main: 1, r: 3.8 }); beam(0, 30, yd + .6, 360); gen(-4.5, 20, yd, 300); gen(4.5, 20, yd, 300); gun(-5, 9, yd, 200, 3.2, { ringer: 1 }); gun(5, 9, yd, 200);
+      gun(-3.5, 48 * f + 8, yd, 180); gun(3.5, 48 * f + 8, yd, 180); mainGun(0, 44, yd, 400, 6.5); beam(0, 30, yd + .6, 360); gen(-4.5, 20, yd, 300); gen(4.5, 20, yd, 300); gun(-5, 9, yd, 200, 3.2, { ringer: 1 }); gun(5, 9, yd, 200);
       B.name = ['Sea Titan', 'River Titan', 'Ice Titan'][G.sec]; coreHp = 900;
     }
     coreR = 4.2; coreY = 2.4;
@@ -541,6 +551,7 @@ function spawnCrawl(kind, mini) {
     for (let i = -3; i <= 3; i++) if (!wet(i * 6, 54)) put(milPaint(gmodelOf('g_kk_structure_low', 6)), i * 6, 54);
     for (const sx of [-1, 1]) { const t = put(milPaint(gmodelOf('g_kk_basemodule_C', 7)), sx * 10, 50); const my = new THREE.Box3().setFromObject(t).max.y; gun(sx * 10, 50, my, 260, 3.4); gen(sx * 4, 46, yAt(sx * 4, 46), 380) }
     for (const sx of [-1, 1]) { const t = put(milPaint(gmodelOf('g_kk_basemodule_A', 7)), sx * 8, 28); const my = new THREE.Box3().setFromObject(t).max.y; beam(sx * 8, 28, my, 420) }
+    mainGun(0, 40, yAt(0, 40), 520, 7.5); for (const sx of [-1, 1]) mainGun(sx * 13, 18, yAt(sx * 13, 18), 480, 7); // main battery, as on Leviathan (Jacob: "iron crown same as leviathan")
     for (const [x, z] of [[-14, 34], [14, 34], [0, 38]]) if (!wet(x, z)) put(milPaint(gmodelOf('g_kk_containers_' + 'ABCD'[rint(0, 3)], 5)), x, z, rnd(-.3, .3));
     const core = put(milPaint(gmodelOf('g_kk_basemodule_E', 13)), 0, 0); coreM = core; coreY = new THREE.Box3().setFromObject(core).max.y;
     for (let i = 0; i < 6; i++) {
@@ -558,7 +569,7 @@ function spawnCrawl(kind, mini) {
     const c = new THREE.Mesh(SHGEO, new THREE.ShaderMaterial({ vertexShader: SHVS, fragmentShader: SHFS, uniforms: { col: { value: new THREE.Color(.25, .7, 1.4) }, hd: { value: new THREE.Vector3(0, 0, 1) }, hit: { value: 0 }, t: { value: 0 }, al: { value: 0 } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     c.renderOrder = 7; c.frustumCulled = false; scene.add(c); B.csh = c;
   }
-  B.front = F; B.z = -FIELD.hz - (F + 10) * FIELD.k; B.zEnd = -FIELD.hz * .36; B.v = mini ? 7 : 6; // 0.13.0: was 3.6, long quiet slide-ins (Jacob: "sitting right now not touching a control")
+  B.front = F; B.z = -FIELD.hz - (F + 10) * FIELD.k; B.zEnd = -FIELD.hz * .36; B.v = mini ? 8.5 : 7.5; // 0.13.0: was 3.6, long quiet slide-ins (Jacob: "sitting right now not touching a control")
   B.hpMax = B.parts.reduce((a, p) => a + p.hpMax, 0) + B.core.hpMax; metaBossSpawn(B, root);
   G.boss = B; G.bossDue = false; $('boss').style.display = 'block'; $('bossN').textContent = B.name;
 }
@@ -594,8 +605,8 @@ function bossEscort(dt) {
   if (G.ending || !P.alive) return;
   G.escT = (G.escT || 0) - dt; if (G.escT > 0) return;
   let n = 0; for (const e of ENEMIES) if (e.alive && e.air && !e.boss && e.sz > -FIELD.hz && e.sz < FIELD.hz) n++;
-  if (n > 9) { G.escT = 1; return }
-  G.escT = rnd(2.6, 4); const top = -FIELD.hz - 5, hx = FIELD.hx - 3, r = M.random(), k = G.more || 1;
+  if (n > 15) { G.escT = .8; return }
+  G.escT = rnd(1.5, 2.5); const top = -FIELD.hz - 5, hx = FIELD.hx - 3, r = M.random(), k = G.more || 1;
   if (r < .35) { const x0 = rnd(-hx + 4, hx - 4); for (let i = 0; i < M.round(6 * k); i++) spawnAir('drone', x0 + (i % 2 ? 1 : -1) * M.ceil(i / 2) * 2.2, top - M.ceil(i / 2) * 2.6, 'line', { v: 11 }) }
   else if (r < .6) { const s = M.random() < .5 ? -1 : 1; for (let i = 0; i < M.round(6 * k); i++) setTimeoutG(() => spawnAir(i % 3 ? 'drone' : 'dart', s * (hx + 6), top + 6, 'swoop', { x0: s * (hx + 6), x1: -s * rnd(0, hx), v: 13 }), i * .3) }
   else if (r < .8) { for (let i = 0; i < M.round(4 * k); i++) setTimeoutG(() => spawnAir('dart', rnd(-hx, hx), top, 'dive', {}), i * .4) }

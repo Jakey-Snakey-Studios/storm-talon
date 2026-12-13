@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.14.0
+Stage: Beta   Current version: 0.14.1
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -18,6 +18,7 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [x] "Super Giant Tanks and Boats, An epic fortress crawl, Beams and Warships" (Dec 13): capital warship Leviathan, Iron Crown fortress crawl, Titans and Behemoths as mid-bosses, beam cannons (0.12.0)
 - [x] 0.13.0 playtest list (Dec 13): metal boss music, Nova Storm charge, energy secondaries, Phase Roll, busier and longer boss fights, Leviathan main guns, Black Talon health, crew radio, no white hit flash, new buttons, health bars, desert and Frostline targets, start terrain, spawn memory
 - [x] "just rework them" (Dec 13, main guns): arcs and ricochets (0.14.0)
+- [ ] "instead of picking paints and finishes separately you make a bunch of randomized ones, make a lot. mix textures and colours like you did in crumple zone" (Dec 13)
 - [ ] "battle trains, giant boats, ground fortresses with turrets and mechs and little tiny soldiers" (Dec 13)
 - [ ] "rework all voices to be better" (Dec 13): Kokoro is on this PC; Chatterbox (the current voices) is not installed
 - [ ] "the framerate was dropping for a while then picked up" (Dec 13): profile the Leviathan fight on the phone
