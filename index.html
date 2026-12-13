@@ -48,7 +48,8 @@
           '<b>' + r.slug + '</b> · ' + new Date(r.start).toLocaleTimeString() + ' · ' + r.t + ' s · ' + r.fps + ' fps · ' + (r.vw || '') + (r.crash ? ' · <b style="color:#ff5a4f">Ended Unexpectedly</b>' : r === cur ? ' · Now' : '') +
           (g ? '<br>' + g.replace(/</g, '&lt;') : '') + (r.ev.length ? '<br>' + r.ev.join(' | ') : '') + (r.err.length ? '<br><span style="color:#ff9a8f">' + r.err.join('<br>').replace(/</g, '&lt;') + '</span>' : '') + '</div>' }
       box.innerHTML = h; box.addEventListener('click', show); document.body.appendChild(box) }
-    addEventListener('touchstart', function (e) { if (e.touches.length === 3) show() }, { passive: true, capture: true });
+    var appBuild = false; try { appBuild = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) } catch (e) {}
+    if (!appBuild) addEventListener('touchstart', function (e) { if (e.touches.length === 3) show() }, { passive: true, capture: true }); // the notes are still kept, just not shown, in the App Store build
     addEventListener('keydown', function (e) { if (e.key === 'F9') show() });
   })();
   // ---- Home Screen fit: some iOS versions give installed web apps a viewport that stops short of the bottom.
@@ -1065,6 +1066,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 
 // haptics (App Store build bridges this; browsers that support vibrate get a tick)
 let hapT = 0;
+// App Store build (app/, Capacitor): the iPhone/iPad app runs at capacitor://localhost. APP_NATIVE switches on real
+// phone haptics and keeps the studio-site pieces (Showcase chip and links) out of the app.
+window.APP_NATIVE = (() => { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) } catch (e) { return false } })();
+if (window.APP_NATIVE) document.documentElement.classList.add('native');
 function buzz(n = 1) {
   if (!S.set.hap) return; const t = performance.now(); if (t - hapT < (n > 1 ? 90 : 45)) return; hapT = t;
   try { if (window.APP_NATIVE) { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) { H.impact({ style: n > 2 ? 'HEAVY' : n > 1 ? 'MEDIUM' : 'LIGHT' }); return } } if (navigator.vibrate && IS_TOUCH) navigator.vibrate(n > 2 ? [30, 40, 30] : n > 1 ? 22 : 9) } catch (e) { }
@@ -5091,7 +5096,8 @@ function benchCard(fr, peak) {
      3) Menu sounds (uiSfx games): a real recorded click on buttons inside menu screens. -->
 <script>
 (function () {
-  var C = window.JSS_CFG || {}, SC = /showcase/.test(location.hash), onSite = /github\.io$|^localhost$|^127\./.test(location.hostname);
+  var C = window.JSS_CFG || {}, SC = /showcase/.test(location.hash), native = (function () { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) } catch (e) { return false } })(),
+    onSite = !native && /github\.io$|^localhost$|^127\./.test(location.hostname); // the App Store build also runs at localhost: no studio links there
   var col = getComputedStyle(document.documentElement).getPropertyValue('--jss-c').trim() || '#3fd0ff';
   var st = document.createElement('style');
   st.textContent =

@@ -48,7 +48,8 @@
           '<b>' + r.slug + '</b> · ' + new Date(r.start).toLocaleTimeString() + ' · ' + r.t + ' s · ' + r.fps + ' fps · ' + (r.vw || '') + (r.crash ? ' · <b style="color:#ff5a4f">Ended Unexpectedly</b>' : r === cur ? ' · Now' : '') +
           (g ? '<br>' + g.replace(/</g, '&lt;') : '') + (r.ev.length ? '<br>' + r.ev.join(' | ') : '') + (r.err.length ? '<br><span style="color:#ff9a8f">' + r.err.join('<br>').replace(/</g, '&lt;') + '</span>' : '') + '</div>' }
       box.innerHTML = h; box.addEventListener('click', show); document.body.appendChild(box) }
-    addEventListener('touchstart', function (e) { if (e.touches.length === 3) show() }, { passive: true, capture: true });
+    var appBuild = false; try { appBuild = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) } catch (e) {}
+    if (!appBuild) addEventListener('touchstart', function (e) { if (e.touches.length === 3) show() }, { passive: true, capture: true }); // the notes are still kept, just not shown, in the App Store build
     addEventListener('keydown', function (e) { if (e.key === 'F9') show() });
   })();
   // ---- Home Screen fit: some iOS versions give installed web apps a viewport that stops short of the bottom.

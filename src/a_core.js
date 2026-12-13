@@ -309,6 +309,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 
 // haptics (App Store build bridges this; browsers that support vibrate get a tick)
 let hapT = 0;
+// App Store build (app/, Capacitor): the iPhone/iPad app runs at capacitor://localhost. APP_NATIVE switches on real
+// phone haptics and keeps the studio-site pieces (Showcase chip and links) out of the app.
+window.APP_NATIVE = (() => { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) } catch (e) { return false } })();
+if (window.APP_NATIVE) document.documentElement.classList.add('native');
 function buzz(n = 1) {
   if (!S.set.hap) return; const t = performance.now(); if (t - hapT < (n > 1 ? 90 : 45)) return; hapT = t;
   try { if (window.APP_NATIVE) { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) { H.impact({ style: n > 2 ? 'HEAVY' : n > 1 ? 'MEDIUM' : 'LIGHT' }); return } } if (navigator.vibrate && IS_TOUCH) navigator.vibrate(n > 2 ? [30, 40, 30] : n > 1 ? 22 : 9) } catch (e) { }

@@ -1,0 +1,10 @@
+{
+  "appId": "com.jakeysnakeystudios.stormtalon",
+  "appName": "Storm Talon",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0a0f16",
+    "scrollEnabled": false
+  }
+}

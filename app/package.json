@@ -1,0 +1,20 @@
+{
+  "name": "storm-talon-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App Store build of Storm Talon (Capacitor wrapper)",
+  "scripts": {
+    "sync-web": "node copy-web.mjs ..",
+    "ios": "npm run sync-web && npx cap sync ios && npx cap open ios",
+    "sync": "npm run sync-web && npx cap sync ios"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/haptics": "^7.0.5",
+    "@capacitor/ios": "^7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11"
+  }
+}

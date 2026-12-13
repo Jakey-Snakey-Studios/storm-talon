@@ -8,7 +8,8 @@
      3) Menu sounds (uiSfx games): a real recorded click on buttons inside menu screens. -->
 <script>
 (function () {
-  var C = window.JSS_CFG || {}, SC = /showcase/.test(location.hash), onSite = /github\.io$|^localhost$|^127\./.test(location.hostname);
+  var C = window.JSS_CFG || {}, SC = /showcase/.test(location.hash), native = (function () { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) } catch (e) { return false } })(),
+    onSite = !native && /github\.io$|^localhost$|^127\./.test(location.hostname); // the App Store build also runs at localhost: no studio links there
   var col = getComputedStyle(document.documentElement).getPropertyValue('--jss-c').trim() || '#3fd0ff';
   var st = document.createElement('style');
   st.textContent =
