@@ -2,6 +2,13 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.14.0 — 2026-12-13 · Beta
+- **Main guns reworked** (Jacob: "just rework them", "funner and more dynamic"), still firing while your finger is down:
+  - Pulse Cannon: overcharged rounds arc lightning to a second enemy for triple damage.
+  - Pulse Laser: about a third of hits arc to a nearby enemy.
+  - Plasma Lance: every orb throws lightning to two more enemies.
+  - Scatter Gun: pellets hit harder (3.2 to 4.4) and nearly half ricochet into the next enemy.
+
 ## 0.13.0 — 2026-12-13 · Beta
 Jacob's live playtest of 0.12.0.
 - **Nova Storm charges** (Jacob: "I never push the button ... can we make it timed or a charged and auto release ability?"): no stock to save up. One charge meter fills from kills and slowly on its own; a ship's Nova rating sets the charge rate. When full it fires itself as soon as the sky is crowded, a boss is close, your hull is low, or after 4 s. Tap to fire it the moment it's full. Nova Storm pickups add 45% charge (and fire it if it's already full). The hangar's Nova Storm shop is gone.

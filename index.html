@@ -802,7 +802,8 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.13.0:</b> Nova Storm charges as you fight and fires itself when the sky is crowded (tap to fire it early when full). New energy secondaries: Seeker Swarm, Arc Caster lightning and the Ion Lance beam. Roll is now a Phase Roll that blasts away fire and anything close. Boss fights keep escorts coming, Leviathan has main battery turrets, The Black Talon is far tougher with a nose cannon, giants' crews scream on the radio, and boss music is metal. New round buttons, hull and shield bars, more targets in the desert and Frostline, no more white flash on hits.</div>
+  <div><b>What's New In 0.14.0:</b> main guns come alive: Pulse Cannon overcharged rounds arc to a second target, Pulse Laser bolts throw lightning, Plasma Lance orbs arc to two more enemies, and Scatter Gun pellets ricochet into the next enemy and hit harder.</div>
+  <div><b>0.13.0:</b> Nova Storm charges as you fight and fires itself when the sky is crowded (tap to fire it early when full). New energy secondaries: Seeker Swarm, Arc Caster lightning and the Ion Lance beam. Roll is now a Phase Roll that blasts away fire and anything close. Boss fights keep escorts coming, Leviathan has main battery turrets, The Black Talon is far tougher with a nose cannon, giants' crews scream on the radio, and boss music is metal. New round buttons, hull and shield bars, more targets in the desert and Frostline, no more white flash on hits.</div>
   <div><b>0.12.0:</b> giant bosses. Leviathan is a capital warship three screens long: fight along it from bow to reactor. The Iron Crown is a fortress crawl: wall, beam towers, then the crown. Beam cannons sweep the screen (dodge or roll). Missions 2 to 4 end with a Sea, River or Ice Titan or a Behemoth super tank. Some enemies fly under hex shields. Main guns at level 3 lock two targets. Rampage is now Obliterate, the bomb is Nova Storm, and new pilots learn it on First Light. Hornet and Mantis fixed, trail preview in the hangar.</div>
   <div><b>0.11.0:</b> every mission is now flown over real land, renamed: barrier-island beaches, a fishing harbour, the island chain and its long bridge, a coast town, a bay for the flagship; an oil field with hundreds of real well pads, a river canyon, a dune sea, a salt-lake town; a frozen Arctic coast town, an ore-port fjord, a mountain valley, an island city and a fortress fjord. Bridges and causeways cross the water.</div>
   <div><b>0.10.0:</b> Dust Devils is flown over real land: a real canyon, river and desert town (renamed Red Rock), with its real heights, streets and houses. The town's buildings stand on their real lots, tanks and trucks drive the real streets, and the ground is much sharper. Trees, rocks and buildings no longer vanish partway through a mission, and the start of a mission is smoother.</div>
@@ -851,7 +852,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.13.0', VERSION_TAG = 'Beta';
+const VERSION = '0.14.0', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -2718,7 +2719,7 @@ function pShot(x, z, ang, spd, dmg, o = {}) {
   const c = o.col || PCOL[o.w] || PCOL.vulcan, s = o.s || 1;
   const vx = M.sin(ang) * spd, vz = -M.cos(ang) * spd;
   const v = PVIS[o.w] || PVIS.vulcan, hd = !o.w || o.w === 'vulcan' || o.w === 'round' || o.w === 'drone' || o.w === 'pulse';
-  return PSH.add({ hd, x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s * v[1], s1: (o.len1 || o.len || 1.6) * s * v[1], sx: v[2] * (o.wk || 1), hv: o.hv || 0, seed: M.random() * 100, f0: o.kind === 'bomb' ? 0 : v[0], r: c[0], g: c[1], b: c[2], a0: o.w === 'round' ? .4 : .85, a1: o.w === 'round' ? .4 : .85, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0, fast: o.fast || 0 });
+  return PSH.add({ hd, x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s * v[1], s1: (o.len1 || o.len || 1.6) * s * v[1], sx: v[2] * (o.wk || 1), hv: o.hv || 0, seed: M.random() * 100, f0: o.kind === 'bomb' ? 0 : v[0], r: c[0], g: c[1], b: c[2], a0: o.w === 'round' ? .4 : .85, a1: o.w === 'round' ? .4 : .85, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0, fast: o.fast || 0, w: o.w, bounced: 0 });
 }
 // alien pulse rifle (think the pulse rifles in Aliens): crazy-fast energy rounds in the ship's engine colour,
 // star-shaped muzzle flashes and a hard electric chatter
@@ -2833,7 +2834,7 @@ function fireWeapons(dt) {
     } else if (st.p === 'scatter') {
       P.fireT += .26 / rofK; snd = 'cannon';
       const n = 4 + L, spr = .5 + L * .05;
-      for (let i = 0; i < n; i++) { const a = -spr / 2 + spr * i / (n - 1); pShot(x + a * 2, z, a + rnd(-.03, .03), rnd(48, 56), 3.2 * dK, { w: 'scatter', len: 1.3, f: pick(SH.sand), life: .7 }) }
+      for (let i = 0; i < n; i++) { const a = -spr / 2 + spr * i / (n - 1); pShot(x + a * 2, z, a + rnd(-.03, .03), rnd(48, 56), 4.4 * dK, { w: 'scatter', len: 1.3, f: pick(SH.sand), life: .7 }) }
     } else if (st.p === 'plasma') {
       P.fireT += .44 / rofK; snd = 'elaser';
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1;
@@ -5366,7 +5367,7 @@ function metaKill(e) {
 // a crippled jet instead of a kill, now and then
 function metaPreKill(e) { return false } // captures removed (Jacob, Dec 9)
 // hit hook: arcs, echo rounds
-function metaHit(e, p) { const tr = P.st.traits || {}; if (tr.chain && M.random() < .2) { let best = null, bd = 64; for (const o of ENEMIES) if (o.alive && o !== e) { const d = (o.sx - e.sx) ** 2 + (o.sz - e.sz) ** 2; if (d < bd) { bd = d; best = o } } if (best) { zap(e.sx, e.sz, best.sx, best.sz, P.pcol || [.5, .9, 1]); hitEnemy(best, p.dmg * .5, best.sx, best.sz, true) } } }
+function metaHit(e, p) { gunHit(e, p); const tr = P.st.traits || {}; if (tr.chain && M.random() < .2) { let best = null, bd = 64; for (const o of ENEMIES) if (o.alive && o !== e) { const d = (o.sx - e.sx) ** 2 + (o.sz - e.sz) ** 2; if (d < bd) { bd = d; best = o } } if (best) { zap(e.sx, e.sz, best.sx, best.sz, P.pcol || [.5, .9, 1]); hitEnemy(best, p.dmg * .5, best.sx, best.sz, true) } } }
 
 // ---------- per-ship Drive specials ----------
 function driveSpecial() { const sp = (SPECIALS[S.jet] || SPECIALS.talon).k; P.dsp = sp; if (sp === 'phantom') P.cloak = 1; if (sp === 'chrono') slowMo(.4, 6); hint((SPECIALS[S.jet] || SPECIALS.talon).n) }
@@ -5471,6 +5472,19 @@ const regionName = k => { const [s, i] = k.split('-').map(Number); return MISSIO
 const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() };
 function dailyPlan() { const d = dayKey(), r = RNG(d.split('-').reduce((a, b) => a * 31 + +b, 7)); const sec = M.floor(r() * 3), idx = M.floor(r() * 4), mod = DAILY_MODS[M.floor(r() * DAILY_MODS.length)]; return { sec, idx, mod } }
 function unlockAch(k) { metaSave(); if (S.ach[k]) return; S.ach[k] = 1; const a = ACH.find(x => x.k === k); S.lookOwn['pat:' + a.pat] = 1; save(); toast('Shader Unlocked · ' + a.n); sfx('pickup', .6, .7) }
+
+// 0.13.0 main guns rework (Jacob: "just rework them", "funner and more dynamic and going off constantly"): every gun keeps
+// its feel and adds energy on the hit. Pulse Cannon overcharged rounds arc to a second target, Pulse Laser bolts arc now
+// and then, Plasma Lance orbs throw lightning to two more, and Scatter Gun pellets ricochet into the next enemy.
+function gunNear(e, R, skip) { let best = null, bd = R * R; for (const o of ENEMIES) if (o.alive && o !== e && o !== skip && !o.dis && o.sz > -FIELD.hz + 2.5 && o.sz < FIELD.hz) { const d = (o.sx - e.sx) ** 2 + (o.sz - e.sz) ** 2; if (d < bd) { bd = d; best = o } } return best }
+function gunArc(e, d, R, skip) { const o = gunNear(e, R, skip); if (!o) return null; const c = P.pcol || (P.pcol = alienCol()); zap(e.sx, e.sz, o.sx, o.sz, c); sparks(o.sx, AIR + .5, o.sz, 3, 12, c[0], c[1], c[2]); hitEnemy(o, d, o.sx, o.sz); return o }
+function gunHit(e, p) {
+  if (!p || p.fake) return; const w = p.w;
+  if (w === 'pulse') { if (p.hv && M.random() < .6) gunArc(e, p.dmg * 3, 10) }
+  else if (w === 'laser') { if (M.random() < .35) gunArc(e, p.dmg * .7, 11) }
+  else if (w === 'plasma') { const a = gunArc(e, p.dmg * .5, 13); if (a) gunArc(e, p.dmg * .5, 13, a); sfx('elaser', .12, rnd(1.4, 1.7), .08) }
+  else if (w === 'scatter' && !p.bounced && M.random() < .45) { const o = gunNear(e, 14); if (o) { const a = M.atan2(o.sx - e.sx, -(o.sz - e.sz)); const q = pShot(e.sx, e.sz, a, 60, p.dmg, { w: 'scatter', len: 1.3, f: pick(SH.sand), life: .5 }); if (q) q.bounced = 1; sparks(e.sx, AIR + .5, e.sz, 2, 14, 1, .8, .4) } }
+}
 
 // ================= quality =================
 let perfAvg = 16, perfN = 0;

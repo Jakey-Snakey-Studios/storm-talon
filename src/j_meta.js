@@ -206,7 +206,7 @@ function metaKill(e) {
 // a crippled jet instead of a kill, now and then
 function metaPreKill(e) { return false } // captures removed (Jacob, Dec 9)
 // hit hook: arcs, echo rounds
-function metaHit(e, p) { const tr = P.st.traits || {}; if (tr.chain && M.random() < .2) { let best = null, bd = 64; for (const o of ENEMIES) if (o.alive && o !== e) { const d = (o.sx - e.sx) ** 2 + (o.sz - e.sz) ** 2; if (d < bd) { bd = d; best = o } } if (best) { zap(e.sx, e.sz, best.sx, best.sz, P.pcol || [.5, .9, 1]); hitEnemy(best, p.dmg * .5, best.sx, best.sz, true) } } }
+function metaHit(e, p) { gunHit(e, p); const tr = P.st.traits || {}; if (tr.chain && M.random() < .2) { let best = null, bd = 64; for (const o of ENEMIES) if (o.alive && o !== e) { const d = (o.sx - e.sx) ** 2 + (o.sz - e.sz) ** 2; if (d < bd) { bd = d; best = o } } if (best) { zap(e.sx, e.sz, best.sx, best.sz, P.pcol || [.5, .9, 1]); hitEnemy(best, p.dmg * .5, best.sx, best.sz, true) } } }
 
 // ---------- per-ship Drive specials ----------
 function driveSpecial() { const sp = (SPECIALS[S.jet] || SPECIALS.talon).k; P.dsp = sp; if (sp === 'phantom') P.cloak = 1; if (sp === 'chrono') slowMo(.4, 6); hint((SPECIALS[S.jet] || SPECIALS.talon).n) }
@@ -311,3 +311,16 @@ const regionName = k => { const [s, i] = k.split('-').map(Number); return MISSIO
 const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() };
 function dailyPlan() { const d = dayKey(), r = RNG(d.split('-').reduce((a, b) => a * 31 + +b, 7)); const sec = M.floor(r() * 3), idx = M.floor(r() * 4), mod = DAILY_MODS[M.floor(r() * DAILY_MODS.length)]; return { sec, idx, mod } }
 function unlockAch(k) { metaSave(); if (S.ach[k]) return; S.ach[k] = 1; const a = ACH.find(x => x.k === k); S.lookOwn['pat:' + a.pat] = 1; save(); toast('Shader Unlocked · ' + a.n); sfx('pickup', .6, .7) }
+
+// 0.13.0 main guns rework (Jacob: "just rework them", "funner and more dynamic and going off constantly"): every gun keeps
+// its feel and adds energy on the hit. Pulse Cannon overcharged rounds arc to a second target, Pulse Laser bolts arc now
+// and then, Plasma Lance orbs throw lightning to two more, and Scatter Gun pellets ricochet into the next enemy.
+function gunNear(e, R, skip) { let best = null, bd = R * R; for (const o of ENEMIES) if (o.alive && o !== e && o !== skip && !o.dis && o.sz > -FIELD.hz + 2.5 && o.sz < FIELD.hz) { const d = (o.sx - e.sx) ** 2 + (o.sz - e.sz) ** 2; if (d < bd) { bd = d; best = o } } return best }
+function gunArc(e, d, R, skip) { const o = gunNear(e, R, skip); if (!o) return null; const c = P.pcol || (P.pcol = alienCol()); zap(e.sx, e.sz, o.sx, o.sz, c); sparks(o.sx, AIR + .5, o.sz, 3, 12, c[0], c[1], c[2]); hitEnemy(o, d, o.sx, o.sz); return o }
+function gunHit(e, p) {
+  if (!p || p.fake) return; const w = p.w;
+  if (w === 'pulse') { if (p.hv && M.random() < .6) gunArc(e, p.dmg * 3, 10) }
+  else if (w === 'laser') { if (M.random() < .35) gunArc(e, p.dmg * .7, 11) }
+  else if (w === 'plasma') { const a = gunArc(e, p.dmg * .5, 13); if (a) gunArc(e, p.dmg * .5, 13, a); sfx('elaser', .12, rnd(1.4, 1.7), .08) }
+  else if (w === 'scatter' && !p.bounced && M.random() < .45) { const o = gunNear(e, 14); if (o) { const a = M.atan2(o.sx - e.sx, -(o.sz - e.sz)); const q = pShot(e.sx, e.sz, a, 60, p.dmg, { w: 'scatter', len: 1.3, f: pick(SH.sand), life: .5 }); if (q) q.bounced = 1; sparks(e.sx, AIR + .5, e.sz, 2, 14, 1, .8, .4) } }
+}

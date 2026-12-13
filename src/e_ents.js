@@ -235,7 +235,7 @@ function pShot(x, z, ang, spd, dmg, o = {}) {
   const c = o.col || PCOL[o.w] || PCOL.vulcan, s = o.s || 1;
   const vx = M.sin(ang) * spd, vz = -M.cos(ang) * spd;
   const v = PVIS[o.w] || PVIS.vulcan, hd = !o.w || o.w === 'vulcan' || o.w === 'round' || o.w === 'drone' || o.w === 'pulse';
-  return PSH.add({ hd, x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s * v[1], s1: (o.len1 || o.len || 1.6) * s * v[1], sx: v[2] * (o.wk || 1), hv: o.hv || 0, seed: M.random() * 100, f0: o.kind === 'bomb' ? 0 : v[0], r: c[0], g: c[1], b: c[2], a0: o.w === 'round' ? .4 : .85, a1: o.w === 'round' ? .4 : .85, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0, fast: o.fast || 0 });
+  return PSH.add({ hd, x, y: AIR + .3, z, vx, vz, rot: M.atan2(vx, -vz), life: o.life || 1.4, s0: (o.len || 1.6) * s * v[1], s1: (o.len1 || o.len || 1.6) * s * v[1], sx: v[2] * (o.wk || 1), hv: o.hv || 0, seed: M.random() * 100, f0: o.kind === 'bomb' ? 0 : v[0], r: c[0], g: c[1], b: c[2], a0: o.w === 'round' ? .4 : .85, a1: o.w === 'round' ? .4 : .85, dmg, pierce: o.pierce || 0, splash: o.splash || 0, sdmg: o.sdmg || 0, hr: o.hr || .7, kind: o.kind || 'gun', hit: null, tgt: null, turn: o.turn || 0, acc: o.acc || 0, bomb: o.bomb || 0, fast: o.fast || 0, w: o.w, bounced: 0 });
 }
 // alien pulse rifle (think the pulse rifles in Aliens): crazy-fast energy rounds in the ship's engine colour,
 // star-shaped muzzle flashes and a hard electric chatter
@@ -350,7 +350,7 @@ function fireWeapons(dt) {
     } else if (st.p === 'scatter') {
       P.fireT += .26 / rofK; snd = 'cannon';
       const n = 4 + L, spr = .5 + L * .05;
-      for (let i = 0; i < n; i++) { const a = -spr / 2 + spr * i / (n - 1); pShot(x + a * 2, z, a + rnd(-.03, .03), rnd(48, 56), 3.2 * dK, { w: 'scatter', len: 1.3, f: pick(SH.sand), life: .7 }) }
+      for (let i = 0; i < n; i++) { const a = -spr / 2 + spr * i / (n - 1); pShot(x + a * 2, z, a + rnd(-.03, .03), rnd(48, 56), 4.4 * dK, { w: 'scatter', len: 1.3, f: pick(SH.sand), life: .7 }) }
     } else if (st.p === 'plasma') {
       P.fireT += .44 / rofK; snd = 'elaser';
       const n = L >= 5 ? 3 : L >= 3 ? 2 : 1;
