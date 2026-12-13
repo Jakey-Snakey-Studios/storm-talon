@@ -5413,6 +5413,18 @@ function renderHangar3D(dt) {
 }
 { let dx = null; const v = $('hgView'); v.addEventListener('pointerdown', e => { dx = e.clientX; v.setPointerCapture(e.pointerId) }); v.addEventListener('pointermove', e => { if (dx === null || !HG) return; HG.yaw += (e.clientX - dx) * .012; dx = e.clientX }); const up = () => dx = null; v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up) }
 
+// PC: the hangar's sliding strips (ships, weapons, paints) only followed touch swipes, so a mouse couldn't reach
+// the cards off to the side. Drag them with the mouse, or scroll them with the wheel; a drag doesn't count as a tap.
+(() => {
+  let d = null, eatClick = 0;
+  const stripAt = t => t && t.closest ? t.closest('#hgL .strip:not(.livgrid)') : null;
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button) return; const s = stripAt(e.target); if (s && s.scrollWidth > s.clientWidth + 2) d = { s, x: e.clientX, l: s.scrollLeft, moved: false } }, true);
+  addEventListener('pointermove', e => { if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 6) d.moved = true; if (d.moved) d.s.scrollLeft = d.l - dx }, true);
+  addEventListener('pointerup', () => { if (d && d.moved) eatClick = performance.now() + 80; d = null }, true);
+  addEventListener('click', e => { if (performance.now() < eatClick) { e.stopPropagation(); e.preventDefault(); eatClick = 0 } }, true);
+  addEventListener('wheel', e => { const s = stripAt(e.target); if (!s || s.scrollWidth <= s.clientWidth + 2 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; s.scrollLeft += e.deltaY; e.preventDefault() }, { passive: false });
+})();
+
 // ================= meta: everything that makes a run worth replaying =================
 // Salvage loot, ship ascension, mid-mission boons, medal chains, Break mode, captured escorts, secret pods and cards,
 // boss shield generators and beams, per-ship Drive specials, dynamic music, HIVE sass, Arcade mode, Elite and Defend
