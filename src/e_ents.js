@@ -918,7 +918,7 @@ function killEnemy(e) {
   const big = e.air ? (e.r > 2.5 ? 2.1 : e.r > 1.8 ? 1.4 : 1.05) : (e.r > 2.4 ? 1.9 : 1.25);
   if (e.air) { boom(e.x, AIR + 1, e.z, big); smoke(e.x, AIR, e.z, 2, 2) }
   else { boom(e.x, e.y + .5, e.z, big, 1); smoke(e.x, e.y + .5, e.z, 3, 2.4, 1); if (e.water) for (let i = 0; i < 8; i++) SOFT.add({ x: e.x + rnd(-2, 2), y: .2, z: e.z + rnd(-2, 2), vz: 0, life: 1.4, s0: 1, s1: 4, f0: 7, r: .9, g: .95, b: 1, a0: .7, a1: 0, gs: 1 }) }
-  sfx(big > 1.4 ? 'bigboom' : (!e.air && (e.type === 'tank' || e.type === 'truck' || e.water)) ? 'carboom' : 'boom', big > 1.4 ? .75 : .5, rnd(.9, 1.12), .05); addTrauma(big > 1.4 ? .3 : .08); if (big > 1.4) { buzz(2); hitStop(.05); sfx('sub', .5, rnd(.95, 1.05), .15) } else if (big > 1.2) hitStop(.025)
+  sfx(big > 1.4 ? 'bigboom' : (!e.air && (e.type === 'tank' || e.type === 'truck' || e.water)) ? 'carboom' : 'boom', big > 1.4 ? .75 : .5, rnd(.9, 1.12), .05); addTrauma(big > 1.4 ? .3 : .08); sfx('blastsub', big > 1.4 ? .7 : .35, rnd(.92, 1.05), .12); if (big > 1.4) { buzz(2); hitStop(.05); sfx('sub', .5, rnd(.95, 1.05), .15) } else if (big > 1.2) hitStop(.025)
   // Raptor's chain reactions: ground kills throw blast damage at their neighbours; fuel and depots go up big
   if (!e.air) { const big = e.type === 'fuel' || e.type === 'depot', R = big ? 7.5 : 3.8, D = big ? 60 : 16, cd = (e.chainD || 0) + 1;
     if (big) { shockwave(e.x, e.y, e.z, 14, 1, .6, .2); addTrauma(.22); hitStop(.06); setTimeoutG(() => { boom(e.x + rnd(-1.5, 1.5), e.y + .8, e.z + rnd(-1.5, 1.5), 1.5, 1); sfx('bigboom', .45, rnd(.8, .9), .05) }, .16) } // fuel and depots go up in a second, larger fireball

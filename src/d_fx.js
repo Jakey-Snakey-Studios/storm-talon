@@ -45,7 +45,7 @@ class Layer {
       if (p.t < 0) continue;
       const k = p.t / p.life, dr = p.drag ? M.max(0, 1 - p.drag * dt) : 1;
       p.vx *= dr; p.vz *= dr; p.vy *= dr; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt + (p.gs ? scroll : 0); p.rot += p.vr * dt;
-      const s = p.s0 + (p.s1 - p.s0) * k, a = p.a0 + (p.a1 - p.a0) * k;
+      const s = p.s0 + (p.s1 - p.s0) * k, a = p.af ? (k < p.af ? p.a0 : p.a0 + (p.a1 - p.a0) * (k - p.af) / (1 - p.af)) : p.a0 + (p.a1 - p.a0) * k; // af: hold full alpha until that point of the life, then fade
       P[n * 3] = p.x; P[n * 3 + 1] = p.y; P[n * 3 + 2] = p.z; Sz[n * 2] = s * p.sx; Sz[n * 2 + 1] = s; R[n] = p.rot;
       F[n] = p.fps ? p.f0 + M.min(p.fn - 1, M.floor(p.t * p.fps)) : p.f0; C[n * 4] = p.r; C[n * 4 + 1] = p.g; C[n * 4 + 2] = p.b; C[n * 4 + 3] = a; n++;
     }
@@ -69,7 +69,7 @@ function shotAtlas() {
   for (let i = 0; i < 4; i++) orb(i, cols[i], 30); ndl(4, cols[0]); ndl(5, cols[1]); orb(6, ['#b04aff', '#e8c0ff'], 32); ndl(7, cols[2]);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-let FXA, FXT, SOFT, BOOMS, PSH, ESH, EGL, TRCR;
+let FXA, FXT, SOFT, BOOMS, PSH, ESH, EGL, TRCR, EXF;
 // effect density, 0.45 to 1: drops when frames run long, so cosmetic particles thin out before the frame rate does
 let FXK = IS_TOUCH ? .75 : 1; // 0.9.6: touch devices start at three-quarter effects and earn the rest if frames are quick
 // sprite sheets: Kenney Particle Pack (glows, muzzle flashes, sparks, smoke, scorch), Kenney Space Shooter and Topdown Tanks (lasers, bullets, shells, missiles, exhaust), Kenney Explosion Pack and Smoke Particles (explosion and flash flipbooks)
@@ -81,6 +81,9 @@ function initFx() {
   const pt = sheet('particles'), bt = sheet('boom'), bl = sheet('bullets'), it = sheet('items');
   SOFT = new Layer(600, pt, 8, 8, THREE.NormalBlending, 3, false);        // shadows, smoke, scorch
   BOOMS = new Layer(300, bt, 9, 4, THREE.NormalBlending, 60, false, 1.6); SOFT.cos = BOOMS.cos = 1;      // explosion and flash flipbooks
+  // 0.9.9: rolling fire and smoke baked in Blender (fluid sim, seen from this game's camera angle) as a 6x6 flipbook: 192 px frames, 112 px on touch
+  const xt = texL.load(IS_TOUCH ? 'fx/explflip_s.webp' : 'fx/explflip.webp', t => renderer.initTexture(t)); xt.colorSpace = THREE.SRGBColorSpace; // uploaded on load, not at the first blast
+  EXF = new Layer(48, xt, 6, 6, THREE.NormalBlending, 61, false, 1);
   FXA = new Layer(2600, pt, 8, 8, THREE.AdditiveBlending, 65, false, 2.2); FXA.cos = 1;     // muzzle flashes, sparks, glows, tracers
   FXT = new Layer(200, it, 4, 2, THREE.NormalBlending, 88, false);        // pickups
   // projectiles (modern VFX build: white particle textures tinted per weapon, stretched along their flight, a glow halo and a ground shadow)
@@ -107,9 +110,9 @@ function updateFx(dt) {
     FXA.once({ x: p.x - ux * len * .1, y: p.y + .01, z: p.z - uz * len * .1, s: len * 1.15, sx: .2 * hv, rot: p.rot, f: PX.trace[1 + ((G.t * 40 + p.seed) | 0) % 3], r: p.r, g: p.g, b: p.b, a: .7 * fl });
     FXA.once({ x: p.x - ux * len * .5, y: p.y, z: p.z - uz * len * .5, s: len * 1.7, sx: .09 * hv, rot: p.rot, f: PX.soft, r: p.r, g: p.g, b: p.b, a: .32 }) }
   if (G.chainT > 0) { G.chainT -= dt; if (G.chainT <= 0) G.chainN = 0 }
-  SOFT.update(dt); BOOMS.update(dt); FXA.update(dt); FXT.update(dt); EGL.update(dt);
+  SOFT.update(dt); BOOMS.update(dt); EXF.update(dt); FXA.update(dt); FXT.update(dt); EGL.update(dt);
 }
-function clearFx() { SOFT.clear(); BOOMS.clear(); FXA.clear(); FXT.clear(); PSH.clear(); ESH.clear(); EGL.clear(); TRCR.clear() }
+function clearFx() { SOFT.clear(); BOOMS.clear(); EXF.clear(); FXA.clear(); FXT.clear(); PSH.clear(); ESH.clear(); EGL.clear(); TRCR.clear() }
 
 // ================= effects =================
 function flash(x, y, z, s, r = 1, g = .8, b = .5, life = .18) { FXA.add({ x, y, z, s0: s, s1: s * 1.6, life, f0: 0, r, g, b, a0: 1, a1: 0 }) }
@@ -151,7 +154,9 @@ function fireball(x, y, z, s, n, gs, delay = 0) {
   }
 }
 function boom(x, y, z, size = 1, gs = 0) {
-  fireball(x, y, z, size, M.round(4 + size * 3), gs);
+  // the heart of the blast: the baked fireball rolling into dark smoke (36 frames at 24 fps), fading over its second half
+  EXF.add({ x, y: y + .4, z, s0: 6 * size, s1: 7.2 * size, sx: .9, life: 1.5, fps: 24, fn: 36, rot: rnd(-.25, .25), a0: 1, a1: 0, af: .5, gs, must: 1 });
+  fireball(x, y, z, size, M.round(1 + size * 1.5), gs); // a few of the old puffs still burst out around it
   FXA.add({ x, y: y + .6, z, s0: 7 * M.min(size, 1.6), s1: 3 * size, life: .14, f0: PX.soft, r: 1, g: .62, b: .3, a0: .75, a1: 0, gs }); // hot core that blooms (kept smaller, so bigger blasts don't white out)
   if (size >= 1) fireball(x + rnd(-1, 1) * size, y, z + rnd(-1, 1) * size, size * .7, 3, gs, rnd(.08, .2));
   if (gs) for (let i = 0; i < 5; i++) SOFT.add({ x: x + rnd(-.6, .6), y: y + .5, z: z + rnd(-.6, .6), vx: rnd(-.4, .4), vz: -1.4 - rnd(1), s0: 1.5 * size, s1: 5 * size, life: rnd(2.4, 3.6), t: -rnd(.2, 1.4), f0: pick(PX.smoke), rot: rnd(TAU), vr: rnd(-.3, .3), r: .16, g: .15, b: .14, a0: .55, a1: 0, gs }); // smoke column drifting off
