@@ -3,6 +3,9 @@
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
 ## 0.9.9 — 2026-12-13 · Beta
+Jacob: "Yes, set it up" (App Store, like Wreck Rally). Nothing changes on the website version.
+- **App Store kit:** an iPhone and iPad app project (app/), a cloud build that needs no Mac (codemagic.yaml), a new app icon rendered from the real Talon in Blender, a privacy page (privacy.html), the store listing and screenshots (app/store). The app plays offline, buzzes with real iPhone haptics, and leaves out the Showcase chip, studio links, developer tools and the three-finger notes.
+
 Jacob: "Do the optionals" (the Polish And Ideas items and the three proposals).
 - **Real fire explosions:** every blast now starts with a smoke-and-fire fireball baked in Blender (fluid simulation, rendered from the game's own camera angle) that rolls from orange fire into dark smoke over 1.5 s, instead of soft yellow puffs. A few of the old flame bursts still fly out around it.
 - **Sub-bass thump:** a recorded sub-bass hit from the Sonniss library (344 Audio, Bass Drops & Downers Vol. 2) sits under every kill explosion, louder on big ones.

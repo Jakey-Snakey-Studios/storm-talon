@@ -19,7 +19,8 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [x] (Passed, Jacob Dec 12) Jacob's iPad mini 6 check of 0.9.4 sideways: title, hangar and a mission in the Wide Stage column (cloud tests ran in Chrome with the iPad mini 6 size, 2x and touch; no WebKit or CPU throttle, the shared test machine was overloaded) — Dec 12
 - [ ] The radio message box covers the Bomb button for a few seconds in short, wide computer windows (seen at 844x390 on 0.9.8 too; phones held sideways get the turn card) — Dec 13, QA
 - [ ] HUD button labels (Overdrive %, Rampage/Roll/Bomb labels 9–11 px), the BOSS tag (11 px) and a few 12 px labels are under the 13 px floor — Dec 13, QA
-- [ ] If Storm Talon goes to the App Store like Wreck Rally: Capacitor project, bundle ID, developer tools left out of the build, listing and screenshots — ask Jacob
+- [x] App Store kit (Jacob: "Yes, set it up"), 0.9.9: Capacitor project in app/ (com.jakeysnakeystudios.stormtalon, iPhone upright, iPad any way), Codemagic workflow, new Talon icon and splash, privacy page, listing and screenshots in app/store. Developer tools, studio links and three-finger notes are left out of the app.
+- [ ] App Store, Jacob's part (needs his Apple account, money and sign-in): Apple Developer membership; create the app in App Store Connect (bundle ID above, SKU stormtalon) and put its Apple ID number in codemagic.yaml; add the App Store Connect API key in Codemagic (same as Wreck Rally); pick the price; run the workflow, test from TestFlight on his iPhone and iPad, then submit
 
 ## Done
 - [x] Real fire explosion flipbook (Blender fluid bake from the game camera) and recorded sub-bass hit — Jacob, Dec 13 — 0.9.9
