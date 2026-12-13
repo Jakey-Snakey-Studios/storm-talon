@@ -400,7 +400,8 @@ function showResult(won) {
   const xpGot = M.round(G.xp * keepK + (won ? 120 + G.sec * 80 : 0));
   S.cr += crGot;
   if (!gauntlet && won) { S.stars[key] = M.max(prev, stars); const nx = G.idx + 1; if (nx < 5) S.prog[G.sec] = M.max(S.prog[G.sec] || 0, nx); else if (G.sec < 2) { S.prog[G.sec] = 5; S.prog[G.sec + 1] = M.max(S.prog[G.sec + 1] || 0, 0) } }
-  if (gauntlet) S.gauntlet = M.max(S.gauntlet || 0, G.score);
+  const rk0 = gauntlet ? rivRank() : 0; if (gauntlet) S.gauntlet = M.max(S.gauntlet || 0, G.score);
+  const rivMsg = gauntlet ? rivTick(true) : '', rk1 = gauntlet ? rivRank() : 0;
   S.tut = 1;
   const lv0 = S.lv, xp0 = S.xp; S.xp += xpGot; while (S.lv < MAX_LV && S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; S.pts++ }
   save();
@@ -411,6 +412,8 @@ function showResult(won) {
   const rows = [['Score', fmt(G.score)], ['Kills', G.kills + ' · ' + G.air + ' Air · ' + G.ground + ' Ground'], ['Best Combo', 'x' + G.best], ['Bonus: ' + G.mis.obj.t, objDone() ? '✔' : '✘ ' + objProgress()]];
   if (newStars) rows.push(['New Star Bonus', '+' + fmt(starBonus)]);
   if (!won && !gauntlet) rows.push(['Salvage Kept', '50%']);
+  if (gauntlet) rows.push(['Rival Board', '#' + rk1 + (rk1 < rk0 ? ' · Up ' + (rk0 - rk1) : '')]);
+  if (rivMsg) setTimeout(() => toast(rivMsg), 1600);
   rows.push(['Credits Earned', '<span class="cost"><span class="cr chip" style="padding:2px 8px">+<span id="rCr">0</span></span></span>'], ['XP', '+' + fmt(xpGot)]);
   $('rRes').innerHTML = rows.map((r, i) => '<span style="--r:' + i + '">' + r[0] + '</span><b style="--r:' + i + '">' + r[1] + '</b>').join('');
   metaResult(won);

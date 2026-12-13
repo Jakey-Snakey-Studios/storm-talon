@@ -678,6 +678,13 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
 #hgL .strip.livgrid .item{width:auto;min-width:0;margin:0;flex-direction:column;padding:6px 4px;gap:4px;text-align:center}
 #hgL .strip.livgrid .item .ic{width:44px;height:44px;flex-basis:44px;border-radius:50%}
 #hgL .strip.livgrid .item .t b{font-size:12px;white-space:normal;line-height:1.1}#hgL .strip.livgrid .item .t span{display:none}
+
+/* Gauntlet rival board */
+.mcard.rivb{display:block!important;text-align:left}.mcard.rivb h3{margin:0 0 2px}
+.rivl{display:grid;gap:2px}.rivl span{display:grid;grid-template-columns:22px 1fr auto 74px;gap:6px;align-items:center;font:600 14px Rajdhani;padding:3px 6px;background:#0c1116}
+.rivl i{font-style:normal;color:#ffffff70}.rivl em{font-style:normal;font-size:11px;color:#ffffff60;text-transform:uppercase;letter-spacing:.06em}.rivl u{text-decoration:none;text-align:right}
+.rivl span.me{background:#3a2a0a;outline:1px solid var(--am);color:#ffd36a}.rivl span.me em{color:#ffd36a}
+.rivnew{font:600 13px Rajdhani;color:#ff8a6a;margin-bottom:6px}
 </style>
 <script src="jss-dev.js"></script>
 </head>
@@ -808,7 +815,8 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.15.0:</b> Styles: 120 ready-made paint jobs in the Paint tab, each a complete look (hull colour, shader, finish, glow and trim) from six families: Military, Racing, Neon, Luxury, Alien and Hazard. All free. Randomise now invents a brand-new style every press, in any colour. Shaders now work on the Hornet.</div>
+  <div><b>What's New In 0.16.0:</b> Gauntlet Rival Board: ten rival pilots of the Talon wing, from Rookie to Ace, with your best score ranked among them. Climb to first, but hold it too long and an ace will come back with a new record.</div>
+  <div><b>0.15.0:</b> Styles: 120 ready-made paint jobs in the Paint tab, each a complete look (hull colour, shader, finish, glow and trim) from six families: Military, Racing, Neon, Luxury, Alien and Hazard. All free. Randomise now invents a brand-new style every press, in any colour. Shaders now work on the Hornet.</div>
   <div><b>0.14.1:</b> boss beams track you and burn (sitting still is no longer safe). Giant bosses roll in faster, hold for less time, fire more and bring twice the escorts. The Iron Crown has main battery turrets and parks with the crown fully on screen.</div>
   <div><b>0.14.0:</b> main guns come alive: Pulse Cannon overcharged rounds arc to a second target, Pulse Laser bolts throw lightning, Plasma Lance orbs arc to two more enemies, and Scatter Gun pellets ricochet into the next enemy and hit harder.</div>
   <div><b>0.13.0:</b> Nova Storm charges as you fight and fires itself when the sky is crowded (tap to fire it early when full). New energy secondaries: Seeker Swarm, Arc Caster lightning and the Ion Lance beam. Roll is now a Phase Roll that blasts away fire and anything close. Boss fights keep escorts coming, Leviathan has main battery turrets, The Black Talon is far tougher with a nose cannon, giants' crews scream on the radio, and boss music is metal. New round buttons, hull and shield bars, more targets in the desert and Frostline, no more white flash on hits.</div>
@@ -860,7 +868,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.15.0', VERSION_TAG = 'Beta';
+const VERSION = '0.16.0', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -4291,7 +4299,8 @@ function showResult(won) {
   const xpGot = M.round(G.xp * keepK + (won ? 120 + G.sec * 80 : 0));
   S.cr += crGot;
   if (!gauntlet && won) { S.stars[key] = M.max(prev, stars); const nx = G.idx + 1; if (nx < 5) S.prog[G.sec] = M.max(S.prog[G.sec] || 0, nx); else if (G.sec < 2) { S.prog[G.sec] = 5; S.prog[G.sec + 1] = M.max(S.prog[G.sec + 1] || 0, 0) } }
-  if (gauntlet) S.gauntlet = M.max(S.gauntlet || 0, G.score);
+  const rk0 = gauntlet ? rivRank() : 0; if (gauntlet) S.gauntlet = M.max(S.gauntlet || 0, G.score);
+  const rivMsg = gauntlet ? rivTick(true) : '', rk1 = gauntlet ? rivRank() : 0;
   S.tut = 1;
   const lv0 = S.lv, xp0 = S.xp; S.xp += xpGot; while (S.lv < MAX_LV && S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; S.pts++ }
   save();
@@ -4302,6 +4311,8 @@ function showResult(won) {
   const rows = [['Score', fmt(G.score)], ['Kills', G.kills + ' · ' + G.air + ' Air · ' + G.ground + ' Ground'], ['Best Combo', 'x' + G.best], ['Bonus: ' + G.mis.obj.t, objDone() ? '✔' : '✘ ' + objProgress()]];
   if (newStars) rows.push(['New Star Bonus', '+' + fmt(starBonus)]);
   if (!won && !gauntlet) rows.push(['Salvage Kept', '50%']);
+  if (gauntlet) rows.push(['Rival Board', '#' + rk1 + (rk1 < rk0 ? ' · Up ' + (rk0 - rk1) : '')]);
+  if (rivMsg) setTimeout(() => toast(rivMsg), 1600);
   rows.push(['Credits Earned', '<span class="cost"><span class="cr chip" style="padding:2px 8px">+<span id="rCr">0</span></span></span>'], ['XP', '+' + fmt(xpGot)]);
   $('rRes').innerHTML = rows.map((r, i) => '<span style="--r:' + i + '">' + r[0] + '</span><b style="--r:' + i + '">' + r[1] + '</b>').join('');
   metaResult(won);
@@ -4617,12 +4628,43 @@ function hitVignette() { const v = $('hitV'); v.style.transition = 'none'; v.sty
 let opsSec = 0, opsSel = null;
 function unlockedSec(s) { return s === 0 || (S.prog[s - 1] || 0) >= 5 }
 let opsElite = false;
+// ---- Gauntlet rival board (0.16.0, Jacob: "a highscore table for survival mode... when the user finally gets to the top, let
+// them stay there for a little while then put someone over them"). The other pilots are openly rival pilots, labelled as
+// such on the board, not presented as real players. Their scores never move except one: once you hold first place for a
+// while (3 more runs or 20 minutes), the top ace answers with a new record above yours, and the board says so.
+const RIVALS = [['Kestrel', 'Ace', 420000], ['Halcyon', 'Ace', 305000], ['Raze', 'Ace', 228000], ['Nightjar', 'Veteran', 164000], ['Cobalt', 'Veteran', 118000],
+  ['Sable', 'Veteran', 82000], ['Juno', 'Pilot', 54000], ['Merrow', 'Pilot', 33000], ['Brakk', 'Pilot', 18000], ['Tamsin', 'Rookie', 8000]];
+function rivState() { return S.riv || (S.riv = { n: 0, top: 0, topRuns: 0, last: '' }) }
+function rivBoard() {
+  const R = rivState(), rows = RIVALS.map(([n, r, sc]) => ({ n, r, sc }));
+  if (R.n) { const a = rows.find(x => x.n === R.lastN) || rows[0]; a.sc = M.max(a.sc, R.n) } // the ace who came back keeps the record they set
+  rows.push({ n: S.name || 'You', r: 'You', sc: S.gauntlet || 0, me: 1 });
+  return rows.sort((a, b) => b.sc - a.sc || (a.me ? 1 : -1));
+}
+function rivRank() { return rivBoard().findIndex(r => r.me) + 1 }
+// called after every Gauntlet run and when the board opens: if you've held first long enough, an ace takes it back
+function rivTick(ranRun) {
+  const R = rivState(); if (!S.gauntlet) return '';
+  if (rivRank() !== 1) { R.top = 0; R.topRuns = 0; return '' }
+  if (!R.top) { R.top = Date.now(); R.topRuns = 0; save(); return '' }
+  if (ranRun) R.topRuns++;
+  if (R.topRuns < 3 && Date.now() - R.top < 20 * 60e3) { save(); return '' }
+  const who = RIVALS[M.floor(Math.random() * 3)][0], sc = M.round(S.gauntlet * (1.08 + Math.random() * .14) / 100) * 100;
+  R.n = sc; R.lastN = who; R.top = 0; R.topRuns = 0; R.last = who + ' took first place back with ' + fmt(sc) + '. Beat it.'; save(); return R.last;
+}
+function rivHtml(lim = 11) {
+  const b = rivBoard(), me = b.findIndex(r => r.me), R = rivState();
+  return `<div class="mcard rivb" style="pointer-events:none"><h3>Rival Board</h3><div class="mu" style="font-size:12px;margin-bottom:6px">Rival pilots of the Talon wing. Climb past them.</div>` +
+    (R.last ? `<div class="rivnew">${R.last}</div>` : '') +
+    `<div class="rivl">${b.slice(0, lim).map((r, i) => `<span class="${r.me ? 'me' : ''}"><i>${i + 1}</i><b>${r.n}</b><em>${r.me ? 'You' : r.r}</em><u>${fmt(r.sc)}</u></span>`).join('')}</div>` +
+    (me > 0 ? `<div class="mu" style="font-size:12px;margin-top:6px">${fmt(b[me - 1].sc - b[me].sc + 1)} to pass ${b[me - 1].n}</div>` : S.gauntlet ? '<div class="mu" style="font-size:12px;margin-top:6px;color:#ffd36a">You hold first place</div>' : '') + '</div>';
+}
 function renderOps() {
   refreshTop(); metaSave();
   const tabs = SECTORS.map((s, i) => `<button class="tab${opsSec === i ? ' on' : ''}" data-sec="${i}" ${unlockedSec(i) ? '' : 'disabled style="opacity:.35"'}>${s.name}</button>`).join('') + `<button class="tab${opsSec === 3 ? ' on' : ''}" data-sec="3" ${unlockedSec(1) ? '' : 'disabled style="opacity:.35"'}>Gauntlet</button><button class="tab${opsSec === 4 ? ' on' : ''}" data-sec="4">Daily</button>`;
   $('secTabs').innerHTML = tabs; $('opsMap').style.display = opsSec < 3 ? '' : 'none'; { const st = $('secTabs'), on = st.querySelector('.on'); if (on) st.scrollLeft = M.max(0, on.offsetLeft - st.offsetLeft - 12) } // the picked sector always shows whole
   if (opsSec === 3) {
-    $('mList').innerHTML = `<button class="mcard boss sel" data-mi="g"><span class="tag">ENDLESS</span><h3>Gauntlet</h3><div class="ds">Endless waves · Best ${fmt(S.gauntlet || 0)}</div></button>`;
+    $('mList').innerHTML = `<button class="mcard boss sel" data-mi="g"><span class="tag">ENDLESS</span><h3>Gauntlet</h3><div class="ds">Endless waves · Best ${fmt(S.gauntlet || 0)}${S.gauntlet ? ' · Rank ' + rivRank() : ''}</div></button>` + (rivTick(false), rivHtml());
     opsSel = 'g';
   } else if (opsSec === 4) {
     const D = dailyPlan(), m = MISSIONS[D.sec][D.idx], best = S.daily[dayKey()] || 0, days = Object.entries(S.daily).slice(-5).reverse();

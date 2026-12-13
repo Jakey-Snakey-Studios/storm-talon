@@ -99,12 +99,43 @@ function hitVignette() { const v = $('hitV'); v.style.transition = 'none'; v.sty
 let opsSec = 0, opsSel = null;
 function unlockedSec(s) { return s === 0 || (S.prog[s - 1] || 0) >= 5 }
 let opsElite = false;
+// ---- Gauntlet rival board (0.16.0, Jacob: "a highscore table for survival mode... when the user finally gets to the top, let
+// them stay there for a little while then put someone over them"). The other pilots are openly rival pilots, labelled as
+// such on the board, not presented as real players. Their scores never move except one: once you hold first place for a
+// while (3 more runs or 20 minutes), the top ace answers with a new record above yours, and the board says so.
+const RIVALS = [['Kestrel', 'Ace', 420000], ['Halcyon', 'Ace', 305000], ['Raze', 'Ace', 228000], ['Nightjar', 'Veteran', 164000], ['Cobalt', 'Veteran', 118000],
+  ['Sable', 'Veteran', 82000], ['Juno', 'Pilot', 54000], ['Merrow', 'Pilot', 33000], ['Brakk', 'Pilot', 18000], ['Tamsin', 'Rookie', 8000]];
+function rivState() { return S.riv || (S.riv = { n: 0, top: 0, topRuns: 0, last: '' }) }
+function rivBoard() {
+  const R = rivState(), rows = RIVALS.map(([n, r, sc]) => ({ n, r, sc }));
+  if (R.n) { const a = rows.find(x => x.n === R.lastN) || rows[0]; a.sc = M.max(a.sc, R.n) } // the ace who came back keeps the record they set
+  rows.push({ n: S.name || 'You', r: 'You', sc: S.gauntlet || 0, me: 1 });
+  return rows.sort((a, b) => b.sc - a.sc || (a.me ? 1 : -1));
+}
+function rivRank() { return rivBoard().findIndex(r => r.me) + 1 }
+// called after every Gauntlet run and when the board opens: if you've held first long enough, an ace takes it back
+function rivTick(ranRun) {
+  const R = rivState(); if (!S.gauntlet) return '';
+  if (rivRank() !== 1) { R.top = 0; R.topRuns = 0; return '' }
+  if (!R.top) { R.top = Date.now(); R.topRuns = 0; save(); return '' }
+  if (ranRun) R.topRuns++;
+  if (R.topRuns < 3 && Date.now() - R.top < 20 * 60e3) { save(); return '' }
+  const who = RIVALS[M.floor(Math.random() * 3)][0], sc = M.round(S.gauntlet * (1.08 + Math.random() * .14) / 100) * 100;
+  R.n = sc; R.lastN = who; R.top = 0; R.topRuns = 0; R.last = who + ' took first place back with ' + fmt(sc) + '. Beat it.'; save(); return R.last;
+}
+function rivHtml(lim = 11) {
+  const b = rivBoard(), me = b.findIndex(r => r.me), R = rivState();
+  return `<div class="mcard rivb" style="pointer-events:none"><h3>Rival Board</h3><div class="mu" style="font-size:12px;margin-bottom:6px">Rival pilots of the Talon wing. Climb past them.</div>` +
+    (R.last ? `<div class="rivnew">${R.last}</div>` : '') +
+    `<div class="rivl">${b.slice(0, lim).map((r, i) => `<span class="${r.me ? 'me' : ''}"><i>${i + 1}</i><b>${r.n}</b><em>${r.me ? 'You' : r.r}</em><u>${fmt(r.sc)}</u></span>`).join('')}</div>` +
+    (me > 0 ? `<div class="mu" style="font-size:12px;margin-top:6px">${fmt(b[me - 1].sc - b[me].sc + 1)} to pass ${b[me - 1].n}</div>` : S.gauntlet ? '<div class="mu" style="font-size:12px;margin-top:6px;color:#ffd36a">You hold first place</div>' : '') + '</div>';
+}
 function renderOps() {
   refreshTop(); metaSave();
   const tabs = SECTORS.map((s, i) => `<button class="tab${opsSec === i ? ' on' : ''}" data-sec="${i}" ${unlockedSec(i) ? '' : 'disabled style="opacity:.35"'}>${s.name}</button>`).join('') + `<button class="tab${opsSec === 3 ? ' on' : ''}" data-sec="3" ${unlockedSec(1) ? '' : 'disabled style="opacity:.35"'}>Gauntlet</button><button class="tab${opsSec === 4 ? ' on' : ''}" data-sec="4">Daily</button>`;
   $('secTabs').innerHTML = tabs; $('opsMap').style.display = opsSec < 3 ? '' : 'none'; { const st = $('secTabs'), on = st.querySelector('.on'); if (on) st.scrollLeft = M.max(0, on.offsetLeft - st.offsetLeft - 12) } // the picked sector always shows whole
   if (opsSec === 3) {
-    $('mList').innerHTML = `<button class="mcard boss sel" data-mi="g"><span class="tag">ENDLESS</span><h3>Gauntlet</h3><div class="ds">Endless waves · Best ${fmt(S.gauntlet || 0)}</div></button>`;
+    $('mList').innerHTML = `<button class="mcard boss sel" data-mi="g"><span class="tag">ENDLESS</span><h3>Gauntlet</h3><div class="ds">Endless waves · Best ${fmt(S.gauntlet || 0)}${S.gauntlet ? ' · Rank ' + rivRank() : ''}</div></button>` + (rivTick(false), rivHtml());
     opsSel = 'g';
   } else if (opsSec === 4) {
     const D = dailyPlan(), m = MISSIONS[D.sec][D.idx], best = S.daily[dayKey()] || 0, days = Object.entries(S.daily).slice(-5).reverse();

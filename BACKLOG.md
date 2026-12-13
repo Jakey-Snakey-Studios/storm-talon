@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.15.0
+Stage: Beta   Current version: 0.16.0
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -19,7 +19,7 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [x] 0.13.0 playtest list (Dec 13): metal boss music, Nova Storm charge, energy secondaries, Phase Roll, busier and longer boss fights, Leviathan main guns, Black Talon health, crew radio, no white hit flash, new buttons, health bars, desert and Frostline targets, start terrain, spawn memory
 - [x] "just rework them" (Dec 13, main guns): arcs and ricochets (0.14.0)
 - [x] (0.15.0, Styles) "instead of picking paints and finishes separately you make a bunch of randomized ones, make a lot. mix textures and colours like you did in crumple zone" (Dec 13)
-- [ ] Survival high score table (Dec 13): Jacob asked for fake "other people" scores; offered labelled rival pilots instead, waiting on his pick
+- [x] (0.16.0) Survival high score table (Dec 13): labelled rival pilots, an ace retakes first after you hold it a while
 - [ ] "battle trains, giant boats, ground fortresses with turrets and mechs and little tiny soldiers" (Dec 13)
 - [ ] "rework all voices to be better" (Dec 13): Kokoro is on this PC; Chatterbox (the current voices) is not installed
 - [ ] "the framerate was dropping for a while then picked up" (Dec 13): profile the Leviathan fight on the phone

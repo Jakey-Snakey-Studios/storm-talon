@@ -2,6 +2,9 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.16.0 — 2026-12-13 · Beta
+- **Gauntlet Rival Board** (Jacob: "a highscore table for survival mode... when the user finally gets to the top, let them stay there for a little while then put someone over them to make them play more"): the Gauntlet tab shows ten rival pilots (Rookie to Ace) with your best ranked among them, and how far it is to pass the next one. They are labelled as rival pilots, not passed off as real players. Once you hold first place for 3 more runs or 20 minutes, one of the three aces posts a new record 8 to 22% above yours, and the board tells you. The Gauntlet results screen shows your rank and how many places you climbed.
+
 ## 0.15.0 — 2026-12-13 · Beta
 - **Styles** (Jacob: "instead of picking paints and finishes separately you make a bunch of randomized ones, make a lot. mix textures and colours like you did in crumple zone", "just like the ships in destiny 2"): a new first tab in Paint with 120 ready-made paint jobs, each a whole look (hull colour, shader, finish, glow, trim), from six families (Military, Racing, Neon, Luxury, Alien, Hazard), shown as a grid of swatches. Tap to preview on the ship, Equip to wear. All free. Colours are free-form, not limited to the shop's paints. The single-part tabs are still there for fine tuning.
 - **Randomise** invents a brand-new style every press, in any colour, from one of the six families (it used to shuffle your owned parts). Your trail is kept.
