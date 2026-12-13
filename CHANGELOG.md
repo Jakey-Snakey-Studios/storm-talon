@@ -2,6 +2,15 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.9.9 — 2026-12-13 · Beta
+Jacob: "Do the optionals" (the Polish And Ideas items and the three proposals).
+- **Real fire explosions:** every blast now starts with a smoke-and-fire fireball baked in Blender (fluid simulation, rendered from the game's own camera angle) that rolls from orange fire into dark smoke over 1.5 s, instead of soft yellow puffs. A few of the old flame bursts still fly out around it.
+- **Sub-bass thump:** a recorded sub-bass hit from the Sonniss library (344 Audio, Bass Drops & Downers Vol. 2) sits under every kill explosion, louder on big ones.
+- **Shared planes:** every enemy jet of one type and paint is drawn in one batch, and all engine flames in one more. In a busy test fight with 24 jets, their draw calls fell from 198 to 26, so the whole scene sits well under the iPad mini budget. Hits, wrecks and flame flicker look the same as before.
+- **Quiet difficulty helper:** like Panzer Dragoon Zwei, the game watches how a run is going and, without any menu or message, eases off for a player who keeps getting hit: enemies fire up to a third less often, their shots do up to 30% less damage and new enemies are up to a quarter less tough. A mission failed twice starts a little gentler on the next try; winning it clears that. Off on Hard and in the Gauntlet and Daily.
+- **Menus fit the computer column:** on a computer the Operations screen, menus and HUD now lay out for the width of the play column, not the whole window, so a short laptop window shows every mission in a compact list.
+- **Tidy:** the old test pages (play.html, play3d.html, water.html, picks.html) and about 2 MB of art only they used are gone.
+
 ## 0.9.8 — 2026-12-12 · Beta
 Jacob: "redo the story and text, I don't like the army lines, make it more serious and research"; "needs more buildings to destroy, use the destructible methods we talked about"; "focus on terrain and environment now"; "I keep hearing ting ting, find real sounds"; "clicking the plane selection button makes it jump, overhaul the menus and text and UI".
 - **Story and radio rewritten** in the restrained voice of military air-combat radio (Ace Combat, real AWACS brevity): Gen. Halloran of Earth Defence Command gives the briefings and sector beats, Overwatch (the AWACS) calls the fight, and the Hive speaks cold and certain. Every pilot quip and capture line rewritten to match. All lines newly voiced with Chatterbox and checked word by word with Whisper.

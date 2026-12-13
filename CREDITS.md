@@ -64,5 +64,6 @@ Gun, turret and rocket pod models: Quaternius (quaternius.com), CC0 public domai
 ## Added For 0.9.8
 - Building impact, collapse and debris (Sonniss GDC bundles): BluezoneCorp Stone Impact (thud), BluezoneCorp Alien Tripod rock-collapse rumble (collapse), Mechanical Wave Torturing Metal (debris).
 - Switch sounds (Sonniss GDC bundles): BluezoneCorp Industrial Lever Switch (small 003 for credits, 014 for purchases and loot), BluezoneCorp Retrofuturistic Computer (button 013 for "can't do that").
+- Explosion sub-bass (0.9.9, Sonniss GDC bundles): 344 Audio Bass Drops & Downers Vol. 2 (Fast 12). The explosion fire and smoke flipbook was made for the game in Blender (fluid simulation).
 - Town buildings: Kenney City Kit (Industrial), CC0, drawn as instanced intact, burnt and ruined states.
 - Radio voices re-performed for the new script with Chatterbox TTS by Resemble AI (MIT), same voice references as 0.9.5.

@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.9.8
+Stage: Beta   Current version: 0.9.9
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -17,17 +17,16 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 
 ## P3 (Polish And Ideas)
 - [x] (Passed, Jacob Dec 12) Jacob's iPad mini 6 check of 0.9.4 sideways: title, hangar and a mission in the Wide Stage column (cloud tests ran in Chrome with the iPad mini 6 size, 2x and touch; no WebKit or CPU throttle, the shared test machine was overloaded) — Dec 12
-- [ ] Ops and HUD still pick phone/desktop styles from the window width, not the column; check they read well in the narrow computer column — Dec 12
-- [ ] Draw calls still above the ~150 budget after 0.9.5 (busy test scene ~236; enemies ~120 of it): enemy planes still draw 4 paint parts plus engine flames each — see Proposals (shared planes)
-- [ ] Old test pages (play.html, play3d.html, water.html, picks.html) still ship with the game; retire them once Jacob is done with them — tidy
+- [ ] The radio message box covers the Bomb button for a few seconds in short, wide computer windows (seen at 844x390 on 0.9.8 too; phones held sideways get the turn card) — Dec 13, QA
+- [ ] HUD button labels (Overdrive %, Rampage/Roll/Bomb labels 9–11 px), the BOSS tag (11 px) and a few 12 px labels are under the 13 px floor — Dec 13, QA
 - [ ] If Storm Talon goes to the App Store like Wreck Rally: Capacitor project, bundle ID, developer tools left out of the build, listing and screenshots — ask Jacob
 
-## Proposals (Jacob To Decide)
-- **Shared Planes (Instancing):** draw every enemy plane of one type, and all engine flames, in one go instead of one by one. Would bring busy fights to about the 150 draw-call budget on the iPad mini. Medium session; flap animation on enemy planes is lost (too small to see from above). — Dec 12
-- **Real Fire Explosion Flipbook:** bake a Blender smoke-and-fire explosion seen from the game's top-down camera (the recipe proven in Major Invasion 0.9.3) and add a recorded sub-bass hit from the Sonniss library, so blasts look like rolling fire, not soft yellow puffs. Needs Jacob's laptop (Blender, Game Assets). Medium session. — Dec 12
-- **Quiet Difficulty Helper:** like Panzer Dragoon Zwei, watch how a run is going (hits taken, lives lost) and gently thin enemy fire or toughness for a player who is struggling, without a menu, so Jakey can finish missions on his own. Small to medium session. — Dec 12
-
 ## Done
+- [x] Real fire explosion flipbook (Blender fluid bake from the game camera) and recorded sub-bass hit — Jacob, Dec 13 — 0.9.9
+- [x] Shared planes: enemy jets and engine flames drawn in batches (24 jets: 198 → 26 draw calls) — Jacob, Dec 13 — 0.9.9
+- [x] Quiet difficulty helper (hidden, off on Hard and score modes) — Jacob, Dec 13 — 0.9.9
+- [x] Ops, menus and HUD follow the computer column's width, not the window's — Dec 13 — 0.9.9
+- [x] Old test pages and their unused art retired — Dec 13 — 0.9.9
 - [x] Feels funner: kill rhythm, no dead air, fewer glowing pickups (review: https://claude.ai/artifact/F4e6zmZUgsKhfRpbkouQLT) — Jacob, Dec 12 — 0.9.7
 - [x] Bullets stop at enemies / lines and balls: hitscan tracers, no orb sprites, slimmer enemy fire — Jacob, Dec 12 — 0.9.6
 - [x] Not dying fast enough: toughness and first-second damage — Jacob, Dec 12 — 0.9.6

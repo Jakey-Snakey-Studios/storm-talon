@@ -745,7 +745,8 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.9.8:</b> a serious new story and radio (Earth Defence Command, Overwatch and the Hive, newly voiced); towns along the roads whose buildings burn, then collapse into rubble; snow-laden pines in the arctic; recorded impact, collapse and switch sounds in place of the metallic pings; slimmer locked missions, sector tabs that never cut off, and a steady hangar ship picker.</div>
+  <div><b>What's New In 0.9.9:</b> explosions are now real rolling fire and smoke with a deep sub-bass thump; busy dogfights run smoother on the iPad (enemy planes drawn in shared batches); the game quietly eases off when a mission is going badly, so it can be finished; menus and the HUD fit a narrow window on a computer.</div>
+  <div><b>0.9.8:</b> a serious new story and radio (Earth Defence Command, Overwatch and the Hive, newly voiced); towns along the roads whose buildings burn, then collapse into rubble; snow-laden pines in the arctic; recorded impact, collapse and switch sounds in place of the metallic pings; slimmer locked missions, sector tabs that never cut off, and a steady hangar ship picker.</div>
   <div style="opacity:.75">Jakey Snakey Studios · Version <span id="cVer"></span></div>
   <div class="btns"><button class="btn pri" data-close>Close</button></div>
 </div></div>
@@ -788,7 +789,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.9.8', VERSION_TAG = 'Beta';
+const VERSION = '0.9.9', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
