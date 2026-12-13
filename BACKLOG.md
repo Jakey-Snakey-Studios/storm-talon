@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.17.1
+Stage: Beta   Current version: 0.18.0
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -9,6 +9,9 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [ ] Offline check: play a mission with the network off after saving it in the Showcase's Offline Mode, then reload and confirm the pilot is kept — Dec 11, release gate
 
 ## P2 (Jacob Asked)
+- [x] "couldn't you make them better in blender" / "Yes, do all 7" (Dec 13): the 8 enemy jets in play remade in Blender: missiles, markings, baked shading (0.18.0)
+- [x] "I can't slide this on PC to see the rest of the ships" (Dec 13): mouse drag and wheel on the hangar strips (0.18.0)
+- [ ] Void Ace warship hulls (Requiem, Ash drone warship, pirate carrier) as Storm Talon boss ships: shared by Jacob, not started
 - [x] "unlock everything so I can test it all ... max graphics" (Dec 13): ?unlock local test switch
 - [x] "hornet is backwards, mantis jet floating" (Dec 13): fixed (0.12.0)
 - [x] "add a short tutorial sequence at the start ... bomb" (Dec 13): First Light Nova Storm tutorial (0.12.0)

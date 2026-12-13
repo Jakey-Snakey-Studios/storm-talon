@@ -2,6 +2,10 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.18.0 — 2026-12-13 · Beta
+- **Enemy jets remade in Blender** (Jacob: "couldn't you make them better in blender", "Yes, do all 7"): the MiG-15, MiG-29, F-4, A-10, Typhoon, Su-27, F-14 and the F-22 hull of the Black Talon now carry missiles under the wings (drop tanks on the MiG-15; the F-22 keeps its weapons inside), national markings (red stars, US stars, RAF roundels, a dark low-visibility star on the F-22), nose cones and exhaust soot, and soft shadows baked into one small texture each. The camo paint is the same. Still light for phones: under 1,800 triangles and 300 KB each. No Meshy credits were used.
+- **Hangar strips scroll on a computer** (Jacob: "I can't slide this on PC to see the rest of the ships"): drag the Ships, Weapons and Paint strips with the mouse or turn the mouse wheel over them. A drag doesn't pick a ship by accident.
+
 ## 0.17.1 — 2026-12-13 · Beta
 - **Each ship's own Nova Storm**: the wave, lance and strikes take the ship's colours, and the hangar names it: Ion Storm (Talon, cyan and violet), Hive Fire (Hornet, amber and red), Verdant Surge (Mantis, green and teal), Forge Wave (Rhino, orange and yellow), Neon Rush (Viper, magenta and violet), Ghost Tide (Wraith, white and blue), Gilded Storm (Corsair, gold and crimson), Red Dawn (Juggernaut, red and orange).
 
