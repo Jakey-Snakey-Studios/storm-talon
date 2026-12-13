@@ -157,6 +157,22 @@ function portraitMode() {
   if (turn) { try { if (G.on && !G.paused && SCREEN === 'hud') pauseGame(true) } catch (e) { } }
 }
 try { screen.orientation.lock('portrait').catch(() => { }) } catch (e) { }
+// 0.9.9: menus, Operations and the HUD size themselves to the Wide Stage column, not the window. Each width-only @media
+// rule (max-width / min-width) is copied once as an @container rule on the column (body.col is the "stage" container),
+// so a computer's 384 px column gets the same layout as a 384 px phone. Rules that also test height stay as they are.
+(function colQueries() {
+  const css = [];
+  for (const sh of document.styleSheets) {
+    let rules; try { rules = sh.cssRules } catch (e) { continue }
+    for (const r of rules) {
+      if (!(r instanceof CSSMediaRule)) continue;
+      const c = r.conditionText.replace(/\s+/g, ' ').trim();
+      if (/^\((max|min)-width: ?\d+px\)( and \((max|min)-width: ?\d+px\))*$/.test(c)) css.push('@container stage ' + c + '{' + [...r.cssRules].map(x => x.cssText).join('') + '}');
+    }
+  }
+  const st = document.createElement('style'); st.id = 'colq';
+  st.textContent = 'body.col{container:stage/inline-size}' + css.join('\n'); document.head.appendChild(st);
+})();
 let RZ_KEY = '';
 function resize(snap) {
   portraitMode();
