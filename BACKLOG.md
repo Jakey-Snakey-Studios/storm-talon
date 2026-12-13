@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.12.0
+Stage: Beta   Current version: 0.13.0
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -16,6 +16,10 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [x] "I forgot all about secondary weapons ... make enemies hard? or more to hit?" / "the boss needs to have way more hp" / "target 2 enemies at once" (Dec 13): kit-scaled enemies and bosses, twin lock-on (0.12.0)
 - [x] "give some enemies shields", "change rampage to Obliterate", "Change Bomb to Nova Storm" (Dec 13) (0.12.0)
 - [x] "Super Giant Tanks and Boats, An epic fortress crawl, Beams and Warships" (Dec 13): capital warship Leviathan, Iron Crown fortress crawl, Titans and Behemoths as mid-bosses, beam cannons (0.12.0)
+- [x] 0.13.0 playtest list (Dec 13): metal boss music, Nova Storm charge, energy secondaries, Phase Roll, busier and longer boss fights, Leviathan main guns, Black Talon health, crew radio, no white hit flash, new buttons, health bars, desert and Frostline targets, start terrain, spawn memory
+- [ ] "battle trains, giant boats, ground fortresses with turrets and mechs and little tiny soldiers" (Dec 13)
+- [ ] "rework all voices to be better" (Dec 13): Kokoro is on this PC; Chatterbox (the current voices) is not installed
+- [ ] "the framerate was dropping for a while then picked up" (Dec 13): profile the Leviathan fight on the phone
 - [ ] Hive voice line in Jacob's own words ("They think they can beat you, show them what they are up against"): needs the voice tool installed (Jacob's OK)
 - [ ] Void Ace warship polish still to bring over: hull breaking in two, wreckage plates
 - [ ] Nova Storm style per ship (offered, not asked yet)

@@ -199,7 +199,7 @@ function renderHangar0() {
     L.innerHTML = '<div class="sec">Ships</div><div class="strip">' + JET_ORDER.map(k => { const j = JETS[k], own = !!S.jets[k], lock = S.lv < j.lv; return `<button class="item${hgJet === k ? ' on' : ''}${lock && !own ? ' lock' : ''}" data-jet="${k}"><span class="ic jthumb"${lock && !own ? '' : ` style="background-image:url(fx/jets/${j.spr}.webp)"`}>${lock && !own ? '🔒' : ''}</span><span class="t"><b>${j.name}</b><span>${j.cls}${own ? (S.jet === k ? ' · Flying' : ' · Owned') : lock ? ' · Level ' + j.lv : ' · ' + fmt(j.price)}</span></span></button>` }).join('') + '</div>';
     const j = JETS[hgJet], own = S.jets[hgJet], up = own || { a: 0, s: 0, e: 0, r: 0 };
     const hp = j.hp * (1 + .15 * up.a), sh = j.sh * (1 + .18 * up.s), sp = j.spd * (1 + .06 * up.e), rf = 1 + .06 * up.r;
-    let h = `<div class="mu" style="font-size:13px;margin-bottom:5px">${j.perk}</div><div class="stats2">` + statRows([['Hull', hp, 300], ['Shield', sh, 250], ['Speed', sp, 1.8, 0, M.round(sp * 100) + '%'], ['Fire Rate', rf, 1.5, 0, M.round(rf * 100) + '%'], ['Nova Storms', j.bombs + perk('pay'), 6]]) + '</div>';
+    let h = `<div class="mu" style="font-size:13px;margin-bottom:5px">${j.perk}</div><div class="stats2">` + statRows([['Hull', hp, 300], ['Shield', sh, 250], ['Speed', sp, 1.8, 0, M.round(sp * 100) + '%'], ['Fire Rate', rf, 1.5, 0, M.round(rf * 100) + '%'], ['Nova Charge', .7 + .1 * (j.bombs + perk('pay')), 1.4, 0, M.round((.7 + .1 * (j.bombs + perk('pay'))) * 100) + '%']]) + '</div>';
     if (own) {
       h += '<div class="sec">Upgrades</div><div class="upg">' + TRACKS.map(t => { const lv = up[t.k], max = lv >= 5, c = max ? 0 : trackCost(hgJet, lv + 1); return `<div class="up"><span class="ic" style="font-size:18px">${t.ic}</span><div class="t"><b>${t.name}</b><div class="mu" style="font-size:13px">${t.d}</div>${pips(lv)}</div>${max ? '<span class="mu" style="font:400 13px Audiowide">MAX</span>' : `<button class="btn sm${S.cr < c ? ' dis' : ''}" data-cost="${c}" data-up="${t.k}">${costTag(c)}</button>`}</div>` }).join('') + '</div>';
       { const sp = SPECIALS[hgJet]; h += `<div class="sec">Obliterate Special</div><div class="statl"><b>${sp.n}</b> · ${sp.d}${S.asc[hgJet] || TRACKS.every(t => up[t.k] >= 5) ? '' : ' <span class="mu">· Max all upgrades to Ascend</span>'}</div>`;
@@ -222,7 +222,7 @@ function renderHangar0() {
       h += eq ? (a.slot !== 'p' ? `<button class="btn" style="width:100%;margin-top:8px" data-uneq="${a.slot}">Unequip</button>` : '<div class="mu" style="text-align:center;margin-top:8px">Equipped</div>') : `<button class="btn pri" style="width:100%;margin-top:8px" data-eq="${hgArm}">Equip</button>`;
     }
     const bmax = JETS[S.jet].bombs + perk('pay');
-    h += `<div class="sec" style="margin-top:16px">Nova Storms</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>${S.bombs} / ${bmax}</b><div class="mu" style="font-size:13px">A wave that clears shots and hits everything ahead.</div></div>${S.bombs >= bmax ? '<span class="mu" style="font:400 13px Audiowide">FULL</span>' : `<button class="btn sm${S.cr < BOMB_COST ? ' dis' : ''}" data-cost="${BOMB_COST}" data-bomb>${costTag(BOMB_COST)}</button>`}</div>`;
+    h += `<div class="sec" style="margin-top:16px">Nova Storm</div><div class="up"><span class="ic" style="font-size:18px">✸</span><div class="t"><b>Charges As You Fight</b><div class="mu" style="font-size:13px">Kills fill it. When full it fires itself as the sky crowds, or tap it to fire. Charge rate ${M.round((.7 + .1 * bmax) * 100)}%.</div></div></div>`;
     R.innerHTML = h; setHangarJet(S.jet);
   } else if (hgTab === 'salv') {
     // salvage: parts torn from Earth's machines. Three slots; each part has a rarity, rolled stats and, if Exotic, a trait
@@ -270,9 +270,9 @@ function armStats(k, lv) {
     laser: [['Damage', 12 + L * 2.5, 30, nv ? 12 + n * 2.5 : 0], ['Pierce', 1 + M.floor(L / 2), 4, nv ? 1 + M.floor(n / 2) : 0]],
     scatter: [['Pellets', 4 + L, 10, nv ? 4 + n : 0], ['Spread', .5 + L * .05, 1, nv ? .5 + n * .05 : 0, '']],
     plasma: [['Damage', 16 + L * 3, 35, nv ? 16 + n * 3 : 0], ['Blast', 3 + L * .3, 5, nv ? 3 + n * .3 : 0, '']],
-    homing: [['Missiles', L >= 5 ? 4 : L >= 3 ? 3 : 2, 4, nv ? (n >= 5 ? 4 : n >= 3 ? 3 : 2) : 0], ['Damage', 10 + L * 2.5, 25, nv ? 10 + n * 2.5 : 0]],
-    rockets: [['Rockets', 2 + M.floor(L / 2), 5, nv ? 2 + M.floor(n / 2) : 0], ['Blast', 7 + L * 2, 20, nv ? 7 + n * 2 : 0]],
-    bombs: [['Damage', 30 + L * 8, 75, nv ? 30 + n * 8 : 0], ['Bombs', L >= 4 ? 2 : 1, 2, nv ? (n >= 4 ? 2 : 1) : 0]],
+    homing: [['Seekers', 2 + L, 7, nv ? 2 + n : 0], ['Damage', 12 + L * 3, 30, nv ? 12 + n * 3 : 0]],
+    rockets: [['Jumps', 3 + L, 8, nv ? 3 + n : 0], ['Damage', 14 + L * 4, 36, nv ? 14 + n * 4 : 0]],
+    bombs: [['Damage', 60 + L * 18, 150, nv ? 60 + n * 18 : 0], ['Width', 2.4 + L * .3, 4, nv ? 2.4 + n * .3 : 0, '']],
     drones: [['Damage', 2.4 + L * .8, 7, nv ? 2.4 + n * .8 : 0, '']],
     barrier: [['Blocks', 1 + M.floor(L / 2), 3, nv ? 1 + M.floor(n / 2) : 0], ['Recharge', 11 - L, 11, 0, (11 - L) + 's']],
     magnet: [['Range', 10 + L * 2.5, 23, nv ? 10 + n * 2.5 : 0], ['Bonus', 10 + L * 2, 20, nv ? 10 + n * 2 : 0, '+' + (10 + L * 2) + '%']],
@@ -387,7 +387,9 @@ function updateHud() {
   hudSet('hpN', M.max(0, M.ceil(P.hp / P.hpMax * 100)), (e, v) => { e.textContent = v; e.style.color = v <= 25 ? '#ff6a4a' : '' });
   hudSet('shN', M.max(0, M.ceil(P.sh / P.shMax * 100)), (e, v) => e.textContent = v);
   hudSet('odN', M.floor(P.od), (e, v) => e.textContent = v);
-  hudSet('bombN', P.bombs, (e, v) => { e.textContent = v; $('aBomb').classList.toggle('dim', v <= 0) });
+  hudSet('bombN', P.nova >= 100 ? '' : M.floor(P.nova) + '%', (e, v) => e.textContent = v);
+  hudSet('aBomb', P.nova >= 100 ? 1 : 0, (e, v) => { e.classList.toggle('rdy', v === 1); $('bombLb').textContent = v ? 'Ready' : 'Nova Storm' });
+  hudSet('bombFill', M.round(M.min(100, P.nova)) / 100, (e, v) => $('aBomb').style.setProperty('--p', v));
   hudSet('aOd', P.odT > 0 ? 2 : P.od >= 100 ? 1 : 0, (e, v) => { e.classList.toggle('rdy', v === 1); e.classList.toggle('live', v === 2); $('odLb').textContent = v === 1 ? 'Ready' : 'Obliterate' });
   hudSet('odFill', P.odT > 0 ? M.round(P.odT / 6 * 50) / 50 : M.round(M.min(100, P.od)) / 100, (e, v) => $('aOd').style.setProperty('--od', v));
   hudSet('odPc', P.odT > 0 ? M.ceil(P.odT) + 's' : P.od >= 100 ? '' : M.floor(P.od) + '%', (e, v) => e.textContent = v);
@@ -419,8 +421,7 @@ $('boonBox').addEventListener('click', e => { const b = e.target.closest('[data-
 
 // ----- Jakey Snakey Control Kit (Dec 10): Storm Talon's action buttons as amber jet-HUD shields; Bomb is the hero -----
 // The kit only restyles: every button keeps its id, position, size, handlers, label, counter, cooldown and Obliterate charge
-if (window.JSSCTL) JSSCTL.skin({ theme: 'storm', buttons: {
-  '#aBomb': { icon: 'nuke', pri: 1, labelEl: '.lb', countEl: '.n' }, '#aRoll': { icon: 'evade', labelEl: '.lb', countEl: '.n' }, '#aOd': { icon: 'special', labelEl: '.lb', countEl: '.n' } } });
+// 0.13.0: Storm Talon draws its own round glass buttons with charge rings (Jacob: "The buttons are ugly"); the kit's hexagons are off here
 
 // Shader and texture warm-up (0.9.5): every enemy type, each model variant and its hit-flash look are built and drawn once
 // behind the loading screen, then removed. Before this, the first tank, walker or gunship of a mission compiled its

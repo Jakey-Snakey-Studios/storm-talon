@@ -406,6 +406,7 @@ body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transit
 .lookbar span b{color:var(--tx);font-weight:700}
 #aBomb .lb2{font-size:9px;line-height:1;text-align:center;letter-spacing:0}
 #aBomb.tutHide{visibility:hidden}
+#comms.crew .pic img{filter:grayscale(1) contrast(1.4) brightness(.7) sepia(1) hue-rotate(-30deg)}#comms.crew .who b{color:#ff6a5a}#comms.crew .tx{font-style:italic}
 #aBomb.tutGo{filter:brightness(1.35) drop-shadow(0 0 14px #ff6a5a);animation:tutPulse .8s ease-in-out infinite}
 @keyframes tutPulse{50%{transform:scale(1.12)}}
 #tutRing{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:3px solid #ff8a5a;box-shadow:0 0 30px #ff6a5a,inset 0 0 30px #ff6a5a88;pointer-events:none;opacity:0;transition:opacity .25s}
@@ -417,7 +418,8 @@ body.rmo *,body.rmo *::before,body.rmo *::after{animation:none!important;transit
 /* six Paint tabs (Hull to Trail) fit any width: they shrink instead of pushing Trail off the edge */
 #hgL .lookseg button{min-width:0;padding:8px 2px;white-space:nowrap;font-size:clamp(11px,2.9vw,13px)!important}
 /* ===== meta: Break bar, boons, map, salvage ===== */
-.brkw{height:5px;background:#ffffff14;margin-top:5px;overflow:hidden}
+.brkrow{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:7px;margin-top:3px;font:700 12px 'Rajdhani';color:#e7a6ff;letter-spacing:.06em}
+.brkw{height:5px;background:#ffffff14;overflow:hidden}
 .brkw i{display:block;height:100%;background:linear-gradient(90deg,#b04aff,#ff5ad6);transform-origin:left;transform:scaleX(0)}
 .brkw.hot i{background:linear-gradient(90deg,#ff5ad6,#fff);box-shadow:0 0 10px #ff5ad6}
 body.brk #hud::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 60px #ff5ad655;animation:brkP .5s ease-in-out infinite alternate}
@@ -622,6 +624,48 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
 #hgR .stats2{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}#hgR .stats2 .stat{min-width:0}
 #hgR .upg .up{min-width:0;overflow:hidden}#hgR .upg .up .t{min-width:0;flex:1}#hgR .upg .up .btn,#hgR .upg .up button{flex:none;padding:5px 8px!important}
 @media (max-width:440px){#hgR .upg .up{padding:5px 6px!important;gap:4px}#hgR .upg .up .ic{display:none}#hgR .upg .up .t b{font-size:12px}}
+
+/* ===== 0.13.0 action buttons (Jacob: "The buttons are ugly"): round smoked-glass buttons, each with a glowing charge ring ===== */
+#acts{gap:14px}
+#acts .act{width:66px;height:66px;border-radius:50%!important;clip-path:none!important;border:0!important;overflow:visible;padding:0;
+  background:radial-gradient(circle at 50% 28%,rgba(70,84,104,.55),rgba(8,12,18,.78) 72%)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  box-shadow:inset 0 1px 0 #ffffff2a,inset 0 0 0 1px #ffffff14,0 6px 18px #000a!important;color:var(--ac);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;filter:none;transition:transform .15s,box-shadow .2s}
+#aOd{--ac:#c98bff}#aRoll{--ac:#5fdcff}#aBomb{--ac:#ff7340}
+#acts #aOd{width:82px;height:82px}
+#acts .act .fill,#acts .act .cd{display:none!important}
+#acts .act .ring{position:absolute;left:-4px;top:-4px;width:calc(100% + 8px);height:calc(100% + 8px);transform:rotate(-90deg);pointer-events:none;overflow:visible;z-index:2}
+#acts .act .ring circle{fill:none;stroke-width:5.5}
+#acts .act .ring .tr{stroke:#ffffff1c}
+#acts .act .ring .pr{stroke:var(--ac);stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:100;filter:drop-shadow(0 0 3px var(--ac));transition:stroke-dashoffset .25s ease-out}
+#aOd .ring .pr{stroke-dashoffset:calc(100 - var(--od,0) * 100)!important}
+#aRoll .ring .pr{stroke-dashoffset:calc(var(--cd,0) * 100)!important}
+#aBomb .ring .pr{stroke-dashoffset:calc(100 - var(--p,0) * 100)!important}
+#acts .act .ic{position:static;width:26px;height:26px;color:var(--ac);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--ac) 60%,transparent));z-index:1}
+#acts #aOd .ic{width:32px;height:32px}
+#acts .act .ic svg{width:100%;height:100%;display:block}
+#acts .act .lb{position:static;font:700 10px 'Rajdhani'!important;letter-spacing:.12em!important;text-transform:uppercase;color:#d6dee8;line-height:1.1;margin-top:2px;z-index:1;white-space:nowrap}
+#acts #aOd .lb{font-size:11px!important}
+#acts .act .pc,#acts .act .n{position:absolute;top:auto;bottom:-17px;left:0;right:0;background:none!important;min-width:0;height:auto;padding:0;font:700 12px 'Rajdhani'!important;color:var(--ac)!important;text-align:center;text-shadow:0 1px 3px #000;z-index:3}
+#acts .act.rdy{background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--ac) 60%,#0000),rgba(8,12,18,.75) 74%)!important;box-shadow:0 0 24px color-mix(in srgb,var(--ac) 80%,#0000),inset 0 0 0 2px var(--ac)!important;animation:actRdy 1.1s ease-in-out infinite}
+#acts .act.rdy .ic{color:#fff}#acts .act.rdy .lb{color:#fff}
+#acts .act.live{box-shadow:0 0 30px #ffd27a,inset 0 0 0 3px #fff!important}
+#acts .act.rdy::after,#acts .act::before{display:none}
+#acts .act:active{transform:scale(.92)}
+#acts .act.dim{opacity:1}
+#acts .act.nope{animation:actNope .32s}
+@keyframes actRdy{50%{transform:scale(1.06)}}
+@keyframes actNope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#pauseB{border-radius:50%!important;clip-path:none!important;background:rgba(8,12,18,.6)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px #ffffff26,0 4px 12px #0008!important;border:0!important}
+@media (max-width:500px){#acts .act{width:60px;height:60px}#acts #aOd{width:74px;height:74px}}
+@media (max-height:520px) and (min-width:700px){#acts{gap:10px}#acts .act{width:54px;height:54px}#acts #aOd{width:66px;height:66px}}
+
+/* 0.13.0 hull and shield bars back on screen (Jacob: "I guess we need some kind of health bar") */
+#hud .gauge{grid-template-columns:44px 1fr 28px}
+#hud .gauge .g{height:8px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff12}
+#hpI{background:linear-gradient(90deg,#2fe07a,#b8ff6a);box-shadow:0 0 8px #5dff9a88}
+#shI{background:linear-gradient(90deg,#2a9dff,#8ee6ff);box-shadow:0 0 8px #5cc8ff88}
+body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLow .6s ease-in-out infinite}
+@keyframes hpLow{50%{opacity:.55}}
 </style>
 <script src="jss-dev.js"></script>
 </head>
@@ -674,11 +718,11 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
 <div id="hud" class="scr">
   <div class="tl">
     <!-- no hull or shield numbers: damage shows on screen (red edges) and heals over time, Halo-style -->
-    <div class="gauge" style="display:none"><span class="gl">Hull</span><div class="g"><i id="hpI"></i></div><b id="hpN">100</b></div>
-    <div class="gauge" style="display:none"><span class="gl">Shield</span><div class="g"><i id="shI"></i></div><b id="shN">100</b></div>
+    <div class="gauge"><span class="gl">Hull</span><div class="g"><i id="hpI"></i></div><b id="hpN">100</b></div>
+    <div class="gauge"><span class="gl">Shield</span><div class="g"><i id="shI"></i></div><b id="shN">100</b></div>
     <div class="gauge" style="display:none"><span class="gl">Obliterate</span><div class="g"><i id="odI"></i></div><b id="odN">0</b></div>
     <div id="obj"></div>
-    <div id="brkW" class="brkw"><i id="brkI"></i></div>
+    <div class="brkrow"><span>Break</span><div id="brkW" class="brkw"><i id="brkI"></i></div></div>
   </div>
   <div class="tr"><div id="score">0</div><div class="crd chip cr" id="hudCr">0</div><div id="combo"><span id="comboT">x1</span><i><u id="comboBar"></u></i></div></div>
   <div id="touch"></div>
@@ -686,9 +730,9 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
   <div id="boss"><div class="n" id="bossN">BOSS</div><div class="g"><i id="bossI"></i></div></div>
   <div id="side"></div>
   <div id="acts">
-    <button class="act" id="aOd" aria-label="Obliterate"><span class="fill" id="odFill"></span><span class="pc" id="odPc"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9 22l10-12.5h-6.6z" fill="currentColor"/></svg></span><span class="lb" id="odLb">Obliterate</span></button>
-    <button class="act" id="aRoll" aria-label="Roll"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14.2-5"/><path d="M18.6 2.8v4.6h-4.6"/><path d="M20 12a8 8 0 0 1-14.2 5"/><path d="M5.4 21.2v-4.6h4.6"/></svg></span><span class="lb">Roll</span></button>
-    <button class="act" id="aBomb" aria-label="Nova Storm"><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7" fill="currentColor"/><path d="M15.5 8.5 18 6M18 3v2M21 6h-2M20.2 3.8l-1.4 1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><span class="lb lb2">Nova Storm</span><span class="n" id="bombN">3</span></button>
+    <button class="act" id="aOd" aria-label="Obliterate"><svg class="ring" viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pr" cx="50" cy="50" r="46" pathLength="100"/></svg><span class="fill" id="odFill"></span><span class="pc" id="odPc"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9 22l10-12.5h-6.6z" fill="currentColor"/></svg></span><span class="lb" id="odLb">Obliterate</span></button>
+    <button class="act" id="aRoll" aria-label="Roll"><svg class="ring" viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pr" cx="50" cy="50" r="46" pathLength="100"/></svg><span class="cd"></span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14.2-5"/><path d="M18.6 2.8v4.6h-4.6"/><path d="M20 12a8 8 0 0 1-14.2 5"/><path d="M5.4 21.2v-4.6h4.6"/></svg></span><span class="lb">Roll</span></button>
+    <button class="act" id="aBomb" aria-label="Nova Storm"><svg class="ring" viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pr" cx="50" cy="50" r="46" pathLength="100"/></svg><span class="cd" id="bombFill"></span><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7" fill="currentColor"/><path d="M15.5 8.5 18 6M18 3v2M21 6h-2M20.2 3.8l-1.4 1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><span class="lb lb2" id="bombLb">Nova Storm</span><span class="n" id="bombN"></span></button>
   </div>
   <div id="comms"><div class="pic"><img alt=""></div><div class="bd"><div class="who"><span class="ic"></span><b></b></div><div class="tx"></div></div></div>
   <div id="msg"></div>
@@ -752,7 +796,8 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.12.0:</b> giant bosses. Leviathan is a capital warship three screens long: fight along it from bow to reactor. The Iron Crown is a fortress crawl: wall, beam towers, then the crown. Beam cannons sweep the screen (dodge or roll). Missions 2 to 4 end with a Sea, River or Ice Titan or a Behemoth super tank. Some enemies fly under hex shields. Main guns at level 3 lock two targets. Rampage is now Obliterate, the bomb is Nova Storm, and new pilots learn it on First Light. Hornet and Mantis fixed, trail preview in the hangar.</div>
+  <div><b>What's New In 0.13.0:</b> Nova Storm charges as you fight and fires itself when the sky is crowded (tap to fire it early when full). New energy secondaries: Seeker Swarm, Arc Caster lightning and the Ion Lance beam. Roll is now a Phase Roll that blasts away fire and anything close. Boss fights keep escorts coming, Leviathan has main battery turrets, The Black Talon is far tougher with a nose cannon, giants' crews scream on the radio, and boss music is metal. New round buttons, hull and shield bars, more targets in the desert and Frostline, no more white flash on hits.</div>
+  <div><b>0.12.0:</b> giant bosses. Leviathan is a capital warship three screens long: fight along it from bow to reactor. The Iron Crown is a fortress crawl: wall, beam towers, then the crown. Beam cannons sweep the screen (dodge or roll). Missions 2 to 4 end with a Sea, River or Ice Titan or a Behemoth super tank. Some enemies fly under hex shields. Main guns at level 3 lock two targets. Rampage is now Obliterate, the bomb is Nova Storm, and new pilots learn it on First Light. Hornet and Mantis fixed, trail preview in the hangar.</div>
   <div><b>0.11.0:</b> every mission is now flown over real land, renamed: barrier-island beaches, a fishing harbour, the island chain and its long bridge, a coast town, a bay for the flagship; an oil field with hundreds of real well pads, a river canyon, a dune sea, a salt-lake town; a frozen Arctic coast town, an ore-port fjord, a mountain valley, an island city and a fortress fjord. Bridges and causeways cross the water.</div>
   <div><b>0.10.0:</b> Dust Devils is flown over real land: a real canyon, river and desert town (renamed Red Rock), with its real heights, streets and houses. The town's buildings stand on their real lots, tanks and trucks drive the real streets, and the ground is much sharper. Trees, rocks and buildings no longer vanish partway through a mission, and the start of a mission is smoother.</div>
   <div><b>0.9.10:</b> smoother on computers: trees and town buildings are only drawn when they're near the screen, and slow computers pick a lighter picture on the title screen instead of after a mission.</div>

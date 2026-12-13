@@ -207,7 +207,7 @@ function calcStats0() {
     spd: 30 * j.spd * (1 + .06 * up.e) * (1 + .05 * perk('aft')), rof: (1 + .06 * up.r) * (1 + .06 * perk('rof')),
     // guns hit softer (Jacob, Dec 9): enemies take longer to bring down, so fights last and the fire looks busier
     pdmg: .85 * (j.priK || 1) * (1 + .06 * perk('dmg')), sdmg: .75 * (j.secK || 1) * (1 + .15 * perk('war')), crit: perk('crit') ? .12 : 0,
-    roll: 3.2 * (j.rollK || 1) * (1 - .12 * perk('eva')), odK: (j.odK || 1), graze: perk('graze'), ghost: perk('ghost'),
+    roll: 4 * (j.rollK || 1) * (1 - .12 * perk('eva')), odK: (j.odK || 1), graze: perk('graze'), ghost: perk('ghost'),
     cr: (1 + .08 * perk('salv')) * (S.eq.u === 'magnet' ? 1.1 + .02 * lvOf('magnet') : 1),
     bombs: j.bombs + perk('pay'),
     p: S.eq.p, pl: lvOf(S.eq.p), s: S.eq.s, sl: S.eq.s ? lvOf(S.eq.s) : 0, u: S.eq.u, ul: S.eq.u ? lvOf(S.eq.u) : 0,
@@ -220,12 +220,12 @@ function spawnPlayer() {
   P.pcol = null; G.wave = null; G.waveCd = 0; dropWingmen(); P.aegis = 0; G.dry = 0; G.hitsTaken = 0; P.m = new THREE.Group(); const body = shipBuild(S.jet, kitOf(S.jet)); body.rotation.y = PI; P.m.add(body); P.body = body; scene.add(P.m);
   P.mats = []; body.traverse(o => { if (o.isMesh && !o.userData.noFlash) P.mats.push([o, o.material]) });
   P.x = 0; P.z = FIELD.hz * .55; P.tx = P.x; P.tz = P.z; P.vx = P.vz = 0; P.hpMax = P.hp = st.hp; P.shMax = P.sh = st.sh; P.shT = 0; P.roll = 0; P.rollCd = 0; P.rollMax = st.roll; P.od = 0; P.odT = 0; P.odCue = 0;
-  P.bombMax = st.bombs; P.bombs = M.min(S.bombs, st.bombs); P.alive = true; P.inv = 1.5; P.fireT = P.secT = 0; P.pow = 0; P.lowHp = false; document.body.classList.remove('lowhp'); P.pup = 0; P.sc = 1; P.pulse = 0; P.barrier = 0; P.barT = 3; P.bank = 0; P.flashT = 0;
+  P.bombMax = st.bombs; P.bombs = 1; P.nova = 30; P.novaFull = 0; P.alive = true; P.inv = 1.5; P.fireT = P.secT = 0; P.pow = 0; P.lowHp = false; document.body.classList.remove('lowhp'); P.pup = 0; P.sc = 1; P.pulse = 0; P.barrier = 0; P.barT = 3; P.bank = 0; P.flashT = 0;
   for (const d of P.drones) scene.remove(d.m); P.drones = [];
   if (st.u === 'drones') for (const s of [-1, 1]) { const m = J3.t38 ? jet3D('t38', 2.3) : shipMesh('Dispatcher', 1.9, 'dispatcher_purple'); m.rotation.y = PI; scene.add(m); P.drones.push({ m, s, x: P.x + s * 3, z: P.z + 1.5, t: 0 }) }
   P.m.position.set(P.x, AIR, P.z);
 }
-function playerFlash(on) { if (!P.mats) return; for (const [o, m] of P.mats) o.material = on ? (o.userData.flashMat || FLASHMAT) : m }
+function playerFlash(on) { } // 0.13.0: no white flash; the red edge glow and shake show the hit
 
 // ================= shots =================
 // player fire: gold tracers (Sky Force / Raptor cannon streams), violet-white beams, plasma bolts; never pink or cyan
@@ -367,11 +367,12 @@ function fireWeapons(dt) {
     P.secT -= dt;
     if (P.secT <= 0) {
       const sl = st.sl, sk = st.sdmg * (od ? 1.3 : 1);
-      if (st.s === 'homing') { P.secT += (1.25 - sl * .1) / st.rof; const n = sl >= 5 ? 4 : sl >= 3 ? 3 : 2; for (let i = 0; i < n; i++) { const side = i % 2 ? 1 : -1; pShot(x + side * 1.4, z + 1, side * (.5 + i * .15), 16, (10 + sl * 2.5) * sk, { w: 'homing', kind: 'mis', f: SH.mis[1], len: 1.8, life: 3, turn: 5 + sl * .5, acc: 40, hr: .9 }) } sfx('missile', .25, 1.2, .1) }
-      else if (st.s === 'rockets') { P.secT += (1.45 - sl * .1) / st.rof; const n = 2 + M.floor(sl / 2); for (let i = 0; i < n; i++) pShot(x + (i - (n - 1) / 2) * 1.1, z + .5, 0, 26, (8 + sl * 2) * sk, { w: 'rocket', kind: 'rkt', f: SH.mis[0], len: 1.9, life: 1.8, acc: 30, splash: 2.6 + sl * .2, sdmg: (7 + sl * 2) * sk }); sfx('missile', .22, 1, .1) }
-      else if (st.s === 'bombs') { P.secT += (1.3 - sl * .09) / st.rof; const n = sl >= 4 ? 2 : 1; for (let i = 0; i < n; i++) pShot(x + (n > 1 ? (i ? .8 : -.8) : 0), z + .5, 0, 9, (30 + sl * 8) * sk, { w: 'rocket', kind: 'bomb', f: SH.bomb, len: 1.5, life: .85, bomb: 1, splash: 3.4 + sl * .3, sdmg: (30 + sl * 8) * sk }) }
+      if (st.s === 'homing') { P.secT += (1.05 - sl * .08) / st.rof; const n = 2 + sl; for (let i = 0; i < n; i++) { const side = i % 2 ? 1 : -1; pShot(x + side * 1.4, z + 1, side * (.5 + i * .12), 18, (12 + sl * 3) * sk, { w: 'homing', kind: 'mis', f: SH.mis[1], len: 1.8, life: 3, turn: 6 + sl * .6, acc: 46, hr: 1, col: alienCol() }) } sfx('missile', .25, 1.4, .1) }
+      else if (st.s === 'rockets') { P.secT += (1 - sl * .07) / st.rof; arcCast(x, z, 3 + sl, (14 + sl * 4) * sk) }
+      else if (st.s === 'bombs') { P.secT += (2.4 - sl * .15) / st.rof; P.lanceT = .75; P.lanceW = 2.4 + sl * .3; P.lanceD = (60 + sl * 18) * sk / 7; P.lanceTick = 0; sfx('laser', .5, .55); camKick(.12) }
     }
   }
+  if (P.lanceT > 0) lanceTick(dt, x, z); else if (P.lance) P.lance.visible = false;
   // drones
   for (const d of P.drones) { d.t -= dt; if (d.t <= 0) { d.t = .28 / st.rof; pShot(d.x, d.z - 1, 0, 150, (2.4 + st.ul * .8) * st.pdmg, { w: 'drone', len: 2.8, f: SH.drone, life: .55, fast: 1 }) } }
 }
@@ -412,7 +413,7 @@ function updatePlayer(dt) {
   dt = gdt; lockScan(dt);
   // roll (dodge)
   P.rollCd = M.max(0, P.rollCd - dt);
-  if (IN.roll) { IN.roll = false; if (P.rollCd <= 0 && P.roll <= 0) { P.roll = .55; P.rollCd = P.rollMax; P.rollDir = M.abs(P.vx) > 2 ? M.sign(P.vx) : (P.x > 0 ? -1 : 1); sfx('uiswoosh', .5, 1.3); buzz(1); shockwave(P.x, AIR, P.z, 8, .5, .8, 1); camPunch(.18); if (st.ghost) clearShots(P.x, P.z, 6, false) } }
+  if (IN.roll) { IN.roll = false; if (P.rollCd <= 0 && P.roll <= 0) { P.roll = .55; P.rollCd = P.rollMax; P.rollDir = M.abs(P.vx) > 2 ? M.sign(P.vx) : (P.x > 0 ? -1 : 1); sfx('uiswoosh', .5, 1.3); buzz(1); shockwave(P.x, AIR, P.z, 8, .5, .8, 1); camPunch(.18); rollBlast(st) } }
   if (P.roll > 0) { P.roll -= dt; // afterimages and wingtip streaks while rolling
     FXA.add({ x: P.x, y: AIR - .1, z: P.z, life: .22, s0: 3.6, s1: 2.6, f0: PX.soft, r: .35, g: .65, b: 1, a0: .55, a1: 0 });
     for (const s of [-1, 1]) FXA.add({ x: P.x + s * 2, y: AIR, z: P.z + .5, vz: 18, life: .25, s0: 1.6, s1: .4, sx: .12, rot: PI, f0: PX.soft, r: .7, g: .85, b: 1, a0: .8, a1: 0 }) }
@@ -441,7 +442,8 @@ function updatePlayer(dt) {
   if (P.odT > 0) { P.odT -= dt; if (P.odT <= 0) { P.od = 0; P.odCue = 0; MUS.duck(false); endPhantom() } }
   if (P.od >= 100 && P.odT <= 0 && !P.odCue) { P.odCue = 1; sfx('pickup', .5, 1.5); buzz(2) }
   if (IN.od) { IN.od = false; if (P.odT <= 0 && P.od < 100) driveNope(); if (P.od >= 100 && P.odT <= 0) { P.odT = 6; driveSpecial(); sfx('boost', .6); buzz(2); shockwave(P.x, AIR, P.z, 14, .8, .4, 1); shockwave(P.x, AIR, P.z, 26, 1, .75, .3); screenFlash(.3, '#ffd27a'); camPunch(.55); slowMo(.45, .3); sparks(P.x, AIR, P.z, 18, 26, 1, .8, .4) } }
-  if (IN.bomb) { IN.bomb = false; if (G.tut === 3) tutBomb(); else if (!G.tut) megaBomb() } // tutorial: no bomb until the Hive shows it
+  if (IN.bomb) { IN.bomb = false; if (G.tut === 3) tutBomb(); else if (!G.tut) { if (P.nova >= 100) megaBomb(); else novaNope() } } // tutorial: no bomb until the Hive shows it
+  if (!G.tut) novaTick(dt)
   if (P.pow > 0) P.pow -= dt;
   // flight controls: surfaces follow the stick, burner lights up when pushing forward or in Drive
   const od = P.odT > 0, pz = (P.z - (P.pz ?? P.z)) / M.max(dt, 1e-3); P.pz = P.z;
@@ -500,9 +502,9 @@ function clearShots(x, z, r, all) {
 // Everything it passes over is struck as the crest reaches it, so the destruction travels with the wave.
 const MW = { CY: [.35, .9, 1], VI: [.75, .4, 1], WH: [1, 1, 1] };
 function megaBomb() {
-  if (P.bombs <= 0 || !P.alive) { if (P.bombs <= 0) sfx('beep', .4, .7); return }
+  if (!P.alive) return;
   if (G.wave || G.t < (G.waveCd || 0)) return; G.waveCd = G.t + .6;
-  P.bombs--; S.bombs = P.bombs;
+  P.nova = 0; P.novaFull = 0;
   const n = clearShots(0, 0, 0, true); G.score += n * 10;
   const x0 = P.x, z0 = P.z, Y = AIR + 1, { CY, VI, WH } = MW;
   const fx = (o, c) => FXA.add(Object.assign({ r: c[0], g: c[1], b: c[2] }, o));
@@ -957,7 +959,7 @@ function setTimeoutG(f, t) { TIMERS.push({ f, t }) }
 function updateTimers(dt) { for (let i = TIMERS.length - 1; i >= 0; i--) { TIMERS[i].t -= dt; if (TIMERS[i].t <= 0) { const f = TIMERS[i].f; TIMERS.splice(i, 1); f() } } }
 
 // hits: jets glow hot for a frame (their own paint, lit from inside) instead of turning into a white cut-out
-function flashEnemy(e) { if (e.flashT > 0) return; e.flashT = .05; const J = e.m.userData.jet; if (J && !J.shared) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(.55, .3, .12) } else for (const [o] of e.mats) o.material = o.userData.flashMat || FLASHMAT }
+function flashEnemy(e) { if (e.flashT > 0) return; e.flashT = .05; const J = e.m.userData.jet; if (J && !J.shared) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(.22, .1, .04) } } // 0.13.0: no white flash (Jacob: "I hate the flashing white model on hit"); sparks and impacts show the hit
 function unflash(e, dt) { if (e.flashT > 0) { e.flashT -= dt; if (e.flashT <= 0) { const J = e.m.userData.jet; if (J && !J.shared) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(0, 0, 0) } else for (const [o, m] of e.mats) o.material = m } } }
 // ================= energy shields =================
 // Jacob: "give some enemies shields to add some nice graphics to the impacts to them". Gunships, bombers, discs, aces and
@@ -1213,7 +1215,7 @@ function collect(k) {
     P.pow = 12; P.pulse = .45; shockwave(P.x, AIR, P.z, 10, 1, .8, .35); sparks(P.x, AIR, P.z, 14, 20, 1, .85, .45); camPunch(.25); if ((P.pup || 0) < 3) P.pup = (P.pup || 0) + 1;
     pickMsg('Overcharge', '#ffb347'); sfx('boost', .5, 1.2) }
   else if (k.type === 'bomb') { // a full rack doesn't waste it: the spare goes off on the spot
-    if (P.bombs < P.bombMax) { P.bombs++; S.bombs = P.bombs; pickMsg('+1 Nova Storm', '#ff6a5a') } else { P.bombs++; G.waveCd = 0; megaBomb(); pickMsg('Mega Wave', '#ff6a5a') } sfx('pickup', .6, 1) }
+    if (P.nova < 100) { novaAdd(45); pickMsg('+45% Nova Storm', '#ff6a5a') } else { G.waveCd = 0; megaBomb(); pickMsg('Mega Wave', '#ff6a5a') } sfx('pickup', .6, 1) }
   if (k.type === 'cr') FXA.add({ x: k.x, y: AIR + 1, z: k.z, life: .25, s0: 1, s1: 3, f0: 2, r: 1, g: .9, b: .5, a0: 1, a1: 0 });
   else { const c = CRATECOL[k.type] || [1, 1, 1]; screenFlash(.12, '#' + new THREE.Color(...c).getHexString()); buzz(2);
     FXA.add({ x: P.x, y: AIR + 1, z: P.z, life: .5, s0: 2, s1: 16, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
@@ -1301,3 +1303,63 @@ function bldDestroy(e) {
 function bldFree(e) { if (!e.bld || e.bslot < 0 || e.bst >= 2) return; e.bst = 3; bldShow(e); BLD.T[e.bt].used[e.bslot] = null; e.bslot = -1 }
 function bldClear() { if (!BLD.root) return; for (const T of BLD.T) { for (let i = 0; i < BLD.CAP; i++) { T.ok.setMatrixAt(i, ZEROM); T.dmg.setMatrixAt(i, ZEROM); T.ruin.setMatrixAt(i, ZEROM); T.used[i] = null } T.ok.instanceMatrix.needsUpdate = T.dmg.instanceMatrix.needsUpdate = T.ruin.instanceMatrix.needsUpdate = true } for (let i = 0; i < BLD.CAP * 3; i++) BLD.rub.setMatrixAt(i, ZEROM); BLD.rub.instanceMatrix.needsUpdate = true; BLD.rubN = -1 }
 function bldTick() { if (BLD.root) BLD.root.position.z = W.s }
+
+// ----- Nova Storm charge (0.13.0, Jacob: "I never push the button ... can we make it timed or a charged and auto release ability?") -----
+// No stock to hoard: one charge meter fills from kills and slowly on its own (faster on ships with a bigger Nova rating).
+// Full, it waits for a crowd: it fires itself when the sky is busy, a boss is in reach, the hull is low, or after 4 s.
+// A tap fires it the moment it's full.
+function novaRate() { return .7 + .1 * (P.bombMax || 3) }
+function novaAdd(v) { if (!P.alive) return; const was = P.nova; P.nova = M.min(100, P.nova + v); if (was < 100 && P.nova >= 100) { P.novaFull = 0; sfx('pickup', .5, .8); buzz(1) } }
+function novaCrowd() { let n = 0; const hz = FIELD.hz;
+  for (const e of ENEMIES) if (e.alive && e.air && !e.boss && M.abs(e.z) < hz * .95 && M.abs(e.x) < FIELD.hx) n++;
+  if (G.boss && G.boss.parts) for (const pt of G.boss.parts) if (pt.alive !== false && !pt.dead && pt.hp > 0 && M.abs(pt.sz != null ? pt.sz : -99) < hz * .9) n += 2;
+  return n }
+function novaTick(dt) {
+  if (!G.on || !P.alive) return;
+  if (P.nova < 100) { novaAdd(dt * .9 * novaRate()); return }
+  P.novaFull += dt;
+  if (G.wave || G.t < (G.waveCd || 0)) return;
+  if (novaCrowd() >= 7 || P.hp < P.hpMax * .3 || P.novaFull > 4) megaBomb() }
+function novaNope() { const b = $('aBomb'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('beep', .3, .7) }
+
+// ----- 0.13.0 secondaries, energy weapons (Jacob: "the ground bomb is useless rework the secondary weapons",
+// "more sci fi beam and energy magic stuff"). Old save keys are kept: homing = Seeker Swarm, rockets = Arc Caster, bombs = Ion Lance.
+function secTargets() { const L = []; for (const e of ENEMIES) if (e.alive && !e.dis && e.sz > -FIELD.hz + 2.5 && e.sz < FIELD.hz && M.abs(e.sx) < FIELD.hx + 1) L.push(e); return L }
+// Arc Caster: a bolt jumps from the ship to the nearest enemy ahead, then on to the next nearest, hitting each
+function arcCast(x, z, jumps, dmg) {
+  const c = alienCol(), L = secTargets(); let px = x, pz = z - 1, n = 0; const hit = new Set();
+  const B = G.boss; if (B && !B.dead) for (const pt of [...B.parts, B.core]) if (pt.alive && !(pt === B.core && !pt.on) && pt.sz > -FIELD.hz && pt.sz < FIELD.hz) L.push({ part: pt, sx: pt.sx, sz: pt.sz, alive: true });
+  for (; n < jumps; n++) {
+    let best = null, bd = n ? 15 * 15 : 30 * 30;
+    for (const e of L) { if (hit.has(e) || !e.alive) continue; if (!n && e.sz > z) continue; const d = (e.sx - px) ** 2 + (e.sz - pz) ** 2; if (d < bd) { bd = d; best = e } }
+    if (!best) break; hit.add(best);
+    zap(px, pz, best.sx, best.sz, c); sparks(best.sx, AIR + .5, best.sz, 4, 14, c[0], c[1], c[2]);
+    if (best.part) hitPart(B, best.part, dmg); else hitEnemy(best, dmg, best.sx, best.sz);
+    px = best.sx; pz = best.sz }
+  if (n) sfx('elaser', .3, rnd(1.3, 1.6), .05)
+}
+// Ion Lance: a white-hot beam straight up the screen for 0.75 s, hitting everything in its column, air and ground
+function lanceTick(dt, x, z) {
+  P.lanceT -= dt;
+  if (!P.lance || !P.lance.parent) { P.lance = mkBeam(); const c = alienCol(); P.lance.material.uniforms.col.value.setRGB(c[0], c[1], c[2]) }
+  const m = P.lance, u = m.material.uniforms, w = P.lanceW * (P.lanceT > .6 ? (.75 - P.lanceT) / .15 : P.lanceT < .15 ? P.lanceT / .15 : 1);
+  m.visible = true; m.position.set(x, AIR + .3, z - 1.5); m.rotation.y = PI; m.scale.set(M.max(.05, w), 1, 90); u.mode.value = 1; u.t.value = G.t; u.al.value = 1;
+  P.lanceTick -= dt; if (P.lanceTick > 0) return; P.lanceTick = .1;
+  const hw = P.lanceW / 2 + .8, c = alienCol();
+  for (const e of secTargets()) if (e.sz < z && M.abs(e.sx - x) < hw + (e.r || 1)) { hitEnemy(e, P.lanceD, e.sx, e.sz); if (M.random() < .5) sparks(e.sx, AIR + .5, e.sz, 3, 12, c[0], c[1], c[2]) }
+  const B = G.boss; if (B && !B.dead) for (const pt of [...B.parts, B.core]) if (pt.alive && !(pt === B.core && !pt.on) && pt.sz < z && pt.sz > -FIELD.hz && M.abs(pt.sx - x) < hw + pt.r) hitPart(B, pt, P.lanceD);
+
+}
+
+// 0.13.0 Phase Roll (Jacob: "roll is useless"): the roll is now a phase blast. It wipes enemy fire around you, a ring of
+// energy hits everything close (air and ground) and pushes the guns' heat back: a panic button that also kills
+function rollBlast(st) {
+  const c = alienCol(), R = st.ghost ? 12 : 10;
+  const n = clearShots(P.x, P.z, R, false); G.score += (n || 0) * 10;
+  FXA.add({ x: P.x, y: AIR + .5, z: P.z, life: .35, s0: 2, s1: R * 2.4, f0: pick(PX.ring2), r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
+  FXA.add({ x: P.x, y: AIR + .5, z: P.z, life: .2, s0: 6, s1: R * 1.4, f0: PX.soft, r: c[0], g: c[1], b: c[2], a0: .8, a1: 0 });
+  const dmg = (30 + 8 * (st.pl || 1)) * (st.pdmg || 1);
+  for (const e of secTargets()) { const d = M.hypot(e.sx - P.x, e.sz - P.z); if (d < R + (e.r || 1)) { hitEnemy(e, dmg, e.sx, e.sz); zap(P.x, P.z, e.sx, e.sz, c) } }
+  const B = G.boss; if (B && !B.dead) for (const pt of [...B.parts, B.core]) if (pt.alive && !(pt === B.core && !pt.on) && M.hypot(pt.sx - P.x, pt.sz - P.z) < R + pt.r) hitPart(B, pt, dmg * 2);
+  P.inv = M.max(P.inv, .8); sfx('shield', .5, 1.5);
+}

@@ -2,6 +2,28 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.13.0 — 2026-12-13 · Beta
+Jacob's live playtest of 0.12.0.
+- **Nova Storm charges** (Jacob: "I never push the button ... can we make it timed or a charged and auto release ability?"): no stock to save up. One charge meter fills from kills and slowly on its own; a ship's Nova rating sets the charge rate. When full it fires itself as soon as the sky is crowded, a boss is close, your hull is low, or after 4 s. Tap to fire it the moment it's full. Nova Storm pickups add 45% charge (and fire it if it's already full). The hangar's Nova Storm shop is gone.
+- **Secondaries are energy weapons** (Jacob: "the ground bomb is useless rework the secondary weapons", "more sci fi beam and energy magic stuff"):
+  - **Seeker Swarm** (was Homing Missiles): more seekers, more often, in your ship's glow colour.
+  - **Arc Caster** (was Cluster Rockets): lightning leaps from enemy to enemy, air and ground, 4 to 8 jumps.
+  - **Ion Lance** (was Ground Bombs): a white-hot beam straight up the screen for 0.75 s that hits everything in its column.
+- **Phase Roll** (Jacob: "roll is useless"): the roll now clears enemy fire around you and hits everything close with a ring of energy; cooldown 4 s.
+- **Boss fights** (Jacob: "not nearly enough guns and explosions", "laviathan took a long time, but was boring", "he took 5 seconds to blow up", "Needs to take a long time and not be boring"):
+  - Escort waves keep coming during every boss fight instead of an empty sky.
+  - Giants slide in almost twice as fast, hold at most 9 s per section, and their guns fire faster.
+  - Leviathan has two main battery turrets that fire heavy three-shell salvos (Jacob: "no main gun?"); the Titans get one.
+  - The Black Talon is far tougher (wings 380 to 900, core 1300 to 3400, two engine pods and a tail gun added) and, enraged, grows a nose beam cannon. About two minutes for a maxed ship.
+  - The crews of dying warships, Titans and the Iron Crown scream on the radio (Void Ace's crew calls, red subtitles).
+  - Boss music is the studio's licensed metal (Jacob: "the boss music is ass use the metal songs").
+- **No white flash on hits** (Jacob: "I hate the flashing white model on hit"): models no longer turn white when hit, including the battleship hull that could stay white.
+- **New buttons** (Jacob: "The buttons are ugly"): round smoked-glass buttons with glowing charge rings for Obliterate, Roll and Nova Storm, and a matching pause button.
+- **Hull and shield bars** on the HUD (Jacob: "I guess we need some kind of health bar"). The pink Break bar is labelled.
+- **More to destroy** (Jacob: "need more destruction in the desert", "more destructive buildings in zone 3"): Badlands missions have about 80% more ground targets and armour convoys on the roads; Frostline has more bunkers, depots, radars and containers.
+- **Mission start**: real-land missions start on the map, not on plain ground with a hard edge behind you (Jacob: "the stage start terrain is cut off").
+- **Memory**: ground targets are placed as their strip nears the screen, not when the land is built a screen or two ahead (Jacob: "are you wasting game memory spawning outside of the viewable area").
+
 ## 0.12.0 — 2026-12-13 · Beta
 Jacob's playtest with everything unlocked ("unlock everything so I can test it all"), then "Super Giant Tanks and Boats, An epic fortress crawl, Beams and Warships".
 - **Giant bosses.** They're longer than the screen, slide in section by section and hold while a section on screen still has guns (at most 14 s), so you fight your way along them. Each core sits under a hex shield until its shield generators are down.

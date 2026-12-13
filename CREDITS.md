@@ -11,6 +11,11 @@ Original top-down air combat shooter. Gameplay inspired by classic 90s vertical 
 
 ## Music
 - Tanner Helland (github.com/tannerhelland/free-music), CC BY 4.0: Assault on Mist Castle, Retribution, Destiny.
+- Boss music (0.12.1), from Pixabay Music under the Pixabay Content License (the studio's Wreck Rally set, level-matched to about -16 LUFS):
+  - Thrash Metal by alex-morgan — https://pixabay.com/music/metal-thrash-metal-591343/
+  - Action Heavy Metal (Burning Up) by Strawberry_Candy — https://pixabay.com/music/metal-action-heavy-metal-burning-up-640297/
+  - Sport Intense Metal (Fast And Strong) by Strawberry_Candy — https://pixabay.com/music/metal-sport-intense-metal-fast-and-strong-622134/
+  - Battle by JonasBlakewood — https://pixabay.com/music/metal-battle-battle-music-595522/
 - Kevin MacLeod (incompetech.com), CC BY 4.0: Shiny Tech.
 
 ## Sound Effects

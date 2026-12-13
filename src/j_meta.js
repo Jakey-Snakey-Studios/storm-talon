@@ -92,7 +92,7 @@ function metaStart() {
   if (G.elite) { G.diff += 1; G.dmgK *= 1.3 }
   if (G.defend) { G.diff += .5 }
   if (G.mod === 'swarm') G.swarm = 1; else G.swarm = 0;
-  if (card('c_bomb')) P.bombs = M.min(P.bombMax + 1, P.bombs + 1);
+  if (card('c_bomb')) novaAdd(60);
   // the secret: a downed alien scout somewhere in this mission; hover over it to bring it home
   G.secretAt = undefined; // the downed-scout rescue was removed (Jacob, Dec 9)
   applyMusicRate(1);

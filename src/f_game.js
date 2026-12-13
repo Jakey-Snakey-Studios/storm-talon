@@ -15,10 +15,10 @@ function startMission(sec, idx, mode = 'mission') {
   clearEnemies(); clearFx(); beamsClear(); for (const k of PICKS) dropCrate(k); PICKS.length = 0; TIMERS.length = 0; if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null }
   const biome = mode === 'gauntlet' ? ['coast', 'desert', 'arctic'][rint(0, 2)] : SECTORS[sec].biome;
   W.spd = 7; W.seaT = m.boss === 'levi' ? m.len * 7 - 80 : 1e9; W.bias = m.obj.k === 'boats' ? -.12 : 0; W.landT = m.boss === 'crown' ? m.len * 7 - 60 : 1e9;
-  resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), 0, mode === 'mission' && m.real ? REAL.cache[m.real] || null : null);
+  resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), mode === 'mission' && m.real && REAL.cache[m.real] ? M.ceil(M.max(0, gZ(FIELD.hz)) + 8) : 0, mode === 'mission' && m.real ? REAL.cache[m.real] || null : null); // real land starts below the screen's bottom edge (Jacob: "the stage start terrain is cut off")
   // 0.9.6: only the strips near the start get targets now; the rest arrive as each new strip is built, so the opening
   // screen isn't carrying the whole mission's bases at once (it ran slow at the start and smoothed out as they scrolled away)
-  for (const ch of W.chunks) if (ch.t0 < W.s + CL * 2.5) populate(ch.t0);
+  POPQ.length = 0; for (const ch of [...W.chunks].sort((a, b) => a.t0 - b.t0)) if (ch.t0 < W.s - gZ(-FIELD.hz) + 14) populate(ch.t0); else POPQ.push(ch.t0);
   spawnPlayer();
   G.on = true; G.paused = false; metaStart();
   MUS.play(idx % 2 ? 'retribution' : 'assault');
@@ -55,7 +55,7 @@ function tutTick(rdt) {
     if (G.t > TUT_AT) { G.tut = 2; G.tutR = 0; comms('HIVE', 'They send numbers. Numbers are not enough.', 1) }
   } else if (G.tut === 2) {
     G.tutR += rdt; if (G.tutR < 2.4) return;
-    G.tut = 3; G.tutR = 0; G.tutBombs = P.bombs; P.bombs = M.max(P.bombs, 1);
+    G.tut = 3; G.tutR = 0; P.nova = 100;
     if (!S.set.rmo) { TS.k = .12; TS.t = 60 } // the world nearly stops; your ship still answers at full speed
     $('aBomb').classList.remove('tutHide'); $('aBomb').classList.add('tutGo'); sfx('uiswoosh', .3, .7);
     tutUi(true, IS_TOUCH ? 'Tap Nova Storm' : 'Press B');
@@ -65,11 +65,15 @@ function tutTick(rdt) {
 }
 function tutBomb() { // the press (or, after a few seconds, the Hive fires it for you)
   G.tut = 0; TS.t = 0; tutUi(false); $('aBomb').classList.remove('tutGo'); G.waveCd = 0;
-  megaBomb(); P.bombs = M.max(G.tutBombs | 0, 0); S.bombs = P.bombs; // the first one is on the Hive
+  megaBomb(); P.nova = 30; // the first one is on the Hive
   S.tutB = 1; save(); setTimeoutG(() => comms('HIVE', 'They break so easily.', 1), 2.6);
 }
 // ground targets are placed with each new strip of terrain
-W.onChunk = t0 => { if (G.on && !G.ending && !G.bossDue) populate(t0) };
+// 0.13.0 (Jacob: "are you wasting game memory spawning outside of the viewable area"): a new strip's ground targets wait
+// until the strip is about to scroll onto the screen, instead of being placed the moment the land is built far ahead
+const POPQ = [];
+W.onChunk = t0 => { if (G.on && !G.ending && !G.bossDue) POPQ.push(t0) };
+function popTick() { if (!POPQ.length) return; const top = W.s - gZ(-FIELD.hz) + 14; while (POPQ.length && POPQ[0] < top) { const t0 = POPQ.shift(); if (G.on && !G.ending && !G.bossDue) populate(t0) } }
 // 0.9.8 towns: blocks of buildings line the road, two rows facing it, so there is always something to level.
 // Placed with each strip (and the opening strips), skipping water; the far side of a block can sit off screen.
 function placeTown(t0, r) {
@@ -119,7 +123,8 @@ function populate(t0) {
   if (!G.mis || t0 < 40) return; // keep the first screen calm
   if (t0 > G.len * W.spd - 30 && G.mis.boss) return;
   const r = RNG((t0 * 13 + G.sec * 101 + G.idx * 7) | 0), dK = G.diff, B = W.biome;
-  const want = M.round((2 + dK * 1.1) * (G.mode === 'gauntlet' ? M.min(2, 1 + G.t / 240) : 1));
+  const want = M.round((2 + dK * 1.1) * (G.mode === 'gauntlet' ? M.min(2, 1 + G.t / 240) : 1) * (B === 'desert' || G.sec === 2 ? 1.8 : 1)); // Frostline too (Jacob: "more destructive buildings in zone 3") // 0.13.0 (Jacob: "need more destruction in the desert ... ground buildings and vehicles")
+  if (B === 'desert' && r() < .55) for (let i = 0, d = r() < .5 ? 0 : PI, tz = t0 + r() * CL; i < 4; i++) { const tt = tz + i * 5 * (d ? -1 : 1); if (!isWater(roadX(tt), tt)) spawnGround(i % 2 ? 'tank' : 'truck', roadX(tt), tt, { mv: 2.2, dir: d }) } // armour convoys on the road
   let placed = 0;
   for (let k = 0; k < 30 && placed < want; k++) {
     const x = (r() - .5) * (FIELD.vw + 20) / FIELD.k * .9, tz = t0 + r() * CL;
@@ -131,6 +136,7 @@ function populate(t0) {
     } else {
       if (M.abs(x) > FIELD.vw / 2 / FIELD.k + 4) continue;
       if (G.mis.obj.k === 'fuel' && r() < .3) { spawnGround('fuel', x, tz); placed++; continue }
+      if (G.sec === 2 && r() < .45) { const bq = r(), type = bq < .3 ? 'bunker' : bq < .5 ? 'depot' : bq < .7 ? 'radar' : bq < .85 ? 'containers' : 'fuel'; if (REALT(tz) ? realPut(type, x, tz) : spawnGround(type, x, tz)) placed++; continue }
       if (REALT(tz)) { const q = r(), type = q < .3 ? 'aa' : q < .5 ? 'tank' : q < .58 ? 'truck' : q < .66 ? 'stealth' : q < .74 ? 'radar' : q < .82 ? 'depot' : q < .9 ? 'containers' : 'bunker'; if (realPut(type, x, tz, { park: r() < .35 })) placed++; continue }
       const q = r(); let type = q < .24 ? 'aa' : q < .36 ? 'tank' : q < .44 ? 'bunker' : q < .5 ? 'radar' : q < .6 ? 'fuel' : q < .66 ? 'depot' : q < .73 ? 'containers' : q < .79 ? 'stealth' : q < .84 ? 'walker' : q < .88 ? 'chimney' : q < .92 ? 'solar' : q < .95 ? 'generator' : 'quad';
       if (type === 'quad' && dK < 1.3) type = 'aa';
@@ -187,7 +193,8 @@ function populate(t0) {
 }
 // waves: a director picks patterns as the mission goes on
 function waveDirector(dt) {
-  if (G.ending || G.bossDue || G.boss) return;
+  if (G.boss || G.bossDue) { bossEscort(dt); return }
+  if (G.ending) return;
   G.nextWave -= dt;
   if (!G.midSaid && G.mode !== 'gauntlet' && G.t > G.len * .5) { G.midSaid = 1; storyBeat('m') }
   const late = G.mode !== 'gauntlet' && G.t > G.len - 8;
@@ -234,7 +241,7 @@ function onKill(e) {
   // 0.9.7: kills come about twice as fast now, so power-ups are spaced in time (one every 6 s at most, Sky Force-style)
   if (drop && G.t - (G.lastDrop ?? -9) < 6) drop = null;
   if (drop) { G.dry = 0; G.lastDrop = G.t; dropPick(drop, e.sx, e.sz) }
-  P.od = M.min(100, P.od + (2 + e.val / 60) * P.st.odK * (P.st.drvK || 1)); metaKill(e);
+  P.od = M.min(100, P.od + (2 + e.val / 60) * P.st.odK * (P.st.drvK || 1)); if (!G.tut) novaAdd((1.6 + e.val / 70) * novaRate()); metaKill(e);
   if (e.mini) { G.cr += 400; G.score += 5000 }
 }
 function updateCombo(dt) { if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0 } }
@@ -243,7 +250,7 @@ function updateCombo(dt) { if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0
 function warnBoss() {
   msg('WARNING', G.mis.boss === 'levi' ? 'Leviathan Battleship' : G.mis.boss === 'vex' ? 'The Black Talon' : 'The Iron Crown', 3);
   sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3);
-  MUS.play('destiny'); setTimeoutG(() => spawnBoss(G.mis.boss), 3);
+  MUS.play(bossMus(0)); setTimeoutG(() => spawnBoss(G.mis.boss), 3);
 }
 function mkPart(o) { return Object.assign({ alive: true, hp: 100, hpMax: 100, r: 2, lx: 0, lz: 0, sx: 0, sz: 0, fireT: rnd(1, 2), on: true, m: null, flashT: 0, mats: [] }, o) }
 function spawnBoss(kind) {
@@ -260,9 +267,10 @@ function spawnBoss(kind) {
     B.core = mkPart({ lx: 0, lz: -3, hp: 900 * hpK, hpMax: 900 * hpK, r: 3.5, on: false, m: hull }); hull.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.y = 0;
   } else if (kind === 'vex') {
     const hull = J3.f22 ? jet3D('f22', 24, 'dark') : shipMesh('Imperial', 26, 'imperial_red'); root.add(hull);
-    const wl = mkPart({ lx: -8, lz: 0, hp: 380 * hpK, hpMax: 380 * hpK, r: 2.8 }), wr = mkPart({ lx: 8, lz: 0, hp: 380 * hpK, hpMax: 380 * hpK, r: 2.8 });
+    const wl = mkPart({ lx: -8, lz: 0, hp: 900 * hpK, hpMax: 900 * hpK, r: 2.8 }), wr = mkPart({ lx: 8, lz: 0, hp: 900 * hpK, hpMax: 900 * hpK, r: 2.8 }); // 0.13.0: was 380 and 1300 (Jacob: "he took 5 seconds to blow up")
     wl.beam = wr.beam = 1; wl.bw = wr.bw = .8; // the Black Talon's wing cannons are beams now
-    B.parts.push(wl, wr); B.core = mkPart({ lx: 0, lz: 2, hp: 1300 * hpK, hpMax: 1300 * hpK, r: 4.2, on: false, m: hull }); hull.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.y = AIR + .5;
+    B.parts.push(wl, wr); for (const lx of [-4, 4]) B.parts.push(mkPart({ lx, lz: -6, hp: 600 * hpK, hpMax: 600 * hpK, r: 2.2 })); B.parts.push(mkPart({ lx: 0, lz: -10, hp: 500 * hpK, hpMax: 500 * hpK, r: 2, ringer: 1 }));
+    B.core = mkPart({ lx: 0, lz: 2, hp: 3400 * hpK, hpMax: 3400 * hpK, r: 4.2, on: false, m: hull }); hull.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.y = AIR + .5;
   } else {
     // the fortress: KayKit base modules in a ring around a domed command core, a gun on every module
     const core = milPaint(skinModel(propProto('g_kk_basemodule_E', 13).g.clone(true), 'bld')); root.add(core);
@@ -299,8 +307,8 @@ function updateBoss(dt) {
   if (B.kind === 'vex') B.root.rotation.z = -M.cos(B.t * .4) * .12;
   if (B.ground) SOFT.once({ x: bx, y: .15, z: bz + 2, s: 30 * B.k, sx: .6, f: 0, r: 0, g: 0, b: 0, a: .3 }); else shadowOf(B.x, B.z, 22 * B.k);
   const alive = B.parts.filter(p => p.alive).length;
-  if (!B.core.on && (B.crawl ? !B.parts.some(p => p.alive && p.gen) && B.z >= B.zEnd - 1 && alive <= (B.mini ? 2 : 4) : alive <= (B.kind === 'crown' ? 2 : B.kind === 'levi' ? 2 : 0))) { B.core.on = true; B.ph = 1; msg('CORE EXPOSED', 'Hit the Centre', 1.6); sfx('alert', .6) }
-  if (B.core.on && B.core.hp < B.core.hpMax * .45 && B.ph < 2) { B.ph = 2; msg('ENRAGED', '', 1.2); setTimeoutG(() => comms(...pick(CHATTER.boss), 1), 1.4); if (B.kind !== 'levi') for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i - 1.5) * 7, -FIELD.hz - 4, 'line', { v: 9 }), i * .3) }
+  if (!B.core.on && (B.crawl ? !B.parts.some(p => p.alive && p.gen) && B.z >= B.zEnd - 1 && alive <= (B.mini ? 2 : 4) : alive <= (B.kind === 'crown' ? 2 : B.kind === 'levi' ? 2 : 0))) { B.core.on = true; B.ph = 1; if (B.crawl && B.kind !== 'tank') crewRadio('r1', .8); msg('CORE EXPOSED', 'Hit the Centre', 1.6); sfx('alert', .6) }
+  if (B.core.on && B.core.hp < B.core.hpMax * .45 && B.ph < 2) { B.ph = 2; if (B.kind === 'vex') { const nb = mkPart({ lx: 0, lz: 9, hp: 700 * (B.core.hpMax / 3400), hpMax: 700 * (B.core.hpMax / 3400), r: 2.4, beam: 1, bw: 1.1 }); B.parts.push(nb); msg('NOSE CANNON', 'Shoot the nose', 1.6) } msg('ENRAGED', '', 1.2); setTimeoutG(() => comms(...pick(CHATTER.boss), 1), 1.4); if (B.kind !== 'levi') for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i - 1.5) * 7, -FIELD.hz - 4, 'line', { v: 9 }), i * .3) }
   for (const pt of [...B.parts, B.core]) {
     const py = pt.y ?? B.y; if (B.ground) { proj(bx + pt.lx, py, bz + pt.lz); pt.sx = PJ.sx; pt.sz = PJ.sz } else { pt.sx = bx + pt.lx; pt.sz = bz + pt.lz }
     if (pt.flashT > 0) { pt.flashT -= dt; if (pt.flashT <= 0) for (const [o, m] of pt.mats) o.material = m }
@@ -309,7 +317,7 @@ function updateBoss(dt) {
     if (!pt.alive || !P.alive || B.z < -FIELD.hz - (B.front || 0) * FIELD.k) continue;
     if (pt.gen || pt.sz < -FIELD.hz || pt.sz > FIELD.hz - 3) continue;
     if (pt === B.core && !pt.on) continue;
-    pt.fireT -= dt * (.7 + dK * .25) * helpFire();
+    pt.fireT -= dt * (.7 + dK * .25) * helpFire() * (B.crawl ? 1.5 : 1.2);
     if (pt.fireT > 0) continue;
     const x = pt.sx, z = pt.sz;
     if (pt === B.core) {
@@ -319,6 +327,7 @@ function updateBoss(dt) {
       if (B.kind === 'vex' && B.ph >= 1) for (let i = 0; i < 6; i++) setTimeoutG(() => { if (G.boss) eShot(x, z, B.t * 2.4 + i * .5, 11, 5, 1.15) }, i * .08);
     } else {
       if (B.kind === 'vex') { const a = aimAt(x, z); for (let i = 0; i < 3; i++) setTimeoutG(() => { if (pt.alive) fan(pt.sx, pt.sz, 3, .35, 17, 4, 1.2, a) }, i * .12); pt.fireT = 1.6 }
+      else if (pt.main) { const a = aimAt(x, z); for (let i = 0; i < 3; i++) setTimeoutG(() => { if (!pt.alive) return; fan(pt.sx, pt.sz, 3, .32, 12, 2, 1.9, a + rnd(-.05, .05)); muzzle(pt.sx, AIR + .5, pt.sz + 2, 0, 3, 1, .7, .3); sfx('cannon', .55, .7, .05); camKick(.06) }, i * .22); pt.fireT = 2.6 }
       else if (pt.ringer || (B.kind === 'crown' && B.parts.indexOf(pt) % 2)) { ring(x, z, 8, 9, 3, 1.15, B.t); pt.fireT = 2.2 }
       else { fan(x, z, 2, .15, 14, 0, 1.15); pt.fireT = rnd(1.4, 2.2) }
     }
@@ -340,7 +349,7 @@ function bossShotTest(p) {
 function hitPart(B, pt, d) {
   if (!pt.alive || B.dead) return; if (pt === B.core && !pt.on) return;
   if (pt === B.core && B.gen && B.gen.alive) d *= .25;
-  pt.hp -= d; if (pt.flashT <= 0) { pt.flashT = .05; for (const [o] of pt.mats) o.material = FLASHMAT }
+  pt.hp -= d;
   if (pt.hp <= 0) {
     pt.alive = false; pt.hp = 0;
     const wx = (B.ground ? gX(B.x) : B.x) + pt.lx, wz = (B.ground ? gZ(B.z) : B.z) + pt.lz;
@@ -392,7 +401,7 @@ function showResult(won) {
   S.cr += crGot;
   if (!gauntlet && won) { S.stars[key] = M.max(prev, stars); const nx = G.idx + 1; if (nx < 5) S.prog[G.sec] = M.max(S.prog[G.sec] || 0, nx); else if (G.sec < 2) { S.prog[G.sec] = 5; S.prog[G.sec + 1] = M.max(S.prog[G.sec + 1] || 0, 0) } }
   if (gauntlet) S.gauntlet = M.max(S.gauntlet || 0, G.score);
-  S.tut = 1; S.bombs = M.max(P.bombs, 0);
+  S.tut = 1;
   const lv0 = S.lv, xp0 = S.xp; S.xp += xpGot; while (S.lv < MAX_LV && S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; S.pts++ }
   save();
   $('rT').textContent = won ? 'Mission Complete' : gauntlet ? 'Gauntlet Over' : 'Ship Destroyed';
@@ -475,7 +484,7 @@ function beamTick(B, pt, dt) {
 function crawlMove(B, dt) {
   const hz = FIELD.hz;
   for (const pt of B.parts) if (pt.alive && pt.sz > hz + 3 && B.zv > 0) { pt.alive = false; if (pt.m && pt.m.parent) pt.m.parent.remove(pt.m) } // a section that slid past is gone
-  const hold = B.parts.some(p => p.alive && p.sz > -hz * .98 && p.sz < hz * .2) && B.holdT < 14;
+  const hold = B.parts.some(p => p.alive && p.sz > -hz * .98 && p.sz < hz * .2) && B.holdT < 9;
   B.holdT = hold ? B.holdT + dt : (B.z < B.zEnd ? 0 : B.holdT);
   const want = !hold && B.z < B.zEnd ? B.v : 0; B.zv = lerp(B.zv || 0, want, M.min(1, dt * 1.6)); B.z = M.min(B.zEnd, B.z + B.zv * dt);
   if (B.fixedW) W.spd = B.zv / FIELD.k; // the fortress is part of the land: the land moves with it
@@ -510,12 +519,13 @@ function spawnCrawl(kind, mini) {
     const yd = 1.6, f = L / 104;
     if (kind === 'warship') {
       gun(-4, 76, yd, 200); gun(4, 76, yd, 200); gun(0, 82, yd, 240, 3.4, { ringer: 1 });
-      beam(0, 58, yd + .6, 420); gun(-5.5, 50, yd, 220); gun(5.5, 50, yd, 220);
+      gun(0, 68, yd + .4, 520, 7.5, { main: 1, r: 4.2 }); // main battery (Jacob: "no main gun?"): two huge turrets that fire heavy salvos
+      beam(0, 58, yd + .6, 420); gun(0, 40, yd + .4, 520, 7.5, { main: 1, r: 4.2 }); gun(-5.5, 50, yd, 220); gun(5.5, 50, yd, 220);
       gen(-5.5, 32, yd, 360); gen(5.5, 32, yd, 360); gun(-6, 22, yd, 230); gun(6, 22, yd, 230, 3.2, { ringer: 1 });
       beam(-5.5, 11, yd + .6, 420); beam(5.5, 11, yd + .6, 420);
       B.name = SECTORS[G.sec].boss; coreHp = 1400;
     } else {
-      gun(-3.5, 48 * f + 8, yd, 180); gun(3.5, 48 * f + 8, yd, 180); beam(0, 36, yd + .6, 360); gen(-4.5, 20, yd, 300); gen(4.5, 20, yd, 300); gun(-5, 9, yd, 200, 3.2, { ringer: 1 }); gun(5, 9, yd, 200);
+      gun(-3.5, 48 * f + 8, yd, 180); gun(3.5, 48 * f + 8, yd, 180); gun(0, 44, yd + .4, 400, 6.5, { main: 1, r: 3.8 }); beam(0, 30, yd + .6, 360); gen(-4.5, 20, yd, 300); gen(4.5, 20, yd, 300); gun(-5, 9, yd, 200, 3.2, { ringer: 1 }); gun(5, 9, yd, 200);
       B.name = ['Sea Titan', 'River Titan', 'Ice Titan'][G.sec]; coreHp = 900;
     }
     coreR = 4.2; coreY = 2.4;
@@ -548,7 +558,7 @@ function spawnCrawl(kind, mini) {
     const c = new THREE.Mesh(SHGEO, new THREE.ShaderMaterial({ vertexShader: SHVS, fragmentShader: SHFS, uniforms: { col: { value: new THREE.Color(.25, .7, 1.4) }, hd: { value: new THREE.Vector3(0, 0, 1) }, hit: { value: 0 }, t: { value: 0 }, al: { value: 0 } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     c.renderOrder = 7; c.frustumCulled = false; scene.add(c); B.csh = c;
   }
-  B.front = F; B.z = -FIELD.hz - (F + 10) * FIELD.k; B.zEnd = -FIELD.hz * .36; B.v = mini ? 4.2 : 3.6;
+  B.front = F; B.z = -FIELD.hz - (F + 10) * FIELD.k; B.zEnd = -FIELD.hz * .36; B.v = mini ? 7 : 6; // 0.13.0: was 3.6, long quiet slide-ins (Jacob: "sitting right now not touching a control")
   B.hpMax = B.parts.reduce((a, p) => a + p.hpMax, 0) + B.core.hpMax; metaBossSpawn(B, root);
   G.boss = B; G.bossDue = false; $('boss').style.display = 'block'; $('bossN').textContent = B.name;
 }
@@ -557,11 +567,13 @@ function midBoss() {
   let wet = 0, n = 0; for (let x = -8; x <= 8; x += 4) for (let z = 10; z <= 60; z += 10) { n++; if (isWater(x, W.s + z)) wet++ }
   const kind = wet / n > .6 ? 'titan' : 'tank', nm = kind === 'titan' ? ['Sea Titan', 'River Titan', 'Ice Titan'][G.sec] : G.sec === 2 ? 'Frost Behemoth' : 'Behemoth';
   G.bossDue = true; msg('WARNING', nm, 3); sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3);
-  MUS.play('destiny'); setTimeoutG(() => spawnCrawl(kind, 1), 3);
+  MUS.play(bossMus(1)); setTimeoutG(() => spawnCrawl(kind, 1), 3);
 }
 // Void Ace's capital-ship death, scaled to this game: explosions march down the hull, then a flash, a ring of fire that
 // clears every small ship on screen, and the wreck breaks up and sinks (or burns where it stands)
 function crawlDown(B) {
+  if (B.kind === 'warship' || B.kind === 'titan') { crewRadio('r2', .3); crewRadio('r5', 2.4); crewRadio('r6', 4.3) }
+  else { crewRadio('r3', .3); crewRadio('r4', 2.4) }
   const bx = gX(B.x), bz = gZ(B.z), n = B.mini ? 10 : 18;
   for (let i = 0; i < n; i++) setTimeoutG(() => { const lz = B.front * (1 - i / n) - 6; boom(bx + rnd(-7, 7), (B.y || 0) + 2, bz + lz, rnd(1.2, 2.4), 1); smoke(bx + rnd(-6, 6), 2, bz + lz, 3, 3); sfx('bigboom', .45, rnd(.75, 1), .05); addTrauma(.18); camKick(.04) }, i * .13);
   setTimeoutG(() => {
@@ -572,3 +584,32 @@ function crawlDown(B) {
     B.sink = 1;
   }, n * .13 + .1);
 }
+
+// boss music: the studio's licensed metal tracks (Jacob: "the boss music is ass use the metal songs")
+function bossMus(mid) { const L = mid ? ['fast-and-strong', 'battle', 'burning-up'] : ['thrash-metal', 'burning-up', 'thrash-metal']; return L[(G.sec || 0) % 3] }
+
+// 0.13.0 (Jacob: "not nearly enough guns and explosions. I'm literally sitting right now not touching a control"): boss fights
+// used to stop the waves, so a giant sliding in left an empty sky. Escorts keep coming: small waves whenever the sky thins out.
+function bossEscort(dt) {
+  if (G.ending || !P.alive) return;
+  G.escT = (G.escT || 0) - dt; if (G.escT > 0) return;
+  let n = 0; for (const e of ENEMIES) if (e.alive && e.air && !e.boss && e.sz > -FIELD.hz && e.sz < FIELD.hz) n++;
+  if (n > 9) { G.escT = 1; return }
+  G.escT = rnd(2.6, 4); const top = -FIELD.hz - 5, hx = FIELD.hx - 3, r = M.random(), k = G.more || 1;
+  if (r < .35) { const x0 = rnd(-hx + 4, hx - 4); for (let i = 0; i < M.round(6 * k); i++) spawnAir('drone', x0 + (i % 2 ? 1 : -1) * M.ceil(i / 2) * 2.2, top - M.ceil(i / 2) * 2.6, 'line', { v: 11 }) }
+  else if (r < .6) { const s = M.random() < .5 ? -1 : 1; for (let i = 0; i < M.round(6 * k); i++) setTimeoutG(() => spawnAir(i % 3 ? 'drone' : 'dart', s * (hx + 6), top + 6, 'swoop', { x0: s * (hx + 6), x1: -s * rnd(0, hx), v: 13 }), i * .3) }
+  else if (r < .8) { for (let i = 0; i < M.round(4 * k); i++) setTimeoutG(() => spawnAir('dart', rnd(-hx, hx), top, 'dive', {}), i * .4) }
+  else { const x0 = rnd(-8, 8); spawnAir('gunship', x0, top, 'hover', { x0, stay: 5, stop: -FIELD.hz * .5 }) }
+}
+
+// Panicked radio calls from the dying giant's crew (Jacob: "use the same cries for help over the radio here"): Void Ace's
+// crew calls, through their radio filter, with red-labelled subtitles in the comms box
+const RAD_T = { r1: ['Bridge', 'Reactor containment is failing! All decks, report!'], r2: ['Engineering', "Engineering is gone! We've lost the whole aft section!"],
+  r3: ['Deck Four', "Fire on deck four! I can't seal the bulkheads! It's spreading!"], r4: ['Bridge', 'Abandon ship! All hands, abandon ship!'],
+  r5: ['Hangar Deck', "The pods won't launch! They won't launch! Somebody open the bay!"], r6: ['Bridge', "Command, we're not going to make it! Tell them we—"] };
+function crewRadio(k, at) { setTimeoutG(() => {
+  if (!G.on || SHOWCASE) return; sfx('rad_' + k, 1.1); sfx('click', .2, .5);
+  const e = $('comms'), [who, line] = RAD_T[k]; clearInterval(cT); CQ.length = 0; cBusy = 1; cLast = G.t;
+  e.className = 'earth crew'; e.style.setProperty('--cc', '#ff4a3a'); e.querySelector('b').textContent = ((G.boss && G.boss.name) || 'Enemy') + ' · ' + who;
+  e.querySelector('img').src = 'fx/p_sgt.webp'; const tx = e.querySelector('.tx'); tx.textContent = line; void e.offsetWidth; e.classList.add('on', 'done');
+  clearTimeout(crewRadio.t); crewRadio.t = setTimeout(() => { e.classList.remove('on', 'crew'); cBusy = 0 }, 2300) }, at) }
