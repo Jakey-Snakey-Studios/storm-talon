@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.11.0
+Stage: Beta   Current version: 0.12.0
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -9,6 +9,16 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [ ] Offline check: play a mission with the network off after saving it in the Showcase's Offline Mode, then reload and confirm the pilot is kept — Dec 11, release gate
 
 ## P2 (Jacob Asked)
+- [x] "unlock everything so I can test it all ... max graphics" (Dec 13): ?unlock local test switch
+- [x] "hornet is backwards, mantis jet floating" (Dec 13): fixed (0.12.0)
+- [x] "add a short tutorial sequence at the start ... bomb" (Dec 13): First Light Nova Storm tutorial (0.12.0)
+- [x] "I want a preview on the trail on the model" (Dec 13): hangar trail preview (0.12.0)
+- [x] "I forgot all about secondary weapons ... make enemies hard? or more to hit?" / "the boss needs to have way more hp" / "target 2 enemies at once" (Dec 13): kit-scaled enemies and bosses, twin lock-on (0.12.0)
+- [x] "give some enemies shields", "change rampage to Obliterate", "Change Bomb to Nova Storm" (Dec 13) (0.12.0)
+- [x] "Super Giant Tanks and Boats, An epic fortress crawl, Beams and Warships" (Dec 13): capital warship Leviathan, Iron Crown fortress crawl, Titans and Behemoths as mid-bosses, beam cannons (0.12.0)
+- [ ] Hive voice line in Jacob's own words ("They think they can beat you, show them what they are up against"): needs the voice tool installed (Jacob's OK)
+- [ ] Void Ace warship polish still to bring over: hull breaking in two, wreckage plates
+- [ ] Nova Storm style per ship (offered, not asked yet)
 - [x] "Could we use real world terrain as the texture and build buildings over it?" (Dec 13): Dust Devils flies the real Red Rock strip (USGS heights, OpenStreetMap streets and houses, baked map, renamed) (0.10.0)
 - [x] "it needs to be alot sharper, and buildings and structures and vehicles need to align to the terrain design" (Dec 13): 8 px a unit ground in pieces; buildings on their lots, vehicles on the streets, structures squared to streets (0.10.0)
 - [x] "only a few slight twitches in the start" (Dec 13): scenery and explosions drawn once behind the loading screen (0.10.0)

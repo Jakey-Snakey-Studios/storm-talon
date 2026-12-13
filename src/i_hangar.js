@@ -165,6 +165,39 @@ function hgSetJet(k) {
   $('hgName').textContent = j.name; $('hgCls').textContent = j.cls;
 }
 function hgSpark(p, n) { const H0 = HG; for (let i = 0; i < n; i++) { let j = -1; for (let k = 0; k < H0.sparkL.length; k++) if (H0.sparkL[k] <= 0) { j = k; break } if (j < 0) return; H0.sparkP.set([p.x, p.y, p.z], j * 3); H0.sparkV.set([rnd(-6, 6), rnd(2, 9), rnd(-6, 6)], j * 3); H0.sparkL[j] = rnd(.3, .7) } }
+// Trail preview (Jacob: "I want a preview on the trail on the model when I am on the trail menu"): on the Trail tab the
+// trail you pick streams off the ship's own nozzles, in the same style and colours as in flight
+let HGT = null; const HTV = new THREE.Vector3(), HTW = new THREE.Vector3();
+function hgTrail(dt, tr) {
+  const H0 = HG, N = 700;
+  if (!HGT) {
+    const g = new THREE.BufferGeometry(), P = new Float32Array(N * 3).fill(-99), C = new Float32Array(N * 3);
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 2.2, map: H0.engMat.map, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    pts.frustumCulled = false; H0.S.add(pts); HGT = { g, P, C, V: new Float32Array(N * 3), L: new Float32Array(N), L0: new Float32Array(N), C0: new Float32Array(N * 3), i: 0, t: 0, acc: 0 };
+  }
+  const T = HGT, J = H0.jetM && H0.jetM.userData.jet; T.t += dt;
+  if (tr !== 'none' && J && J.flames && J.flames[0] && J.nozzles) {
+    const par = J.flames[0].parent, col = alienCol(), rate = tr === 'embers' ? 70 : 150; T.acc += dt * rate;
+    const put = (x, y, z, vx, vy, vz, life, r, g, b) => { const i = T.i = (T.i + 1) % N; T.P.set([x, y, z], i * 3); T.V.set([vx, vy, vz], i * 3); T.C0.set([r, g, b], i * 3); T.L[i] = T.L0[i] = life };
+    while (T.acc >= 1) { T.acc--;
+      for (const n of J.nozzles) {
+        HTV.copy(n.p); par.localToWorld(HTV); HTW.copy(n.p); HTW.z += 1; par.localToWorld(HTW); HTW.sub(HTV).normalize(); // the way out of the nozzle
+        const f = rnd(0, 1 / rate), x = HTV.x + HTW.x * f * 40, y = HTV.y + HTW.y * f * 40, z = HTV.z + HTW.z * f * 40, sp = (a, b) => [rnd(-a, a), rnd(-b, b), rnd(-a, a)];
+        if (tr === 'ion') put(x, y, z, HTW.x * 42, HTW.y * 42, HTW.z * 42, .42, ...col);
+        else if (tr === 'comet') { const d = sp(2, 1); put(x, y, z, HTW.x * 30 + d[0], HTW.y * 30 + d[1], HTW.z * 30 + d[2], .6, ...(M.random() < .2 ? [1, 1, 1] : col)) }
+        else if (tr === 'embers') { const d = sp(5, 3); put(x, y, z, HTW.x * rnd(14, 26) + d[0], HTW.y * 20 + d[1] + 3, HTW.z * rnd(14, 26) + d[2], rnd(.5, 1), 1, rnd(.45, .7), .2) }
+        else if (tr === 'prism') { const h = new THREE.Color().setHSL((T.t * .6 + n.p.x) % 1, 1, .6); put(x, y, z, HTW.x * 38, HTW.y * 38, HTW.z * 38, .55, h.r, h.g, h.b) }
+      }
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    if (T.L[i] <= 0) { if (T.P[i * 3 + 1] !== -99) { T.P[i * 3 + 1] = -99; T.C[i * 3] = T.C[i * 3 + 1] = T.C[i * 3 + 2] = 0 } continue }
+    T.L[i] -= dt; const k = M.max(0, T.L[i] / T.L0[i]);
+    for (let a = 0; a < 3; a++) { T.P[i * 3 + a] += T.V[i * 3 + a] * dt; T.C[i * 3 + a] = T.C0[i * 3 + a] * k * .42 } // dimmed: overlapping glows on the bright pad summed to plain white
+  }
+  T.g.attributes.position.needsUpdate = true; T.g.attributes.color.needsUpdate = true;
+}
 function hangarTick(dt) {
   const H0 = HG; if (!H0) return; const t = (H0.t += dt);
   H0.field.material.uniforms.t.value = t;
@@ -191,6 +224,7 @@ function hangarTick(dt) {
   }
   for (let j = 0; j < H0.sparkL.length; j++) { if (H0.sparkL[j] <= 0) { H0.sparkP[j * 3 + 1] = -99; continue } H0.sparkL[j] -= dt; H0.sparkV[j * 3 + 1] -= 30 * dt; for (let a = 0; a < 3; a++) H0.sparkP[j * 3 + a] += H0.sparkV[j * 3 + a] * dt }
   H0.sparkG.attributes.position.needsUpdate = true;
+  hgTrail(dt, hgTab === 'look' && hgLookCat === 'trail' && !H0.hero ? (hgLookTry || lookOf(S.jet).trail) : 'none');
   // fixed three-quarter shot of the pad, shifted so the jet sits in the middle of the view box
   const cr = renderer.domElement.getBoundingClientRect(), W0 = cr.width || VW(), H1 = innerHeight, r0 = $('hgView').getBoundingClientRect(), r = { left: r0.left - cr.left, top: r0.top, width: r0.width, height: r0.height };
   const C = H0.C, far = VW() / H1 < 1 ? 1.35 : 1;

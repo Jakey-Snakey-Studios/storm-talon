@@ -288,10 +288,10 @@ function armourHit(x, z, p, e) {
 }
 // ---- auto lock-on: a narrow window straight ahead. The nearest target inside it gets a bracket and every barrel
 // toes in on it, so the fire converges into one focused stream. Outside the window the guns fire straight.
-const LOCK = { win: .26, keep: .34, max: .3 }; // 0.9.7: wider assist so what's roughly ahead gets hit (Sky Force-style forgiveness)
+const LOCK = { win: .26, keep: .34, max: .3, win2: .62, max2: .62 }; // 0.9.7: wider assist so what's roughly ahead gets hit (Sky Force-style forgiveness)
 function lockList() { const a = []; for (const e of ENEMIES) if (e.alive && !e.dis && !e.bld) a.push(e); const B = G.boss; if (B) { for (const pt of B.parts || []) if (pt.alive && pt.on !== false && pt.sx !== undefined) a.push(pt); if (B.core && B.core.alive && B.core.on !== false && B.core.sx !== undefined) a.push(B.core) } return a }
 function lockScan(dt) {
-  if (S.set.lock === 0) { P.lock = null; return }
+  if (S.set.lock === 0) { P.lock = P.lock2 = null; return }
   const x = P.x, z = P.z - 1.8, top = -FIELD.hz + 3; let best = null, bs = 1e9;
   for (const e of lockList()) {
     const dx = e.sx - x, dz = z - e.sz; if (dz < 3 || e.sz < top) continue;
@@ -299,13 +299,28 @@ function lockScan(dt) {
     const sc = dz * (1 + an * 6) - (e === P.lock ? 6 : 0); if (sc < bs) { bs = sc; best = e }
   }
   if (best !== P.lock) { P.lock = best; P.lockT = 0; if (best && G.t - (P.lockS || 0) > .35) { P.lockS = G.t; sfx('click', .12, 1.1) } }
+  // Twin lock (Jacob: "as they get more powerful, they gain the ability to target 2 enemies at once"): a main gun at
+  // level 3+ (Pulse Cannon, Pulse Laser, Plasma Lance) also locks the next target in a wider window; the barrels on
+  // its side of the ship turn onto it, so the fire splits into two streams
+  let b2 = null;
+  if (best && P.st && P.st.pl >= 3 && P.st.p !== 'scatter') { let s2 = 1e9;
+    for (const e of lockList()) { if (e === best) continue; const dx = e.sx - x, dz = z - e.sz; if (dz < 3 || e.sz < top) continue;
+      const an = M.abs(M.atan2(dx, dz)); if (an > LOCK.win2 + (e.r || 1) / dz * .5) continue;
+      const sc = dz * (1 + an * 3) - (e === P.lock2 ? 6 : 0); if (sc < s2) { s2 = sc; b2 = e } } }
+  if (b2 !== P.lock2) { P.lock2 = b2; P.lock2T = 0 }
+  if (b2) { P.lock2T += dt; const c = P.pcol || (P.pcol = alienCol()), k = M.min(1, P.lock2T / .12), R = ((b2.r || 1.2) + .7) * (1.9 - .9 * ease(k)), rot = -G.t * 1.8;
+    for (let i = 0; i < 4; i++) { const a = rot + i * PI / 2 + PI / 4; FXA.once({ x: b2.sx + M.cos(a) * R, y: AIR + .4, z: b2.sz + M.sin(a) * R, s: 2, sx: .26, f: PX.streak, rot: a + PI / 2, r: c[0], g: c[1], b: c[2], a: .55 + .3 * k }) } }
   if (!best) return; P.lockT += dt;
   // bracket: four corner ticks that snap in, in the ship's colour
   P.lockHit = M.max(0, (P.lockHit || 0) - dt); const c = P.lockHit > 0 ? [1, 1, 1] : P.pcol || (P.pcol = alienCol()), k = M.min(1, P.lockT / .12), R = ((best.r || 1.2) + .9) * (1.9 - .9 * ease(k)), rot = G.t * 1.4;
   for (let i = 0; i < 4; i++) { const a = rot + i * PI / 2; FXA.once({ x: best.sx + M.cos(a) * R, y: AIR + .4, z: best.sz + M.sin(a) * R, s: 2.4, sx: .3, f: PX.streak, rot: a + PI / 2, r: c[0], g: c[1], b: c[2], a: .7 + .3 * k }) }
   FXA.once({ x: best.sx, y: AIR + .35, z: best.sz, s: R * 2.5, f: PX.ring, r: c[0], g: c[1], b: c[2], a: .22 + .2 * k });
 }
-function lockAim(ox, z) { const e = P.lock; if (!e || !e.alive) return 0; const dz = z - e.sz; if (dz < 2) return 0; return clamp(M.atan2(e.sx - ox, dz), -LOCK.max, LOCK.max) }
+function lockAim(ox, z) { let e = P.lock; if (!e || !e.alive) return 0;
+  // twin lock: barrels left of centre take whichever target is further left, right ones the other; the centre barrel keeps the main lock
+  const e2 = P.lock2, two = e2 && e2.alive && M.abs(ox - P.x) > .05; let mx = LOCK.max;
+  if (two) { const L2 = e2.sx < e.sx; if ((ox < P.x) === L2) { e = e2; mx = LOCK.max2 } }
+  const dz = z - e.sz; if (dz < 2) return 0; return clamp(M.atan2(e.sx - ox, dz), -mx, mx) }
 function fireWeapons(dt) {
   const st = P.st, od = P.odT > 0 && (P.dsp === 'over' || !P.dsp), pw = P.pow > 0 || G.brkT > 0, rofK = st.rof * (od ? 2 : 1) * (pw ? 1.35 : 1), dK = st.pdmg * (od ? 1.3 : 1) * (pw ? 1.5 : 1);
   const L = M.min(6, st.pl + (P.pup || 0) + (P.pow > 0 ? 1 : 0)), x = P.x, z = P.z - 1.8;
@@ -377,7 +392,7 @@ function updatePlayer(dt) {
   // movement: finger delta (relative) or keys/stick
   // smooth flight: the finger moves a target, the jet glides after it (critically damped, a little weight, never snaps)
   if (P.tx === undefined) { P.tx = P.x; P.tz = P.z }
-  // the stick runs on real time: slow motion (Mega Bomb, Drive, boss kills) slows the world, never your hands
+  // the stick runs on real time: slow motion (Nova Storm, Drive, boss kills) slows the world, never your hands
   const gdt = dt; dt = M.min(.05, G.rdt || dt);
   P.tx += IN.dx; P.tz += IN.dz; IN.dx = IN.dz = 0;
   if (IN.kx || IN.kz) { P.tx += IN.kx * st.spd * dt; P.tz += IN.kz * st.spd * dt }
@@ -426,7 +441,7 @@ function updatePlayer(dt) {
   if (P.odT > 0) { P.odT -= dt; if (P.odT <= 0) { P.od = 0; P.odCue = 0; MUS.duck(false); endPhantom() } }
   if (P.od >= 100 && P.odT <= 0 && !P.odCue) { P.odCue = 1; sfx('pickup', .5, 1.5); buzz(2) }
   if (IN.od) { IN.od = false; if (P.odT <= 0 && P.od < 100) driveNope(); if (P.od >= 100 && P.odT <= 0) { P.odT = 6; driveSpecial(); sfx('boost', .6); buzz(2); shockwave(P.x, AIR, P.z, 14, .8, .4, 1); shockwave(P.x, AIR, P.z, 26, 1, .75, .3); screenFlash(.3, '#ffd27a'); camPunch(.55); slowMo(.45, .3); sparks(P.x, AIR, P.z, 18, 26, 1, .8, .4) } }
-  if (IN.bomb) { IN.bomb = false; megaBomb() }
+  if (IN.bomb) { IN.bomb = false; if (G.tut === 3) tutBomb(); else if (!G.tut) megaBomb() } // tutorial: no bomb until the Hive shows it
   if (P.pow > 0) P.pow -= dt;
   // flight controls: surfaces follow the stick, burner lights up when pushing forward or in Drive
   const od = P.odT > 0, pz = (P.z - (P.pz ?? P.z)) / M.max(dt, 1e-3); P.pz = P.z;
@@ -475,7 +490,7 @@ function clearShots(x, z, r, all) {
   for (const p of ESH.list) { if (all || (p.x - x) ** 2 + (p.z - z) ** 2 < r * r) { p.dead = true; n++; FXA.add({ x: p.x, y: AIR + 1, z: p.z, life: .3, s0: 1, s1: .1, f0: 4, r: 1, g: .9, b: .4, a0: 1, a1: 0 }) } }
   return n;
 }
-// Mega Bomb, in four beats:
+// Nova Storm, in four beats:
 //  1. light is pulled into the ship;
 //  2. a lance of light cracks the sky from the nose to the top of the screen;
 //  3. an arrowhead of plasma tears off the lance and fans out to the full width as it surges forward, forks of lightning
@@ -610,9 +625,11 @@ function spawnAir(type, x, z, path, o = {}) {
   const m = f.spr && J3[f.spr] ? jet3D(f.spr, f.len, null, true) : shipMesh(f.model, f.len, f.tex); if (m.userData.jet) { bakeStill(m, null); m.traverse(c => { if (c.isMesh && !c.userData.noFlash) c.userData.flashMat = litCopy(c.material) }); let big = null; m.traverse(c => { if (c.isMesh && c.castShadow && (!big || c.geometry.attributes.position.count > big.geometry.attributes.position.count)) big = c }); m.traverse(c => { if (c.isMesh && c !== big) c.castShadow = false }) } scene.add(m); // enemy jets: control surfaces are too small to see from up here, so the body is one mesh per paint, and only the airframe casts the shadow
   if (o.sc) m.scale.multiplyScalar(o.sc);
   const mats = []; m.traverse(c => { if (c.isMesh && !c.userData.noFlash) mats.push([c, c.material]) });
-  const hp = f.hp * toughK(f.hp) * (.75 + dK * .35) * (o.hpK || 1) * helpHp();
+  const hp = f.hp * toughK(f.hp) * (.75 + dK * .35) * (o.hpK || 1) * helpHp() * (1 + 1.2 * (G.kit || 0)); // tougher as your kit grows (up to 2.2x)
   const e = { air: true, type, f, m, mats, x, z, y: AIR + .4, sx: x, sz: z, vx: 0, vz: 0, hp, hpMax: hp, r: f.r * (o.sc || 1), t: 0, fireT: rnd(.3, .9) / M.sqrt(dK), alive: true, path, o, bank: 0, flashT: 0, val: f.val, xp: f.xp, ph: 0, ang: 0 };
-  m.position.set(x, e.y, z); if (m.userData.jet) instTag(m); ENEMIES.push(e); G.spawned++; return e;
+  m.position.set(x, e.y, z); if (m.userData.jet) instTag(m); ENEMIES.push(e); G.spawned++;
+  if (type !== 'drone' && type !== 'dart' && !SHOWCASE && M.random() < [.22, .32, .42][G.sec] + .15 * (G.kit || 0)) giveShield(e);
+  return e;
 }
 // Shared planes (0.9.9, iPad mini draw calls): every enemy jet of one type and paint is drawn as one InstancedMesh per
 // part, and every engine flame of one colour as one more. Each jet keeps its own (hidden) meshes, so movement, banking,
@@ -723,7 +740,7 @@ function spawnGround(type, x, tz, o = {}) {
   if (type === 'bld') return spawnBuilding(x, tz, o.rot);
   const gd = GROUNDS[type], b = buildGround(type), m = b.g; if (!m.userData.spr) bakeStill(m, b.top); scene.add(m);
   const mats = []; m.traverse(c => { if (c.isMesh) mats.push([c, c.material]) });
-  const hp = gd.hp * M.max(1.4, toughK(gd.hp) * .8) * (.8 + G.diff * .3) * helpHp();
+  const hp = gd.hp * M.max(1.4, toughK(gd.hp) * .8) * (.8 + G.diff * .3) * helpHp() * (1 + (G.kit || 0)); // up to 2x with a maxed kit
   const e = { air: false, type, f: gd, m, top: b.top, mats, x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r, t: 0, fireT: rnd(.6, 1.5), alive: true, o, flashT: 0, val: gd.val, xp: gd.xp, mv: o.mv || 0, dir: o.dir || 0, water: type === 'boat' || type === 'gunboat' || type === 'cargo' };
   if (e.water) e.y = 0; if (type === 'truck' || type === 'tank' || type === 'stealth' || type === 'mammoth') e.m.rotation.y = e.dir; if ((type === 'mech' || type === 'walker') && o.land) e.m.rotation.y = PI - e.dir;
   // walker robots are animated (Quaternius rigs): walk while moving, idle and turn to aim while parked
@@ -732,7 +749,7 @@ function spawnGround(type, x, tz, o = {}) {
   m.position.set(x, e.y, e.z); ENEMIES.push(e); G.spawned++; return e;
 }
 function removeEnemy(e) { e.alive = false; scene.remove(e.m); if (e.bld) bldFree(e) }
-function clearEnemies() { for (const e of ENEMIES) scene.remove(e.m); ENEMIES.length = 0; bldClear(); for (const w of WRECKS) scene.remove(w.m); WRECKS.length = 0; for (const h of HUSKS) scene.remove(h.m); HUSKS.length = 0; for (const m of EMIS) dropMiss(m); EMIS.length = 0 }
+function clearEnemies() { for (const e of SHIELDS) { scene.remove(e.shm); e.shm.material.dispose() } SHIELDS.length = 0; for (const e of ENEMIES) scene.remove(e.m); ENEMIES.length = 0; bldClear(); for (const w of WRECKS) scene.remove(w.m); WRECKS.length = 0; for (const h of HUSKS) scene.remove(h.m); HUSKS.length = 0; for (const m of EMIS) dropMiss(m); EMIS.length = 0 }
 // shot-down jets don't vanish: they roll over trailing fire and smoke and fall to the ground, where they blow up
 const WRECKS = [], HUSKS = [], CHAR = new THREE.MeshStandardMaterial({ color: 0x1d1b19, roughness: .95, metalness: .1 });
 function wreck(e) {
@@ -942,11 +959,63 @@ function updateTimers(dt) { for (let i = TIMERS.length - 1; i >= 0; i--) { TIMER
 // hits: jets glow hot for a frame (their own paint, lit from inside) instead of turning into a white cut-out
 function flashEnemy(e) { if (e.flashT > 0) return; e.flashT = .05; const J = e.m.userData.jet; if (J && !J.shared) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(.55, .3, .12) } else for (const [o] of e.mats) o.material = o.userData.flashMat || FLASHMAT }
 function unflash(e, dt) { if (e.flashT > 0) { e.flashT -= dt; if (e.flashT <= 0) { const J = e.m.userData.jet; if (J && !J.shared) { for (const k of ['main', 'sec', 'acc']) J.mats[k].emissive.setRGB(0, 0, 0) } else for (const [o, m] of e.mats) o.material = m } } }
+// ================= energy shields =================
+// Jacob: "give some enemies shields to add some nice graphics to the impacts to them". Gunships, bombers, discs, aces and
+// heavies sometimes fly under a hex-cell energy bubble that soaks damage before the hull. Every hit lights the cells where
+// it lands and sends a ripple round the bubble; when it gives out it bursts into shards. More shields deeper into the war.
+const SHGEO = new THREE.SphereGeometry(1, 28, 18), SHIELDS = [], SHV = new THREE.Vector3();
+const SHVS = `varying vec3 vP;varying vec3 vN;varying vec3 vV;void main(){vP=position;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`;
+const SHFS = `uniform vec3 col;uniform vec3 hd;uniform float hit;uniform float t;uniform float al;varying vec3 vP;varying vec3 vN;varying vec3 vV;
+float hx(vec2 p){p=abs(p);return max(dot(p,vec2(.866,.5)),p.y);}
+vec2 cell(vec2 u){vec2 r=vec2(1.,1.732),h=r*.5;vec2 a=mod(u,r)-h,b=mod(u-h,r)-h;return dot(a,a)<dot(b,b)?a:b;}
+void main(){vec3 n=normalize(vP);float fr=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2);
+vec2 u=vec2(atan(n.z,n.x)*2.55,n.y*4.2);float e=smoothstep(.38,.47,hx(cell(u)));
+float d=acos(clamp(dot(n,hd),-1.,1.)),spot=exp(-d*d*7.)*hit,ring=smoothstep(.3,0.,abs(d-(1.-hit)*2.2))*hit;
+float sh=.5+.5*sin(n.y*9.-t*3.+n.x*4.);
+float a=(.05+fr*.55)*(.75+.25*sh)+e*(.05+fr*.3+spot*1.6+ring*.9)+spot*.55+ring*.25;
+gl_FragColor=vec4(mix(col,vec3(1.),spot*.6)*a*al,1.);}`;
+function giveShield(e) {
+  const mat = new THREE.ShaderMaterial({ vertexShader: SHVS, fragmentShader: SHFS, uniforms: { col: { value: new THREE.Color(.25, .7, 1.4) }, hd: { value: new THREE.Vector3(0, 0, 1) }, hit: { value: 0 }, t: { value: rnd(9) }, al: { value: 0 } },
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const m = new THREE.Mesh(SHGEO, mat); m.renderOrder = 7; m.frustumCulled = false; scene.add(m);
+  e.shd = e.shdMax = e.hpMax * .7; e.shm = m; e.shR = e.r * 1.25; SHIELDS.push(e);
+}
+function shieldTick(dt) {
+  let j = 0;
+  for (const e of SHIELDS) {
+    const m = e.shm, u = m.material.uniforms;
+    if (!e.alive && !e.shPop) e.shPop = .001; // the ship died with its shield up: let it fade
+    if (e.shPop) { e.shPop += dt; const k = e.shPop / .3; if (k >= 1) { scene.remove(m); m.material.dispose(); continue } m.scale.setScalar(e.shR * (1 + k * .5)); u.al.value = 1 - k; u.hit.value = 1; SHIELDS[j++] = e; continue }
+    m.position.copy(e.m.position); m.scale.set(e.shR, e.shR * .55, e.shR);
+    u.t.value += dt; u.hit.value = M.max(0, u.hit.value - dt * 2.6); u.al.value = M.min(1, u.al.value + dt * 3) * (.55 + .45 * e.shd / e.shdMax);
+    SHIELDS[j++] = e;
+  }
+  SHIELDS.length = j;
+}
+function eShieldHit(e, d, x, z) { // true if the shield took it
+  const m = e.shm, u = m.material.uniforms, c = m.position;
+  SHV.set(x - c.x, 0, z - c.z); if (SHV.lengthSq() < .01) SHV.set(0, 0, 1); SHV.normalize(); u.hd.value.set(SHV.x, .25, SHV.z).normalize(); u.hit.value = 1;
+  const px = c.x + SHV.x * e.shR * .95, pz = c.z + SHV.z * e.shR * .95, py = c.y + .2, col = [.45, .85, 1];
+  if (M.random() < .5 * FXK) for (let i = 0; i < 2; i++) { const a = M.atan2(SHV.x, SHV.z) + rnd(-1, 1), v = rnd(5, 12); FXA.add({ x: px, y: py, z: pz, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.15, .3), s0: rnd(.4, .8), s1: 0, f0: pick(PX.spark), rot: a, r: col[0], g: col[1], b: col[2], a0: 1, a1: 0 }) }
+  FXA.add({ x: px, y: py, z: pz, life: .16, s0: .6, s1: 2.4, f0: PX.ring, r: .6, g: .9, b: 1, a0: .9, a1: 0 });
+  if (G.t - (e.shS || 0) > .09) { e.shS = G.t; sfx('shield', .1, rnd(1.1, 1.35), .05) }
+  e.shd -= d; e.z -= .03 * M.min(4, d / 3);
+  if (e.shd <= 0) { // the bubble bursts: a flash, a ring and a spray of cell shards; what's left of the hit carries into the hull
+    const over = -e.shd; e.shd = 0; e.shPop = .001;
+    FXA.add({ x: c.x, y: py, z: c.z, life: .35, s0: e.shR * 1.6, s1: e.shR * 4.2, f0: pick(PX.ring2), r: .5, g: .85, b: 1, a0: 1, a1: 0 });
+    FXA.add({ x: c.x, y: py, z: c.z, life: .22, s0: e.shR * 2, s1: e.shR * 3, f0: PX.soft, r: .4, g: .75, b: 1, a0: .8, a1: 0 });
+    for (let i = 0; i < 18 * FXK + 6; i++) { const a = rnd(TAU), v = rnd(8, 20); FXA.add({ x: c.x + M.sin(a) * e.shR, y: py, z: c.z + M.cos(a) * e.shR, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.3, .6), s0: rnd(.5, 1.1), s1: 0, f0: pick(PX.star), rot: rnd(TAU), vr: rnd(-8, 8), r: .55, g: .9, b: 1, a0: 1, a1: 0, drag: 2 }) }
+    sfx('shield', .45, .7); camKick(.06); addTrauma(.08);
+    if (over > 0) { e.hp -= over; flashEnemy(e) }
+  }
+  return true;
+}
 function hitEnemy(e, d, x, z, noFx) {
   if (!e.alive || e.dis) return;
   if (e.sz < -FIELD.hz + 2.5) return;
   if (e.onT === undefined) e.onT = G.t; d *= M.min(1, .6 + (G.t - e.onT) * 1.2);
   if (P.st.crit && M.random() < P.st.crit) d *= P.cloak ? 3 : 2;
+  if (e.shd > 0) { if (G.wave && noFx) eShieldHit(e, e.shd, x, z); /* Nova Storm tears shields off and still hits the hull */ else { if (e.onT === undefined) e.onT = G.t; eShieldHit(e, d, x, z); if (e.hp <= 0 && !metaPreKill(e)) killEnemy(e); return } }
   e.hp -= d; flashEnemy(e); if (e.bld) bldDamage(e);
   if (!noFx) { if (e.air) { hitFx(x, AIR + .6, z, d > 8 ? 1.4 : 1); e.z -= .08 * M.min(4, d / 3) } else hitFx(gX(x), e.y + 1, gZ(z), d > 8 ? 1.4 : 1, 1); sfx('hit', .16, rnd(.9, 1.2), .07) }
   if (e.hp <= 0 && !metaPreKill(e)) killEnemy(e);
@@ -1144,7 +1213,7 @@ function collect(k) {
     P.pow = 12; P.pulse = .45; shockwave(P.x, AIR, P.z, 10, 1, .8, .35); sparks(P.x, AIR, P.z, 14, 20, 1, .85, .45); camPunch(.25); if ((P.pup || 0) < 3) P.pup = (P.pup || 0) + 1;
     pickMsg('Overcharge', '#ffb347'); sfx('boost', .5, 1.2) }
   else if (k.type === 'bomb') { // a full rack doesn't waste it: the spare goes off on the spot
-    if (P.bombs < P.bombMax) { P.bombs++; S.bombs = P.bombs; pickMsg('+1 Bomb', '#ff6a5a') } else { P.bombs++; G.waveCd = 0; megaBomb(); pickMsg('Mega Wave', '#ff6a5a') } sfx('pickup', .6, 1) }
+    if (P.bombs < P.bombMax) { P.bombs++; S.bombs = P.bombs; pickMsg('+1 Nova Storm', '#ff6a5a') } else { P.bombs++; G.waveCd = 0; megaBomb(); pickMsg('Mega Wave', '#ff6a5a') } sfx('pickup', .6, 1) }
   if (k.type === 'cr') FXA.add({ x: k.x, y: AIR + 1, z: k.z, life: .25, s0: 1, s1: 3, f0: 2, r: 1, g: .9, b: .5, a0: 1, a1: 0 });
   else { const c = CRATECOL[k.type] || [1, 1, 1]; screenFlash(.12, '#' + new THREE.Color(...c).getHexString()); buzz(2);
     FXA.add({ x: P.x, y: AIR + 1, z: P.z, life: .5, s0: 2, s1: 16, f0: PX.ring, r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
@@ -1157,7 +1226,7 @@ function collect(k) {
 // The studio's XCOM 2 method (Major Invasion 0.15): every building has hand-made states that are swapped, never broken
 // at runtime: intact, damaged (charred, slumped and smoking, below half health) and destroyed (a rubble heap, scorch,
 // fire and dust). All copies of one model in one state are a single instanced draw, so a whole town costs a handful of
-// draw calls on the iPad mini. Buildings are ground targets: guns, bombs, the Mega Bomb and chain blasts all hurt them.
+// draw calls on the iPad mini. Buildings are ground targets: guns, bombs, the Nova Storm and chain blasts all hurt them.
 const BLD = { root: null, T: [], rub: null, CAP: 72 }; // 0.9.8: twice the town (instanced, so quantity is nearly free)
 // each biome's towns get their own paint (0.9.8): the kit's grey blocks tinted per building, so a street isn't one colour
 const BCOL = { w: new THREE.Color(1, 1, 1) }, BPAL = { coast: [0xffffff, 0xf2e6d0, 0xd8e2ea, 0xf0d2c0, 0xe6e6dc], desert: [0xf4dcb4, 0xe8c896, 0xf6e8cc, 0xdcb48a, 0xfff0d8], arctic: [0xe8eef4, 0xd0dae4, 0xf0d0c8, 0xffffff, 0xc8d0d8] };

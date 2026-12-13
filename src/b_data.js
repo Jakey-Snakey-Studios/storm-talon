@@ -4,7 +4,7 @@ const JETS = {
   talon: { name: 'Talon', cls: 'Scout', spr: 'silverwing', model: 'Striker', tex: 'striker_blue', len: 4.6, hp: 100, sh: 60, spd: 1, bombs: 3, price: 0, lv: 1, perk: 'Balanced. Easy to fly.', tier: 1 },
   hornet: { name: 'Hornet', cls: 'Interceptor', spr: 'vtolglider', model: 'Bob', tex: 'bob_orange', len: 4.2, hp: 80, sh: 70, spd: 1.22, bombs: 3, price: 9000, lv: 4, perk: 'Fast. Roll recharges 30% sooner.', tier: 2, rollK: .7 },
   rhino: { name: 'Rhino', cls: 'Destroyer', spr: 'deathrow', model: 'Spitfire', tex: 'spitfire_red', len: 5, hp: 165, sh: 90, spd: .88, bombs: 5, price: 16000, lv: 7, perk: 'Tough. +25% missile and rocket damage.', tier: 2, secK: 1.25 },
-  wraith: { name: 'Wraith', cls: 'Phantom', spr: 'sonicwing', model: 'Zenith', tex: 'zenith_red', len: 4.8, hp: 130, sh: 120, spd: 1.14, bombs: 4, price: 32000, lv: 11, perk: '+15% gun damage. Rampage charges 25% faster.', tier: 3, priK: 1.15, odK: 1.25 },
+  wraith: { name: 'Wraith', cls: 'Phantom', spr: 'sonicwing', model: 'Zenith', tex: 'zenith_red', len: 4.8, hp: 130, sh: 120, spd: 1.14, bombs: 4, price: 32000, lv: 11, perk: '+15% gun damage. Obliterate charges 25% faster.', tier: 3, priK: 1.15, odK: 1.25 },
   mantis: { name: 'Mantis', cls: 'Tiltrotor', spr: 'helo', model: 'Bob', tex: 'bob_orange', len: 5, hp: 140, sh: 90, spd: .95, bombs: 4, price: 12000, lv: 5, perk: 'Steady. +20% secondary damage.', tier: 2, secK: 1.2 },
   viper: { name: 'Viper', cls: 'Racer', spr: 'maxdelta', model: 'Zenith', tex: 'zenith_red', len: 4.6, hp: 85, sh: 75, spd: 1.32, bombs: 3, price: 20000, lv: 8, perk: 'Fastest. Roll recharges 40% sooner.', tier: 3, rollK: .6 },
   corsair: { name: 'Corsair', cls: 'Gunboat', spr: 'northstar', model: 'Insurgent', tex: 'insurgent_red', len: 5.2, hp: 150, sh: 110, spd: 1.04, bombs: 4, price: 26000, lv: 10, perk: '+10% gun damage.', tier: 3, priK: 1.1 },
@@ -21,10 +21,10 @@ const trackCost = (jet, lvl) => M.round((300 + lvl * lvl * 330) * (1 + (JETS[jet
 
 // Weapons: primary (guns), secondary (missiles and bombs), support
 const ARMS = {
-  vulcan: { slot: 'p', name: 'Pulse Cannon', ic: '⁞', d: 'Rapid energy bolts. Another barrel each level.', price: 0, lv: 1 },
-  laser: { slot: 'p', name: 'Pulse Laser', ic: '┃', d: 'Heavy bolts that punch through targets.', price: 4500, lv: 3 },
+  vulcan: { slot: 'p', name: 'Pulse Cannon', ic: '⁞', d: 'Rapid energy bolts. Another barrel each level. Level 3+: locks two targets at once.', price: 0, lv: 1 },
+  laser: { slot: 'p', name: 'Pulse Laser', ic: '┃', d: 'Heavy bolts that punch through targets. Level 3+: locks two targets at once.', price: 4500, lv: 3 },
   scatter: { slot: 'p', name: 'Scatter Gun', ic: '⋔', d: 'A wide spread. Best against swarms.', price: 6500, lv: 5 },
-  plasma: { slot: 'p', name: 'Plasma Lance', ic: '◉', d: 'Plasma orbs that burst on impact.', price: 14000, lv: 9 },
+  plasma: { slot: 'p', name: 'Plasma Lance', ic: '◉', d: 'Plasma orbs that burst on impact. Level 3+: locks two targets at once.', price: 14000, lv: 9 },
   homing: { slot: 's', name: 'Homing Missiles', ic: '➶', d: 'Missiles that hunt the nearest target.', price: 3000, lv: 2 },
   rockets: { slot: 's', name: 'Cluster Rockets', ic: '⇈', d: 'Rockets with a blast that hits groups.', price: 5000, lv: 4 },
   bombs: { slot: 's', name: 'Ground Bombs', ic: '▼', d: 'Heavy bombs for tanks, guns and ships.', price: 6000, lv: 6 },
@@ -49,14 +49,14 @@ const PERKS = {
   ace: { name: 'Ace', col: '#62d6ff', list: [
     { k: 'eva', name: 'Evasive', d: 'Roll recharges 12% faster per rank', max: 3, req: 0 },
     { k: 'aft', name: 'Afterburner', d: '+5% flight speed per rank', max: 2, req: 0 },
-    { k: 'graze', name: 'Graze', d: 'Near misses charge Rampage', max: 2, req: 2 },
+    { k: 'graze', name: 'Graze', d: 'Near misses charge Obliterate', max: 2, req: 2 },
     { k: 'ghost', name: 'Ghost', d: 'Rolling clears nearby shots', max: 1, req: 4 },
   ] },
   eng: { name: 'Engineer', col: '#74f29b', list: [
     { k: 'hull', name: 'Bulwark', d: '+8% hull per rank', max: 3, req: 0 },
     { k: 'rech', name: 'Recharge', d: 'Shield recharges 20% faster per rank', max: 3, req: 0 },
     { k: 'salv', name: 'Salvager', d: '+8% credits per rank', max: 3, req: 2 },
-    { k: 'pay', name: 'Extra Payload', d: 'Carry one more Mega Bomb', max: 1, req: 4 },
+    { k: 'pay', name: 'Extra Payload', d: 'Carry one more Nova Storm', max: 1, req: 4 },
   ] },
 };
 const perk = k => S.perks[k] || 0;
@@ -206,22 +206,26 @@ const TIPS = [
   'Double tap or press Roll to dodge. Nothing can hit you mid-roll.',
   'Line a target up ahead and your guns lock on and converge.',
   'Quick kills build a combo. Bigger combos pay more.',
-  'Rampage charges as you fight. Hit it for double fire rate.',
-  'The Mega Bomb is a wave. It clears shots and hits everything ahead.',
+  'Obliterate charges as you fight. Hit it for double fire rate.',
+  'The Nova Storm is a wave. It clears shots and hits everything ahead.',
   'Hull heals a few seconds after the last hit. Break off when the screen goes red.',
-  'Orange crate: Overcharge. Blue: Aegis. Green: Wingmen. Red: Mega Bomb.',
+  'Orange crate: Overcharge. Blue: Aegis. Green: Wingmen. Red: Nova Storm.',
   'Ground targets pay well. Fuel tanks take their neighbours with them.',
   'Reactor upgrades speed up every weapon.',
   'Each level gives a perk point. Resetting perks is free.',
   'Replay missions for missed stars and more credits.',
 ];
 // Studio test build (Jacob: "unlock everything so I can test it all ... at max graphics"): only on this computer's own
-// server (localhost / 127.0.0.1), never on the website or in the app. Open http://localhost:8731/?unlock once.
+// server (localhost / 127.0.0.1), never on the website or in the app. Open http://localhost:8741/?unlock once.
 if (/[?&]unlock\b/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
   S.lv = MAX_LV; S.pts = M.max(S.pts, 60); S.cr = M.max(S.cr, 9999999); S.bombs = M.max(S.bombs, 9); S.tut = 1; if (!S.name) S.name = 'Raven';
   for (const k of JET_ORDER) S.jets[k] = { a: 5, s: 5, e: 5, r: 5 };
   for (const k in ARMS) S.arms[k] = 5;
   for (let s = 0; s < SECTORS.length; s++) { S.prog[s] = MISSIONS[s].length; for (let i = 0; i < MISSIONS[s].length; i++) S.stars[s + '-' + i] = M.max(S.stars[s + '-' + i] || 0, 3) }
   for (const c in LOOKS) for (const it of LOOKS[c]) S.lookOwn[c + ':' + it.k] = 1;
+  S.eq.s = S.eq.s || 'homing'; S.eq.u = S.eq.u || 'drones';
   S.set.q = 'high'; save();
 }
+// Jacob: "I forgot all about secondary weapons, I haven't used any of them". Owning one didn't mean flying with it, so once,
+// every save gets its best owned Secondary and Support put on (they fire and work on their own); Unequip still works after
+if (!S.eqAuto) { for (const sl of ['s', 'u']) if (!S.eq[sl]) { const own = ARM_ORDER[sl].filter(k => S.arms[k]); if (own.length) S.eq[sl] = own[own.length - 1] } S.eqAuto = 1; save() }

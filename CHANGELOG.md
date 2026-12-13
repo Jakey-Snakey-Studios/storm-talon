@@ -2,6 +2,25 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.12.0 — 2026-12-13 · Beta
+Jacob's playtest with everything unlocked ("unlock everything so I can test it all"), then "Super Giant Tanks and Boats, An epic fortress crawl, Beams and Warships".
+- **Giant bosses.** They're longer than the screen, slide in section by section and hold while a section on screen still has guns (at most 14 s), so you fight your way along them. Each core sits under a hex shield until its shield generators are down.
+  - **Leviathan** is now a capital warship: the destroyer model about three screens long. Bow guns, a forward beam cannon, two shield generators, side guns, twin rear beam cannons, then the reactor.
+  - **The Iron Crown** is a fortress crawl: the land creeps forward with it through an outer wall (gate towers, shield generators), a courtyard of beam towers, then the crown of six gun modules. Every piece sits on the real ground (Jacob: "the tank thing is floating"); fuel tanks are no longer placed over water.
+  - **Mid-bosses on missions 2 to 4 of every sector** (was a heavy gunship): a Sea, River or Ice Titan where there's open water ahead, otherwise the Behemoth (Frost Behemoth in the north), the Mammoth tank at 30 units long. Each has a beam cannon and shield generators.
+  - **Death sequence** (after Void Ace's warships): explosions march down the hull, then a flash and rings of fire that destroy every plane on screen, and the wreck sinks or burns.
+- **Beam cannons** (Jacob: "The beam weapon from void ace would do well in these boss fight"): a red warning line tracks you for 1.5 s, then a white-hot beam sweeps across you for 2 s. Move, roll through it, or shoot the cannon first. The Black Talon's wing cannons fire beams too.
+- **Boss health grows with your kit** (Jacob: "the boss needs to have way more hp he went down in 4 seconds"): up to 5x for a maxed ship. A stock ship fights the same boss as before.
+- **Tougher, busier skies as you upgrade** (Jacob: "make the enemies harder"): up to 2.2x plane health, 2x ground health and 1.6x the planes with a maxed kit. New pilots see no change.
+- **Twin lock-on** (Jacob: "target 2 enemies at once"): Pulse Cannon, Pulse Laser and Plasma Lance at level 3+ also lock a second target in a wider window, with its own brackets. The fire splits into two streams; wing drones split too.
+- **Shielded enemies** (Jacob: "give some enemies shields to add some nice graphics to the impacts"): gunships, bombers, discs, aces and heavies sometimes fly under a hex-cell bubble (about 1 in 5 on the Coastline up to 2 in 5 in the Frostline). Hits light the cells and ripple round the bubble; it bursts into shards. Nova Storm tears shields off.
+- **Renamed:** Rampage is now **Obliterate**, the Mega Bomb is now **Nova Storm**.
+- **Opening tutorial** (Jacob: "hide the bomb button and play for 25-30 seconds until the first message ... slows down and focuses the player on bomb"): on a pilot's first First Light, the Nova Storm button is hidden and the Hive is silent. At 27 s the sky fills, the Hive speaks ("They send numbers. Numbers are not enough."), the world nearly stops, and the button lights up with "Tap Nova Storm". It fires on the press (or by itself after 7 s), clears the screen, and is free.
+- **Secondary weapons** (Jacob: "I forgot all about secondary weapons"): they already fire on their own once equipped. Every save now gets its best owned Secondary and Support equipped once.
+- **Ships:** the Hornet flew backwards (its nose was the model's tail); turned round. The Mantis came with a display stand built in that lifted it off the pad and left its engine flame floating; the stand is gone and the flames sit on its tail fins.
+- **Hangar:** the Trail tab streams the trail you pick off the ship's engines (Jacob: "I want a preview on the trail on the model"). The six Paint tabs shrink to fit narrow screens instead of cutting off Trail.
+- Local test switch: ?unlock on this computer's own server (never the website or the app) unlocks everything at High graphics; ?tut replays the tutorial.
+
 ## 0.11.0 — 2026-12-13 · Beta
 Jacob: "ok what about the rest of the levels", then "Yes, all 14".
 - **Every mission over real land,** each place renamed, no military bases:

@@ -5,10 +5,14 @@ function startMission(sec, idx, mode = 'mission') {
   G.mode = mode; G.sec = sec; G.idx = idx;
   const m = mode === 'gauntlet' ? { n: 'Gauntlet', d: 'Survive as long as you can.', len: 1e9, diff: 1.2, obj: { k: 'time', v: 180, t: 'Survive 3 minutes' } } : MISSIONS[sec][idx];
   G.mis = m; G.len = m.len; G.diff = m.diff; G.t = 0; helpStart();
+  // Jacob: "make enemies hard? or more to hit?" More to hit: the sky fills up as your kit grows (ship upgrades and the
+  // levels of the guns you fly with), up to 1.6x the planes. A new pilot with a stock Talon sees the same waves as before.
+  { const up = S.jets[S.jet] || {}, pw = ['a', 's', 'e', 'r'].reduce((a, k) => a + (up[k] || 0), 0) + ['p', 's', 'u'].reduce((a, sl) => a + (S.eq[sl] ? S.arms[S.eq[sl]] || 0 : 0), 0) - 1;
+    G.kit = clamp(pw / 34, 0, 1); G.more = 1 + .6 * G.kit }
   G.score = 0; G.cr = 0; G.xp = 0; G.kills = G.air = G.ground = G.boats = G.fuel = G.spawned = G.escaped = G.hits = 0;
   G.combo = 0; G.comboT = 0; G.best = 0; G.tookDmg = false; G.nextWave = 2.5; G.boss = null; G.bossDue = false; G.ending = false; G.endT = 0; G.failT = 0; G.won = false; G.waveN = 0; G.finale = false;
   G.bspd = [0, .82, 1, 1.12][S.set.diff] * (1 + (G.diff - 1) * .08); G.dmgK = .9 + G.diff * .15;
-  clearEnemies(); clearFx(); for (const k of PICKS) dropCrate(k); PICKS.length = 0; TIMERS.length = 0; if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null }
+  clearEnemies(); clearFx(); beamsClear(); for (const k of PICKS) dropCrate(k); PICKS.length = 0; TIMERS.length = 0; if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null }
   const biome = mode === 'gauntlet' ? ['coast', 'desert', 'arctic'][rint(0, 2)] : SECTORS[sec].biome;
   W.spd = 7; W.seaT = m.boss === 'levi' ? m.len * 7 - 80 : 1e9; W.bias = m.obj.k === 'boats' ? -.12 : 0; W.landT = m.boss === 'crown' ? m.len * 7 - 60 : 1e9;
   resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), 0, mode === 'mission' && m.real ? REAL.cache[m.real] || null : null);
@@ -21,7 +25,48 @@ function startMission(sec, idx, mode = 'mission') {
   msg(m.n.toUpperCase(), (mode === 'gauntlet' ? 'Endless' : SECTORS[sec].name + ' · Mission ' + (idx + 1)), 2.4);
   commsReset(); G.midSaid = 0; setTimeoutG(() => storyBeat('s'), 2.8);
   if (!S.tut && IS_TOUCH) setTimeoutG(() => hint('Drag to Fly · Double Tap to Roll'), 6.5);
+  tutStart(!SHOWCASE && mode === 'mission' && sec === 0 && idx === 0 && (!S.tutB || /[?&]tut\b/.test(location.search)));
   $('obj').textContent = m.obj.t;
+}
+// ================= opening bomb tutorial =================
+// Jacob: "it is hard to kill things in the beginning before upgrades, so hide the bomb button and play for 25-30 seconds
+// until the first message you hear from the Hive appears ... then it slows down and focuses the player on bomb, and then
+// launches it and wipes everyone out, starting the full gameplay." First Light, first time only (?tut replays it).
+// G.tut: 1 = flying without the bomb, the Hive stays quiet; 2 = Hive speaks; 3 = slowed, bomb lit, waiting for the press
+const TUT_AT = 27;
+function tutUi(on, tip) {
+  let ring = $('tutRing'), t = $('tutTip');
+  if (!ring) { ring = document.createElement('div'); ring.id = 'tutRing'; t = document.createElement('div'); t.id = 'tutTip'; $('hud').append(ring, t) }
+  ring.classList.toggle('on', !!on); t.classList.toggle('on', !!on); if (tip) t.textContent = tip;
+  if (on) { const r = $('aBomb').getBoundingClientRect(), h = $('hud').getBoundingClientRect(), cx = r.left + r.width / 2 - h.left, cy = r.top + r.height / 2 - h.top;
+    ring.style.left = cx + 'px'; ring.style.top = cy + 'px'; t.style.top = (cy - 80) + 'px'; t.style.left = ''; t.style.right = ''; if (cx > h.width / 2) t.style.right = (h.width - r.left + h.left + 14) + 'px'; else t.style.left = (r.right - h.left + 14) + 'px' } // up and to the side of the button: clear of the Hive's message box and the Roll button
+}
+function tutStart(on) {
+  G.tut = on ? 1 : 0; G.tutR = 0; G.tutBurst = 0; TS.t = 0; tutUi(false);
+  $('aBomb').classList.toggle('tutHide', !!on); $('aBomb').classList.remove('tutGo');
+}
+function tutTick(rdt) {
+  if (!G.tut || !P.alive) return;
+  if (G.tut === 1) {
+    // fill the sky just before the Hive speaks, so the bomb has a crowd to clear
+    if (!G.tutBurst && G.t > TUT_AT - 3.5) { G.tutBurst = 1; const top = -FIELD.hz - 5, hx = FIELD.hx - 3;
+      for (let w = 0; w < 3; w++) { const x0 = (w - 1) * hx * .55; for (let i = 0; i < 6; i++) setTimeoutG(() => spawnAir('drone', x0 + (i % 2 ? 1 : -1) * M.ceil(i / 2) * 2, top - M.ceil(i / 2) * 2.4, 'line', { v: 9 }), w * .5) }
+      setTimeoutG(() => spawnAir('gunship', 0, top - 2, 'hover', { x0: 0, stay: 9, stop: -FIELD.hz * .45 }), 1) }
+    if (G.t > TUT_AT) { G.tut = 2; G.tutR = 0; comms('HIVE', 'They send numbers. Numbers are not enough.', 1) }
+  } else if (G.tut === 2) {
+    G.tutR += rdt; if (G.tutR < 2.4) return;
+    G.tut = 3; G.tutR = 0; G.tutBombs = P.bombs; P.bombs = M.max(P.bombs, 1);
+    if (!S.set.rmo) { TS.k = .12; TS.t = 60 } // the world nearly stops; your ship still answers at full speed
+    $('aBomb').classList.remove('tutHide'); $('aBomb').classList.add('tutGo'); sfx('uiswoosh', .3, .7);
+    tutUi(true, IS_TOUCH ? 'Tap Nova Storm' : 'Press B');
+  } else if (G.tut === 3) {
+    G.tutR += rdt; if (G.tutR > 7) tutBomb(); else tutUi(true);
+  }
+}
+function tutBomb() { // the press (or, after a few seconds, the Hive fires it for you)
+  G.tut = 0; TS.t = 0; tutUi(false); $('aBomb').classList.remove('tutGo'); G.waveCd = 0;
+  megaBomb(); P.bombs = M.max(G.tutBombs | 0, 0); S.bombs = P.bombs; // the first one is on the Hive
+  S.tutB = 1; save(); setTimeoutG(() => comms('HIVE', 'They break so easily.', 1), 2.6);
 }
 // ground targets are placed with each new strip of terrain
 W.onChunk = t0 => { if (G.on && !G.ending && !G.bossDue) populate(t0) };
@@ -149,7 +194,8 @@ function waveDirector(dt) {
   if (G.mode !== 'gauntlet' && G.t >= G.len && !G.finale) {
     G.finale = true; G.finT = 0; setTimeoutG(() => storyBeat('b'), G.mis.boss ? 3.4 : .3);
     if (G.mis.boss) { G.bossDue = true; warnBoss() }
-    else if (G.idx > 0) { setTimeoutG(() => { const e = spawnAir('heavy', 0, -FIELD.hz - 8, 'hover', { x0: 0, stay: 999, stop: -FIELD.hz * .45, amp: 6, hpK: 1 + G.sec * .4, sc: 1.8 }); e.mini = true; msg('HEAVY GUNSHIP', 'Bring It Down', 2); MUS.play('destiny') }, 2) }
+    else if (G.idx > 0 && G.mode !== 'gauntlet') midBoss();
+    else if (G.idx > 0) { setTimeoutG(() => { const e = spawnAir('heavy', 0, -FIELD.hz - 8, 'hover', { x0: 0, stay: 999, stop: -FIELD.hz * .45, amp: 6, hpK: (1 + G.sec * .4) * (1 + 3 * (G.kit || 0)), sc: 1.8 }); e.mini = true; msg('HEAVY GUNSHIP', 'Bring It Down', 2); MUS.play('destiny') }, 2) }
     else for (let i = 0; i < 3; i++) setTimeoutG(() => spawnAir('gunship', (i - 1) * 10, -FIELD.hz - 6, 'hover', { x0: (i - 1) * 10, stay: 9 }), i * .6 + 1.5);
     return;
   }
@@ -162,17 +208,17 @@ function waveDirector(dt) {
   const pool = [['vline', 3], ['sine', 3], ['swoop', 3], ['darts', dK > 1.1 ? 2 : 0], ['gunships', dK > 1.1 ? 2 : 1], ['bomber', dK > 1.4 ? 1.5 : 0], ['disc', dK > 1.7 ? 1.2 : 0], ['aces', dK > 2 ? 1.5 : 0], ['heavy', dK > 2.3 && G.waveN % 9 === 0 ? 3 : 0]];
   const tot = pool.reduce((a, p) => a + p[1], 0); let q = rnd(tot), kind = 'vline'; for (const [k, w] of pool) { if ((q -= w) < 0) { kind = k; break } }
   switch (kind) {
-    case 'vline': { const x0 = rnd(-hx + 4, hx - 4), n = 5 + M.round(dK); for (let i = 0; i < n; i++) spawnAir('drone', x0 + (i % 2 ? 1 : -1) * M.ceil(i / 2) * 2.2, top - M.ceil(i / 2) * 2.6, 'line', { v: 10 + dK }); break }
-    case 'sine': { const x0 = rnd(-hx + 8, hx - 8), n = 6 + M.round(dK); for (let i = 0; i < n; i++) setTimeoutG(() => spawnAir('drone', x0, top, 'sine', { x0, amp: 7, w: 1.6, ph: 0, v: 10 }), i * .35); break }
-    case 'swoop': { const s = M.random() < .5 ? -1 : 1, n = 6; for (let i = 0; i < n; i++) setTimeoutG(() => spawnAir(dK > 1.6 && i % 3 === 0 ? 'dart' : 'drone', s * (hx + 6), top + 6, 'swoop', { x0: s * (hx + 6), x1: -s * rnd(0, hx), v: 13 }), i * .3); break }
-    case 'darts': { for (let i = 0; i < 3 + M.round(dK); i++) setTimeoutG(() => spawnAir('dart', rnd(-hx, hx), top, 'dive', {}), i * .45); break }
-    case 'gunships': { const n = dK > 2 ? 3 : 2; for (let i = 0; i < n; i++) { const x0 = (i - (n - 1) / 2) * 11; spawnAir('gunship', x0, top - i * 2, 'hover', { x0, stay: 5 + rnd(2), stop: -FIELD.hz * rnd(.35, .55) }) } break }
+    case 'vline': { const x0 = rnd(-hx + 4, hx - 4), n = M.round((5 + dK) * G.more); for (let i = 0; i < n; i++) spawnAir('drone', x0 + (i % 2 ? 1 : -1) * M.ceil(i / 2) * 2.2, top - M.ceil(i / 2) * 2.6, 'line', { v: 10 + dK }); break }
+    case 'sine': { const x0 = rnd(-hx + 8, hx - 8), n = M.round((6 + dK) * G.more); for (let i = 0; i < n; i++) setTimeoutG(() => spawnAir('drone', x0, top, 'sine', { x0, amp: 7, w: 1.6, ph: 0, v: 10 }), i * .35); break }
+    case 'swoop': { const s = M.random() < .5 ? -1 : 1, n = M.round(6 * G.more); for (let i = 0; i < n; i++) setTimeoutG(() => spawnAir(dK > 1.6 && i % 3 === 0 ? 'dart' : 'drone', s * (hx + 6), top + 6, 'swoop', { x0: s * (hx + 6), x1: -s * rnd(0, hx), v: 13 }), i * .3); break }
+    case 'darts': { for (let i = 0; i < M.round((3 + dK) * G.more); i++) setTimeoutG(() => spawnAir('dart', rnd(-hx, hx), top, 'dive', {}), i * .45); break }
+    case 'gunships': { const n = (dK > 2 ? 3 : 2) + (G.more > 1.4 ? 1 : 0); for (let i = 0; i < n; i++) { const x0 = (i - (n - 1) / 2) * 11; spawnAir('gunship', x0, top - i * 2, 'hover', { x0, stay: 5 + rnd(2), stop: -FIELD.hz * rnd(.35, .55) }) } break }
     case 'bomber': spawnAir('bomber', rnd(-6, 6), top - 2, 'hover', { x0: rnd(-6, 6), stay: 9, stop: -FIELD.hz * .5, amp: 6 }); for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i % 2 ? 1 : -1) * 9, top, 'line', { v: 9 }), .5 + i * .4); break;
     case 'disc': spawnAir('disc', rnd(-8, 8), top, 'hover', { x0: rnd(-8, 8), stay: 7, stop: -FIELD.hz * .4, amp: 7 }); break;
     case 'aces': { for (let i = 0; i < 2; i++) spawnAir('ace', 0, top - i * 4, 'strafe', { ph: i * PI, stay: 8 }); break }
     case 'heavy': spawnAir('heavy', 0, top - 4, 'hover', { x0: 0, stay: 14, stop: -FIELD.hz * .5, amp: 8 }); break;
   }
-  G.nextWave = M.max(1.2, rnd(2.6, 3.8) - dK * .4) * (G.swarm ? .5 : 1);
+  G.nextWave = M.max(1.2, rnd(2.6, 3.8) - dK * .4) * (G.swarm ? .5 : 1) / M.sqrt(G.more || 1);
 }
 // ================= kills, combo, credits =================
 function onKill(e) {
@@ -201,9 +247,12 @@ function warnBoss() {
 }
 function mkPart(o) { return Object.assign({ alive: true, hp: 100, hpMax: 100, r: 2, lx: 0, lz: 0, sx: 0, sz: 0, fireT: rnd(1, 2), on: true, m: null, flashT: 0, mats: [] }, o) }
 function spawnBoss(kind) {
+  if (kind === 'levi') return spawnCrawl('warship'); if (kind === 'crown') return spawnCrawl('fortress');
   const B = { kind, t: 0, x: 0, z: -FIELD.hz - 30, parts: [], core: null, ground: kind !== 'vex', name: SECTORS[G.sec].boss, ph: 0, dead: false };
   const root = new THREE.Group(); scene.add(root); G.bossObj = root; B.root = root;
-  const hpK = (.8 + G.diff * .35) * 2.4; // a boss is a long fight: about 2.4x what it was
+  // Jacob: "the boss needs to have way more hp he went down in 4 seconds" (maxed kit). Bosses now grow with your kit:
+  // a stock ship fights the same boss as before, a fully upgraded one up to 5x the health, so it stays a long fight
+  const hpK = (.8 + G.diff * .35) * 2.4 * (1 + 4 * (G.kit || 0));
   const turret = (lx, lz, model, hp, s = 3) => { const m = tankTurret() || new THREE.Group(); m.scale.multiplyScalar(s / 1.6); m.traverse(o => { if (o.isMesh) o.castShadow = true }); m.position.set(lx, 0, lz); root.add(m); const pt = mkPart({ lx, lz, m, hp: hp * hpK, hpMax: hp * hpK, r: 1.8 }); m.traverse(o => { if (o.isMesh) pt.mats.push([o, o.material]) }); B.parts.push(pt); return pt };
   if (kind === 'levi') {
     const hull = skinModel(propProto('ship_large', 34).g.clone(true), 'ship'); hull.rotation.y = PI; root.add(hull); const hy = propProto('ship_large', 34).s.y * .55;
@@ -212,6 +261,7 @@ function spawnBoss(kind) {
   } else if (kind === 'vex') {
     const hull = J3.f22 ? jet3D('f22', 24, 'dark') : shipMesh('Imperial', 26, 'imperial_red'); root.add(hull);
     const wl = mkPart({ lx: -8, lz: 0, hp: 380 * hpK, hpMax: 380 * hpK, r: 2.8 }), wr = mkPart({ lx: 8, lz: 0, hp: 380 * hpK, hpMax: 380 * hpK, r: 2.8 });
+    wl.beam = wr.beam = 1; wl.bw = wr.bw = .8; // the Black Talon's wing cannons are beams now
     B.parts.push(wl, wr); B.core = mkPart({ lx: 0, lz: 2, hp: 1300 * hpK, hpMax: 1300 * hpK, r: 4.2, on: false, m: hull }); hull.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.y = AIR + .5;
   } else {
     // the fortress: KayKit base modules in a ring around a domed command core, a gun on every module
@@ -238,8 +288,9 @@ function bossTarget() { const B = G.boss; if (!B) return null; const p = B.parts
 function updateBoss(dt) {
   const B = G.boss; if (!B) return; B.t += dt; const dK = G.diff;
   const stopZ = B.kind === 'vex' ? -FIELD.hz * .42 : -FIELD.hz * .36;
+  if (B.dead && B.crawl) { if (B.sink) { B.root.position.y -= dt * (B.sea ? 1.6 : .4); B.root.rotation.z += dt * (B.sea ? .05 : .01); B.root.rotation.x += dt * .02 } if (B.csh) { scene.remove(B.csh); B.csh = null } for (const p of B.parts) if (p.bm) p.bm.m.visible = false; return }
   if (B.dead) { B.z += 6 * dt; B.root.rotation.z += dt * .2; if (M.random() < .35) { const x = B.x + rnd(-10, 10) * B.k, z = B.z + rnd(-8, 8) * B.k; boom(x, B.y + 1, z, rnd(.8, 1.6) * B.k, B.ground ? 1 : 0); sfx('boom', .4, rnd(.8, 1.2), .08) } return }
-  B.z = lerp(B.z, stopZ, M.min(1, dt * .5));
+  if (B.crawl) crawlMove(B, dt); else B.z = lerp(B.z, stopZ, M.min(1, dt * .5));
   if (B.kind === 'crown') W.spd = lerp(W.spd, B.z > stopZ - 4 ? 0 : 7, M.min(1, dt));
   if (B.kind === 'levi') { W.spd = lerp(W.spd, 3, M.min(1, dt)); B.x = M.sin(B.t * .25) * 5 }
   if (B.kind === 'vex') B.x = M.sin(B.t * .4) * (FIELD.hx - 10) * (B.ph >= 1 ? 1 : .6);
@@ -248,13 +299,15 @@ function updateBoss(dt) {
   if (B.kind === 'vex') B.root.rotation.z = -M.cos(B.t * .4) * .12;
   if (B.ground) SOFT.once({ x: bx, y: .15, z: bz + 2, s: 30 * B.k, sx: .6, f: 0, r: 0, g: 0, b: 0, a: .3 }); else shadowOf(B.x, B.z, 22 * B.k);
   const alive = B.parts.filter(p => p.alive).length;
-  if (!B.core.on && alive <= (B.kind === 'crown' ? 2 : B.kind === 'levi' ? 2 : 0)) { B.core.on = true; B.ph = 1; msg('CORE EXPOSED', 'Hit the Centre', 1.6); sfx('alert', .6) }
+  if (!B.core.on && (B.crawl ? !B.parts.some(p => p.alive && p.gen) && B.z >= B.zEnd - 1 && alive <= (B.mini ? 2 : 4) : alive <= (B.kind === 'crown' ? 2 : B.kind === 'levi' ? 2 : 0))) { B.core.on = true; B.ph = 1; msg('CORE EXPOSED', 'Hit the Centre', 1.6); sfx('alert', .6) }
   if (B.core.on && B.core.hp < B.core.hpMax * .45 && B.ph < 2) { B.ph = 2; msg('ENRAGED', '', 1.2); setTimeoutG(() => comms(...pick(CHATTER.boss), 1), 1.4); if (B.kind !== 'levi') for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i - 1.5) * 7, -FIELD.hz - 4, 'line', { v: 9 }), i * .3) }
   for (const pt of [...B.parts, B.core]) {
     const py = pt.y ?? B.y; if (B.ground) { proj(bx + pt.lx, py, bz + pt.lz); pt.sx = PJ.sx; pt.sz = PJ.sz } else { pt.sx = bx + pt.lx; pt.sz = bz + pt.lz }
     if (pt.flashT > 0) { pt.flashT -= dt; if (pt.flashT <= 0) for (const [o, m] of pt.mats) o.material = m }
     if (pt.m && pt !== B.core && pt.alive) pt.m.rotation.y = M.atan2((B.ground ? gX(P.x) : P.x) - (bx + pt.lx), (B.ground ? gZ(P.z) : P.z) - (bz + pt.lz));
-    if (!pt.alive || !P.alive || B.z < -FIELD.hz) continue;
+    if (pt.beam) { beamTick(B, pt, dt); continue }
+    if (!pt.alive || !P.alive || B.z < -FIELD.hz - (B.front || 0) * FIELD.k) continue;
+    if (pt.gen || pt.sz < -FIELD.hz || pt.sz > FIELD.hz - 3) continue;
     if (pt === B.core && !pt.on) continue;
     pt.fireT -= dt * (.7 + dK * .25) * helpFire();
     if (pt.fireT > 0) continue;
@@ -278,7 +331,7 @@ function bossShotTest(p) {
   for (const pt of [...B.parts, B.core]) {
     if (!pt.alive) continue; const r = pt.r + p.hr;
     if ((pt.sx - p.x) ** 2 + (pt.sz - p.z) ** 2 > r * r) continue;
-    if (pt === B.core && !pt.on) { sparks(p.x, AIR + .5, p.z, 1, 8, .7, .8, 1); p.dead = true; return } // armoured until exposed
+    if (pt === B.core && !pt.on) { sparks(p.x, AIR + .5, p.z, 1, 8, .7, .8, 1); if (B.csh) { const u = B.csh.material.uniforms; u.hd.value.set(p.x - pt.sx, .3, p.z - pt.sz).normalize(); u.hit.value = 1 } p.dead = true; return } // armoured until exposed
     hitPart(B, pt, p.dmg); sparks(p.x, AIR + .5, p.z, 2, 10); G.hits++;
     if (p.splash) splash(p.x, p.z, p.splash, p.sdmg);
     if (p.pierce > 0) p.pierce--; else p.dead = true; return;
@@ -301,11 +354,11 @@ function hitPart(B, pt, d) {
 function bossDown() {
   const B = G.boss; B.dead = true; $('boss').style.display = 'none';
   msg('TARGET DESTROYED', B.name, 2.4); sfx('nuke', 1); sfx('impact', .8); sfx('sub', .7, .8, .2); addTrauma(1); buzz(3); slowMo(.25, 1.1); screenFlash(.9, '#fff0cc'); camPunch(1);
-  for (let i = 0; i < 14; i++) setTimeoutG(() => { boom((B.ground ? gX(B.x) : B.x) + rnd(-10, 10), B.y + 1, (B.ground ? gZ(B.z) : B.z) + rnd(-8, 8), rnd(1, 2.2), B.ground ? 1 : 0); sfx('boom', .5, rnd(.7, 1.1), .02); addTrauma(.2) }, i * .14);
-  G.score += 20000; G.cr += M.round(2500 * P.st.cr * (1 + G.sec * .5)); G.xp += 400 + G.sec * 200;
-  G.cr += M.round(1280 * P.st.cr);
+  if (B.crawl) crawlDown(B); else for (let i = 0; i < 14; i++) setTimeoutG(() => { boom((B.ground ? gX(B.x) : B.x) + rnd(-10, 10), B.y + 1, (B.ground ? gZ(B.z) : B.z) + rnd(-8, 8), rnd(1, 2.2), B.ground ? 1 : 0); sfx('boom', .5, rnd(.7, 1.1), .02); addTrauma(.2) }, i * .14);
+  const rk = B.mini ? .4 : 1; G.score += M.round(20000 * rk); G.cr += M.round(2500 * P.st.cr * (1 + G.sec * .5) * rk); G.xp += M.round((400 + G.sec * 200) * rk);
+  G.cr += M.round(1280 * P.st.cr * rk);
   clearShots(0, 0, 0, true);
-  setTimeoutG(() => { if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null } G.boss = null; W.spd = 7; missionWon() }, 3.4);
+  setTimeoutG(() => { if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null } beamsClear(); G.boss = null; W.spd = 7; missionWon() }, B.crawl ? 5.6 : 3.4);
 }
 // ================= results =================
 function missionWon() {
@@ -380,3 +433,142 @@ function helpTick(dt) { if (!G.help) return; G.helpT += dt; if (G.helpT > 10) G.
 function helpEnd(won) { if (G.mode !== 'mission' || BENCH) return; S.fails = S.fails || {}; const k = G.sec + '-' + G.idx; if (won) delete S.fails[k]; else S.fails[k] = M.min(5, (S.fails[k] || 0) + 1) }
 function helpFire() { return 1 - .35 * (G.help || 0) }
 function helpHp() { return 1 - .25 * (G.help || 0) }
+
+// ================= giant bosses (0.12.0) =================
+// Jacob: "Super Giant Tanks and Boats, An epic fortress crawl, Beams and Warships". Crawl bosses are longer than the
+// screen: they slide in from the top section by section and hold while a section still has guns, so you fight your
+// way along them (bow guns, then beam cannons and shield generators, then the core). The core stays under a hex shield
+// until every generator is down. Beam cannons (after Void Ace's warship beams) show a red warning line, then fire a
+// white-hot beam that sweeps across you: move, roll through it, or shoot the cannon first.
+const BEAMS = [], BEAMGEO = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2).translate(0, 0, .5);
+const BEAMFS = `uniform float mode;uniform float t;uniform float al;uniform vec3 col;varying vec2 vU;
+void main(){float x=abs(vU.x-.5)*2.,g=1.-vU.y;float fade=smoothstep(1.,.85,g)*smoothstep(0.,.02,g);
+if(mode<.5){float a=(1.-smoothstep(0.,1.,x))*(.45+.4*sin(t*34.));gl_FragColor=vec4(vec3(1.,.12,.08)*a*al*fade,1.);}
+else{float core=1.-smoothstep(0.,.28,x),glow=pow(1.-x,2.2),rip=.82+.18*sin(g*70.-t*46.);
+gl_FragColor=vec4((vec3(1.)*core*1.7+col*glow*1.3*rip)*al*fade,1.);}}`;
+function mkBeam() {
+  const m = new THREE.Mesh(BEAMGEO, new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: BEAMFS,
+    uniforms: { mode: { value: 0 }, t: { value: 0 }, al: { value: 1 }, col: { value: new THREE.Color(1, .38, .22) } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  m.renderOrder = 8; m.frustumCulled = false; m.visible = false; scene.add(m); BEAMS.push(m); return m;
+}
+function beamsClear() { for (const m of BEAMS) { scene.remove(m); m.material.dispose() } BEAMS.length = 0 }
+function beamTick(B, pt, dt) {
+  const b = pt.bm || (pt.bm = { st: 0, t: rnd(1.5, 3.5), m: mkBeam(), a: 0, s: 1 }), m = b.m, u = m.material.uniforms, x = pt.sx, z = pt.sz, W0 = 3.2 * (pt.bw || 1);
+  u.t.value += dt;
+  if (!pt.alive || B.dead || !P.alive || G.ending) { m.visible = false; b.st = 0; return }
+  const onS = z > -FIELD.hz + 1 && z < FIELD.hz * .55; b.t -= dt * helpFire();
+  let w = 0;
+  if (b.st === 0) { if (b.t <= 0 && onS) { b.st = 1; b.t = 1.5; b.a = aimAt(x, z); sfx('alarm', .22, 1.4, .3) } }
+  else if (b.st === 1) { b.a += (aimAt(x, z) - b.a) * M.min(1, dt * 2.2); w = .4; FXA.once({ x, y: AIR + .4, z, s: 3 + M.sin(u.t.value * 30) * .8, f: PX.glow, r: 1, g: .2, b: .1, a: .9 });
+    if (b.t <= 0) { b.st = 2; b.t = 2.1; b.s = M.sign(aimAt(x, z) - b.a) || (M.random() < .5 ? -1 : 1); b.a0 = b.a - b.s * .42; sfx('elaser', .9, .45, .1); sfx('mega', .45, 1.5, .2); addTrauma(.22); camKick(.06) } }
+  else {
+    const k = 1 - b.t / 2.1; b.a = b.a0 + b.s * .84 * k; w = W0 * M.min(1, k * 8) * M.min(1, b.t * 5);
+    FXA.once({ x, y: AIR + .45, z, s: w * 2.6, f: PX.glow, r: 1, g: .55, b: .4, a: 1 }); if (M.random() < .5) sparks(x, AIR + .4, z, 1, 14, 1, .6, .4);
+    const dx = P.x - x, dz = P.z - z, al = dx * M.sin(b.a) + dz * M.cos(b.a), pp = M.abs(dx * M.cos(b.a) - dz * M.sin(b.a));
+    if (al > 0 && pp < w * .5 + .6 && G.t - (b.hT || 0) > .3) { b.hT = G.t; if (damagePlayer(14 * G.dmgK, P.x, P.z)) sparks(P.x, AIR + .5, P.z, 6, 16, 1, .6, .4) }
+    if (b.t <= 0) { b.st = 0; b.t = rnd(3.4, 5.2) }
+  }
+  if (pt.m) pt.m.rotation.y = b.a;
+  m.visible = w > 0; if (w > 0) { m.position.set(x, AIR + .25, z); m.rotation.y = b.a; m.scale.set(w, 1, 90); u.mode.value = b.st === 2 ? 1 : 0 }
+}
+// crawl movement: hold while a section on screen still has guns (at most 14 s), slide on when it's clear
+function crawlMove(B, dt) {
+  const hz = FIELD.hz;
+  for (const pt of B.parts) if (pt.alive && pt.sz > hz + 3 && B.zv > 0) { pt.alive = false; if (pt.m && pt.m.parent) pt.m.parent.remove(pt.m) } // a section that slid past is gone
+  const hold = B.parts.some(p => p.alive && p.sz > -hz * .98 && p.sz < hz * .2) && B.holdT < 14;
+  B.holdT = hold ? B.holdT + dt : (B.z < B.zEnd ? 0 : B.holdT);
+  const want = !hold && B.z < B.zEnd ? B.v : 0; B.zv = lerp(B.zv || 0, want, M.min(1, dt * 1.6)); B.z = M.min(B.zEnd, B.z + B.zv * dt);
+  if (B.fixedW) W.spd = B.zv / FIELD.k; // the fortress is part of the land: the land moves with it
+  else W.spd = lerp(W.spd, B.sea ? 2.5 : 3, M.min(1, dt));
+  if (B.kind === 'tank') { B.x = M.sin(B.t * .3) * 3; const y = groundY(gX(B.x), W.s - gZ(B.z)); B.y = lerp(B.y, y, M.min(1, dt * 3)) }
+  if (B.sea) B.x = M.sin(B.t * .2) * 2;
+  // the core's shield: a hex bubble until every generator is down
+  if (B.csh) {
+    const c = B.csh, u = c.material.uniforms, gens = B.parts.some(p => p.alive && p.gen); u.t.value += dt; u.hit.value = M.max(0, u.hit.value - dt * 2.6);
+    c.position.set(B.core.sx, AIR - 1.2, B.core.sz); const r = B.core.r * 1.7; c.scale.set(r, r * .5, r);
+    if (!gens && !B.cshPop) { B.cshPop = .001; msg('SHIELD DOWN', 'The Core Is Open', 1.6); sfx('shield', .7, .6); const x = B.core.sx, z = B.core.sz;
+      FXA.add({ x, y: AIR, z, life: .45, s0: r * 2, s1: r * 6, f0: pick(PX.ring2), r: .5, g: .85, b: 1, a0: 1, a1: 0 }); for (let i = 0; i < 30; i++) { const a = rnd(TAU), v = rnd(8, 22); FXA.add({ x: x + M.sin(a) * r, y: AIR, z: z + M.cos(a) * r, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.4, .8), s0: rnd(.6, 1.2), s1: 0, f0: pick(PX.star), rot: rnd(TAU), r: .55, g: .9, b: 1, a0: 1, a1: 0, drag: 2 }) } }
+    if (B.cshPop) { B.cshPop += dt; const k = B.cshPop / .35; if (k >= 1) { scene.remove(c); c.material.dispose(); B.csh = null } else { c.scale.multiplyScalar(1 + k * .6); u.al.value = 1 - k; u.hit.value = 1 } }
+    else u.al.value = M.min(1, u.al.value + dt * 2);
+  }
+  for (const pt of B.parts) if (pt.alive && pt.gen) FXA.once({ x: pt.sx, y: AIR - .5, z: pt.sz, s: 4.5 + M.sin(B.t * 5 + pt.lx) * .8, f: PX.glow, r: .3, g: .7, b: 1, a: .55 });
+}
+function gmodelOf(k, len, kind = 'bld') { return skinModel(propProto(k, len).g.clone(true), kind) }
+function spawnCrawl(kind, mini) {
+  const B = { kind, t: 0, x: 0, z: 0, parts: [], core: null, ground: true, name: '', ph: 0, dead: false, crawl: true, mini: !!mini, k: 1, holdT: 0, zv: 0, y: 0 };
+  const root = new THREE.Group(); scene.add(root); G.bossObj = root; B.root = root;
+  const hpK = (.8 + G.diff * .35) * 2.4 * (1 + 4 * (G.kit || 0)) * (mini ? .45 : 1);
+  const part = (lx, lz, y, hp, o = {}) => { const p = mkPart(Object.assign({ lx, lz, y, hp: hp * hpK, hpMax: hp * hpK, r: 2.2 }, o)); B.parts.push(p); return p };
+  const gun = (lx, lz, y, hp, s = 3.2, o = {}) => { const m = tankTurret() || new THREE.Group(); m.scale.multiplyScalar(s / 1.6); m.traverse(c => { if (c.isMesh) c.castShadow = true }); m.position.set(lx, y, lz); root.add(m); const p = part(lx, lz, y, hp, Object.assign({ m, r: 1.9 * s / 3.2 }, o)); m.traverse(c => { if (c.isMesh) p.mats.push([c, c.material]) }); return p };
+  const beam = (lx, lz, y, hp) => gun(lx, lz, y, hp, 4.6, { beam: 1, r: 2.6 });
+  const gen = (lx, lz, y, hp) => { const m = gmodelOf('g_ki_detail-tank', 4.2, 'veh'); m.traverse(c => { if (c.isMesh) { c.material = c.material.clone(); c.material.emissive = new THREE.Color(0x2a8cff); c.material.emissiveIntensity = .9 } }); m.position.set(lx, y, lz); root.add(m); const p = part(lx, lz, y + 1, hp, { m, gen: 1, r: 2.4 }); m.traverse(c => { if (c.isMesh) p.mats.push([c, c.material]) }); return p };
+  const hull = (k, len, ys, sink, rot = 0, lz = 0) => { const h = gmodelOf(k, len, kind === 'tank' ? 'veh' : 'ship'); h.scale.y *= ys; h.position.set(0, -sink, lz); h.rotation.y = rot; root.add(h); return h };
+  let F = 0, coreM = null, coreR = 4.5, coreHp = 1100, coreY = 2;
+  if (kind === 'warship' || kind === 'titan') {
+    // capital warship: a destroyer hull far longer than the screen, bow toward you, reactor in the stern
+    const L = kind === 'warship' ? 104 : 70, c0 = L * .35; coreM = hull('destroyer', L, .3, L * .061 * .3, 0, c0); B.sea = 1; F = c0 + L / 2;
+    const yd = 1.6, f = L / 104;
+    if (kind === 'warship') {
+      gun(-4, 76, yd, 200); gun(4, 76, yd, 200); gun(0, 82, yd, 240, 3.4, { ringer: 1 });
+      beam(0, 58, yd + .6, 420); gun(-5.5, 50, yd, 220); gun(5.5, 50, yd, 220);
+      gen(-5.5, 32, yd, 360); gen(5.5, 32, yd, 360); gun(-6, 22, yd, 230); gun(6, 22, yd, 230, 3.2, { ringer: 1 });
+      beam(-5.5, 11, yd + .6, 420); beam(5.5, 11, yd + .6, 420);
+      B.name = SECTORS[G.sec].boss; coreHp = 1400;
+    } else {
+      gun(-3.5, 48 * f + 8, yd, 180); gun(3.5, 48 * f + 8, yd, 180); beam(0, 36, yd + .6, 360); gen(-4.5, 20, yd, 300); gen(4.5, 20, yd, 300); gun(-5, 9, yd, 200, 3.2, { ringer: 1 }); gun(5, 9, yd, 200);
+      B.name = ['Sea Titan', 'River Titan', 'Ice Titan'][G.sec]; coreHp = 900;
+    }
+    coreR = 4.2; coreY = 2.4;
+  } else if (kind === 'tank') {
+    // super giant tank: the Mammoth, thirty units of armour rolling up the road at you
+    coreM = hull('g_st_mammoth', 30, .55, 0, PI, 0); F = 16;
+    beam(0, 6, 4.2, 380); gun(-6.5, 9, 3, 200); gun(6.5, 9, 3, 200); gun(-6.5, -6, 3, 200, 3.2, { ringer: 1 }); gun(6.5, -6, 3, 200, 3.2, { ringer: 1 }); gen(-3.5, -2, 4, 260); gen(3.5, -2, 4, 260);
+    B.name = G.sec === 2 ? 'Frost Behemoth' : 'Behemoth'; coreHp = 900; coreR = 4.2; coreY = 4; B.y = 0;
+  } else { // 'fortress': the Iron Crown at the end of a long crawl: an outer wall, a courtyard of beam towers, then the crown
+    B.fixedW = 1; B.name = SECTORS[G.sec].boss; F = 60;
+    const bz0 = gZ(-FIELD.hz - (F + 10) * FIELD.k), yAt = (lx, lz) => groundY(lx, W.s - (bz0 + lz)), wet = (lx, lz) => isWater(lx, W.s - (bz0 + lz));
+    const put = (m, lx, lz, rot = 0) => { m.position.set(lx, yAt(lx, lz), lz); m.rotation.y = rot; root.add(m); return m };
+    for (let i = -3; i <= 3; i++) if (!wet(i * 6, 54)) put(milPaint(gmodelOf('g_kk_structure_low', 6)), i * 6, 54);
+    for (const sx of [-1, 1]) { const t = put(milPaint(gmodelOf('g_kk_basemodule_C', 7)), sx * 10, 50); const my = new THREE.Box3().setFromObject(t).max.y; gun(sx * 10, 50, my, 260, 3.4); gen(sx * 4, 46, yAt(sx * 4, 46), 380) }
+    for (const sx of [-1, 1]) { const t = put(milPaint(gmodelOf('g_kk_basemodule_A', 7)), sx * 8, 28); const my = new THREE.Box3().setFromObject(t).max.y; beam(sx * 8, 28, my, 420) }
+    for (const [x, z] of [[-14, 34], [14, 34], [0, 38]]) if (!wet(x, z)) put(milPaint(gmodelOf('g_kk_containers_' + 'ABCD'[rint(0, 3)], 5)), x, z, rnd(-.3, .3));
+    const core = put(milPaint(gmodelOf('g_kk_basemodule_E', 13)), 0, 0); coreM = core; coreY = new THREE.Box3().setFromObject(core).max.y;
+    for (let i = 0; i < 6; i++) {
+      const a = i * TAU / 6 + PI / 6, lx = M.sin(a) * 11, lz = M.cos(a) * 11;
+      const mod = put(milPaint(gmodelOf(i % 2 ? 'g_kk_basemodule_C' : 'g_kk_basemodule_A', 7)), lx, lz, a); const my = new THREE.Box3().setFromObject(mod).max.y;
+      put(milPaint(gmodelOf('g_kk_structure_low', 4)), lx * .55, lz * .55, a);
+      gun(lx, lz, my, 220, 3.2, { ringer: i % 2 });
+    }
+    // fuel tanks only on dry ground, sitting on it (0.11 had them floating over the fjord)
+    for (const [x, z] of [[-17, -4], [17, -4], [0, -17]]) if (!wet(x, z)) put(skinModel(propProto('g_ki_detail-tank', 5).g.clone(true), 'veh'), x, z);
+    coreHp = 1500; coreR = 4.8;
+  }
+  B.core = mkPart({ lx: 0, lz: 0, y: coreY, hp: coreHp * hpK, hpMax: coreHp * hpK, r: coreR, on: false, m: coreM }); if (coreM) coreM.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) });
+  if (B.parts.some(p => p.gen)) {
+    const c = new THREE.Mesh(SHGEO, new THREE.ShaderMaterial({ vertexShader: SHVS, fragmentShader: SHFS, uniforms: { col: { value: new THREE.Color(.25, .7, 1.4) }, hd: { value: new THREE.Vector3(0, 0, 1) }, hit: { value: 0 }, t: { value: 0 }, al: { value: 0 } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    c.renderOrder = 7; c.frustumCulled = false; scene.add(c); B.csh = c;
+  }
+  B.front = F; B.z = -FIELD.hz - (F + 10) * FIELD.k; B.zEnd = -FIELD.hz * .36; B.v = mini ? 4.2 : 3.6;
+  B.hpMax = B.parts.reduce((a, p) => a + p.hpMax, 0) + B.core.hpMax; metaBossSpawn(B, root);
+  G.boss = B; G.bossDue = false; $('boss').style.display = 'block'; $('bossN').textContent = B.name;
+}
+// the end-of-mission giant on normal missions (was a heavy gunship): a Sea Titan where there's water ahead, a Behemoth on land
+function midBoss() {
+  let wet = 0, n = 0; for (let x = -8; x <= 8; x += 4) for (let z = 10; z <= 60; z += 10) { n++; if (isWater(x, W.s + z)) wet++ }
+  const kind = wet / n > .6 ? 'titan' : 'tank', nm = kind === 'titan' ? ['Sea Titan', 'River Titan', 'Ice Titan'][G.sec] : G.sec === 2 ? 'Frost Behemoth' : 'Behemoth';
+  G.bossDue = true; msg('WARNING', nm, 3); sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3);
+  MUS.play('destiny'); setTimeoutG(() => spawnCrawl(kind, 1), 3);
+}
+// Void Ace's capital-ship death, scaled to this game: explosions march down the hull, then a flash, a ring of fire that
+// clears every small ship on screen, and the wreck breaks up and sinks (or burns where it stands)
+function crawlDown(B) {
+  const bx = gX(B.x), bz = gZ(B.z), n = B.mini ? 10 : 18;
+  for (let i = 0; i < n; i++) setTimeoutG(() => { const lz = B.front * (1 - i / n) - 6; boom(bx + rnd(-7, 7), (B.y || 0) + 2, bz + lz, rnd(1.2, 2.4), 1); smoke(bx + rnd(-6, 6), 2, bz + lz, 3, 3); sfx('bigboom', .45, rnd(.75, 1), .05); addTrauma(.18); camKick(.04) }, i * .13);
+  setTimeoutG(() => {
+    screenFlash(1, '#fff3d6'); sfx('nuke', 1, .8); sfx('mega', .8, .7); addTrauma(1); camPunch(1); buzz(3);
+    for (const [s, l, c] of [[90, .7, [1, .8, .5]], [60, .5, [1, .5, .25]], [130, 1, [.6, .8, 1]]]) FXA.add({ x: B.core.sx, y: AIR - .5, z: B.core.sz, life: l, s0: 6, s1: s, f0: pick(PX.ring2), r: c[0], g: c[1], b: c[2], a0: 1, a1: 0 });
+    boom(bx, (B.y || 0) + 3, bz, 4.5, 1); boom(bx, (B.y || 0) + 2, bz + B.front * .5, 3.5, 1);
+    for (const e of ENEMIES) if (e.alive && e.air && onScreen(e)) setTimeoutG(() => { if (e.alive) killEnemy(e) }, rnd(.05, .4)); // the blast takes the escorts with it
+    B.sink = 1;
+  }, n * .13 + .1);
+}

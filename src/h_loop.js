@@ -66,7 +66,7 @@ function idle(dt) {
 
 // ================= showcase mode (#showcase) =================
 // Used by the studio's Game Showcase page. An arcade-style attract demo: the computer flies a scripted run that shows
-// every jet, gun, missile, support system, power-up, Barrel Roll, Drive, Mega Bomb and a boss, captioning each one.
+// every jet, gun, missile, support system, power-up, Barrel Roll, Drive, Nova Storm and a boss, captioning each one.
 const SHOWCASE = /showcase/.test(location.hash), BENCH = /bench/.test(location.hash);
 const scCap = (t, s = '') => { try { if (parent !== window) parent.postMessage({ jssCap: { t, s } }, '*') } catch (e) { } };
 let scWeave = 0, scI = 0;
@@ -87,19 +87,19 @@ function scWave(kind) {
 const SC_SCRIPT = [
   [0.1, () => { scLoad('talon', 'vulcan', 'homing', 'drones'); scCap('Pulse Cannon', 'Talon Scout · Homing Missiles · Wing Drones'); scWave('vline') }],
   [3.5, () => scWave('sine')],
-  [6, () => { dropPick('power', 0, -FIELD.hz * .15); dropPick('shield', -8, -FIELD.hz * .25); scCap('Power-Ups', 'Overcharge, Aegis, Wingmen and Mega Bombs') }],
+  [6, () => { dropPick('power', 0, -FIELD.hz * .15); dropPick('shield', -8, -FIELD.hz * .25); scCap('Power-Ups', 'Overcharge, Aegis, Wingmen and Nova Storms') }],
   [9.5, () => { scWave('gunships'); scCap('Gunships', 'Heavy Fire Incoming') }],
   [12, () => { IN.roll = true; scCap('Roll', 'Nothing Can Hit You Mid-Roll') }],
   [15, () => { scLoad('hornet', 'scatter', 'rockets', 'barrier'); scCap('Scatter Gun', 'Hornet Interceptor · Cluster Rockets · Phase Barrier'); scWave('swoop') }],
   [18, () => scWave('darts')],
-  [20.5, () => { P.od = 100; IN.od = true; scCap('Rampage', 'Double Fire Rate for Six Seconds'); scWave('vline'); scWave('sine') }],
+  [20.5, () => { P.od = 100; IN.od = true; scCap('Obliterate', 'Double Fire Rate for Six Seconds'); scWave('vline'); scWave('sine') }],
   [26.5, () => { scLoad('rhino', 'laser', 'bombs', 'nanites'); scCap('Pulse Laser', 'Rhino Destroyer · Ground Bombs · Repair Nanites'); scWave('bomber') }],
   [31, () => { scWave('sine'); scWave('vline'); scWave('swoop') }],
-  [33.5, () => { P.bombs = M.max(P.bombs, 1); megaBomb(); scCap('Mega Bomb', 'A Wave That Wrecks Everything Ahead') }],
+  [33.5, () => { P.bombs = M.max(P.bombs, 1); megaBomb(); scCap('Nova Storm', 'A Wave That Wrecks Everything Ahead') }],
   [36, () => { scLoad('wraith', 'plasma', 'homing', 'magnet'); scCap('Plasma Lance', 'Wraith Phantom · Salvage Magnet'); scWave('gunships') }],
   [40, () => { msg('WARNING', 'The Black Talon', 3); sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3); scCap('Boss Fight', 'The Black Talon'); MUS.play('destiny'); setTimeoutG(() => { if (!G.boss) spawnBoss('vex') }, 3) }],
-  [47, () => { P.od = 100; IN.od = true; scCap('Rampage', 'Unload on the Boss') }],
-  [52, () => { P.bombs = M.max(P.bombs, 1); megaBomb(); scCap('Mega Bomb', 'Tears Chunks off the Boss') }],
+  [47, () => { P.od = 100; IN.od = true; scCap('Obliterate', 'Unload on the Boss') }],
+  [52, () => { P.bombs = M.max(P.bombs, 1); megaBomb(); scCap('Nova Storm', 'Tears Chunks off the Boss') }],
 ];
 function showcasePilot(dt) {
   if (!P.alive) return;
@@ -133,13 +133,13 @@ function showcaseStart() {
 
 // ================= one game step =================
 function step(dt) {
-  G.t += dt; updateTimers(dt); updateWorld(dt); waveDirector(dt);
+  G.t += dt; updateTimers(dt); updateWorld(dt); waveDirector(dt); if (G.tut) tutTick(G.rdt || dt);
   if (G.ending) { G.endT += dt; IN.dx = IN.dz = 0 }
   if (G.ending && G.endT > 1.2) { P.z -= (G.endT - 1.2) * 45 * dt; P.m.position.z = P.z; P.body.rotation.z = lerp(P.body.rotation.z, 0, dt * 4); FXA.once({ x: P.x, y: AIR, z: P.z + 2.2, s: 3, f: 0, r: .6, g: .8, b: 1, a: 1 }) }
   else { if (SHOWCASE || BENCH) showcasePilot(dt); updatePlayer(dt) }
   for (const e of ENEMIES) if (e.alive) { e.air ? updateAir(e, dt) : updateGround(e, dt); unflash(e, dt) }
   let j = 0; for (let i = 0; i < ENEMIES.length; i++) if (ENEMIES[i].alive) ENEMIES[j++] = ENEMIES[i]; ENEMIES.length = j;
-  updateBoss(dt); updateWave(dt); updatePicks(dt); metaStep(dt); updateCombo(dt); updateWrecks(dt);
+  updateBoss(dt); shieldTick(dt); updateWave(dt); updatePicks(dt); metaStep(dt); updateCombo(dt); updateWrecks(dt);
   updateFx(dt);
   shotsVsEnemies(); shotsVsPlayer();
   updateHud();
@@ -149,7 +149,7 @@ function step(dt) {
 
 // ================= main loop =================
 let lastT = performance.now(), opsDrawn = 0;
-// slow motion for the big moments (Mega Bomb, Drive, boss kills)
+// slow motion for the big moments (Nova Storm, Drive, boss kills)
 const TS = { k: 1, t: 0 };
 function slowMo(k, d) { if (S.set.rmo) return; TS.k = k; TS.t = M.max(TS.t, d) }
 // hit-stop: the game all but freezes for a few hundredths of a second when something big blows up, so the blast lands.
@@ -188,6 +188,7 @@ async function boot() {
     () => loadGlb('models/water/boat-tug-a.glb').then(g => MODELS.boat_tug = g),
     () => loadGlb('models/water/ship-cargo-a.glb').then(g => MODELS.ship_cargo = g),
     () => loadGlb('models/water/ship-large.glb').then(g => MODELS.ship_large = g),
+    () => loadGlb('models/boats/destroyer.glb').then(g => { g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true } }); MODELS.destroyer = g }).catch(e => console.warn('destroyer', e)), // the capital warship and Sea Titan hulls
     ...['tank1', 'tank2', 'tank3', 'tank4', 'truck_q', 'truck_k', 'truckflat_k', 'kk_containers_A', 'kk_containers_B', 'kk_containers_C', 'kk_containers_D', 'ki_detail-tank', 'kk_basemodule_A', 'kk_basemodule_C', 'kk_basemodule_E', 'kk_basemodule_garage', 'ks_satelliteDish_detailed', 'ks_satelliteDish_large', 'ki_building-a', 'ki_building-c', 'ki_building-e', 'ki_building-g', 'ki_building-p', 'ks_hangar_largeA', 'ks_hangar_roundA', 'kk_cargodepot_A', 'kk_cargodepot_C', 'kk_roofmodule_cargo_A', 'mech_George', 'mech_Stan', 'kk_drill_structure', 'kk_structure_low', 'kk_windturbine_low', 'kk_landingpad_small', 'kk_landingpad_large', 'ki_chimney-large', 'kk_lander_B', 'kk_roofmodule_solarpanels', 'ks_machine_generatorLarge', 'ks_platform_large', 'mechA_George', 'mechA_Leela'].map(n => () => loadJsonGlb('models/ground/' + n + '.json').then(g => MODELS['g_' + n] = g)),
     ...['tree_oak', 'tree_fat', 'tree_palm', 'tree_palmTall', 'tree_pineRoundA', 'tree_pineDefaultA', 'rock_largeA', 'rock_largeC'].map(n => () => loadJsonGlb('models/nature/' + n + '.json').then(g => MODELS['n_' + n] = g)),
     ...['Grass004', 'Grass005', 'Ground031', 'Ground037', 'Ground111', 'Gravel043', 'Road007', 'RoofingTiles014A', 'CorrugatedSteel005', 'Concrete034', 'MetalPlates006', 'Rust009'].map(n => () => loadPbr(n)),
@@ -217,7 +218,7 @@ async function boot() {
 }
 window.onField = () => { if (P.m && !G.on) { P.z = FIELD.hz * .62; if (SCREEN === 'title' || SCREEN === 'load') titleSpot() } };
 // test hook
-window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, get S() { return S }, W, ENEMIES, boom, updateFx, get EXF() { return EXF }, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) }, step, renderMain, get POST() { return POST }, scene, camera, placeTown, populate, BLD, bldDamage, killEnemy, bldInit, get REAL() { return REAL }, realY, realRoad, realStreet, launch };
+window.__scene = scene; window.__dbg = { get post() { return POST }, set post(v) { POST = v }, get FXA() { return FXA }, get ESH() { return ESH }, get PSH() { return PSH }, get SOFT() { return SOFT }, sun, TERR, waterMat, terrMat, bloom, GRADE, composer }; window.__st = { IN, G, P, hitPart, spawnCrawl, midBoss, beamsClear, get BEAMS() { return BEAMS }, get SHIELDS() { return SHIELDS }, get S() { return S }, W, ENEMIES, boom, updateFx, get EXF() { return EXF }, FIELD, DBG, startMission, show, launch, showResult, spawnAir, spawnBoss, megaBomb, renderer, dropPick, killEnemy, spawnGround, shipBuild, lookOf, openSettings, slowMo, get SCREEN() { return SCREEN }, sim(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt) }, step, renderMain, get POST() { return POST }, scene, camera, placeTown, populate, BLD, bldDamage, killEnemy, bldInit, get REAL() { return REAL }, realY, realRoad, realStreet, launch };
 boot().catch(e => { $('ldTip').textContent = 'Could not load: ' + e.message; console.error(e) });
 
 // ================= on-device Benchmark (#bench, 0.9.6) =================

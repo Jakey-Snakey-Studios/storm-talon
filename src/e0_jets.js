@@ -102,11 +102,14 @@ async function loadJets3D() {
 // The player is an alien scout fighting Earth's air forces, so the player flies Sketchfab sci-fi craft (credits in
 // CREDITS.md) while the enemies stay real Earth jets. Each model is centred, turned nose to -z and scaled to length 1
 // so it fits the same pipeline as the jets (flames, wingtip vapour, kit), keeping its own textures.
-const ALIEN = { silverwing: { flip: 1, glow: 0x46c8ff }, vtolglider: { flip: 0, glow: 0x9cff6a }, deathrow: { flip: 1, glow: 0xff9a3c }, sonicwing: { flip: 1, glow: 0xb07bff },
-  helo: { flip: 1, glow: 0x2fffd0 }, maxdelta: { flip: 1, glow: 0xff5a3c }, northstar: { flip: 1, ry: -PI / 2, glow: 0x9ad6ff }, gunship: { flip: 1, glow: 0xffb000 } };
+const ALIEN = { silverwing: { flip: 1, glow: 0x46c8ff }, vtolglider: { flip: 1, glow: 0x9cff6a }, deathrow: { flip: 1, glow: 0xff9a3c }, sonicwing: { flip: 1, glow: 0xb07bff },
+  // Mantis: the model came on a display stand (a strut and a floor plate) that lifted it off the pad; its engines are the two tail fins
+  helo: { flip: 1, glow: 0x2fffd0, drop: ['Object_71', 'Object_76'], nz: [[-.3, .07, .47], [.3, .07, .47]] }, maxdelta: { flip: 1, glow: 0xff5a3c }, northstar: { flip: 1, ry: -PI / 2, glow: 0x9ad6ff }, gunship: { flip: 1, glow: 0xffb000 } };
 async function loadAliens3D() {
   await Promise.all(Object.keys(ALIEN).map(async k => {
-    const raw0 = await loadGlb('models/st/' + k + '.glb'), raw = new THREE.Group(); raw.add(raw0); raw0.rotation.y = ALIEN[k].ry || 0; raw.updateMatrixWorld(true);
+    const raw0 = await loadGlb('models/st/' + k + '.glb'), raw = new THREE.Group(); raw.add(raw0); raw0.rotation.y = ALIEN[k].ry || 0;
+    if (ALIEN[k].drop) { const gone = []; raw0.traverse(o => { if (ALIEN[k].drop.includes(o.name)) gone.push(o) }); for (const o of gone) o.parent.remove(o) }
+    raw.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(raw), c = box.getCenter(V3()), sz = box.getSize(V3());
     const s = 1 / sz.z, root = new THREE.Group(), inner = new THREE.Group();
     raw.position.sub(c); inner.add(raw); inner.scale.setScalar(s); if (ALIEN[k].flip) inner.rotation.y = PI; root.add(inner);
@@ -131,7 +134,7 @@ async function loadAliens3D() {
     let nozzles;
     const side = sg => { const a = rear.filter(v => (sg > 0 ? v.x > .02 : v.x < -.02) && M.abs(v.x) < tip.x * .32); if (a.length < 3) return null; a.sort((p, q) => q.z - p.z); const top = a.slice(0, M.max(3, a.length / 6 | 0)), m = V3(); for (const v of top) m.add(v); m.multiplyScalar(1 / top.length); m.x = M.sign(m.x) * M.min(M.abs(m.x), tip.x * .35); return { p: m, r: .035 } };
     const L = side(-1), R = side(1);
-    nozzles = L && R ? [L, R] : [{ p: V3(0, 0, .48), r: .05 }];
+    nozzles = ALIEN[k].nz ? ALIEN[k].nz.map(a => ({ p: V3(...a), r: .035 })) : L && R ? [L, R] : [{ p: V3(0, 0, .48), r: .05 }];
     J3[k] = { root, nozzles, tip, fus, keep: 1, alien: 1, glow: ALIEN[k].glow };
   }));
 }
