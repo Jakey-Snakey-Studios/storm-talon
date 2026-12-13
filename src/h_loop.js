@@ -134,6 +134,7 @@ function step(dt) {
   updateFx(dt);
   shotsVsEnemies(); shotsVsPlayer();
   updateHud();
+  helpTick(dt);
   if (G.failT > 0) { G.failT -= dt; if (G.failT <= 0) showResult(false) }
 }
 

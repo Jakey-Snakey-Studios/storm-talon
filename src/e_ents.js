@@ -453,10 +453,11 @@ function damagePlayer(d, x, z) {
   if (!P.alive || P.inv > 0 || P.roll > 0 || DBG.god || P.cloak) return false;
   if (S.set.arc) d *= .5; if (G.mod === 'glass') d *= 2;
   if (P.barrier > 0) { P.barrier--; shockwave(P.x, AIR, P.z, 7, .4, .8, 1); sfx('shield', .5, 1.3); if (P.barrier <= 0) P.barT = 11 - P.st.ul; return true }
-  d *= [0, .6, 1, 1.45][S.set.diff] || 1;
+  d *= ([0, .6, 1, 1.45][S.set.diff] || 1) * (1 - .3 * (G.help || 0)); // quiet helper (0.9.9)
   P.shT = 2.6;
   if (P.sh > 0) { const a = M.min(P.sh, d); P.sh -= a; d -= a; sfx('shield', .45); shockwave(P.x, AIR, P.z, 5, .3, .7, 1); shieldHit(P.sh <= 0); if (P.sh <= 0) sfx('alert', .3, 1.4) }
   P.hurtT = 3.5; // hull heals after a few seconds without a hit
+  helpHit(d > 0);
   if (d > 0) { P.hp -= d; sfx('hull', .6); addTrauma(.35); buzz(2); hitVignette(); sparks(P.x, AIR, P.z, 8, 14) }
   P.flashing = true; P.flashT = .06; playerFlash(true);
   G.tookDmg = true; G.hitsTaken = (G.hitsTaken || 0) + 1; P.inv = .25;
@@ -609,7 +610,7 @@ function spawnAir(type, x, z, path, o = {}) {
   const m = f.spr && J3[f.spr] ? jet3D(f.spr, f.len, null, true) : shipMesh(f.model, f.len, f.tex); if (m.userData.jet) { bakeStill(m, null); m.traverse(c => { if (c.isMesh && !c.userData.noFlash) c.userData.flashMat = litCopy(c.material) }); let big = null; m.traverse(c => { if (c.isMesh && c.castShadow && (!big || c.geometry.attributes.position.count > big.geometry.attributes.position.count)) big = c }); m.traverse(c => { if (c.isMesh && c !== big) c.castShadow = false }) } scene.add(m); // enemy jets: control surfaces are too small to see from up here, so the body is one mesh per paint, and only the airframe casts the shadow
   if (o.sc) m.scale.multiplyScalar(o.sc);
   const mats = []; m.traverse(c => { if (c.isMesh && !c.userData.noFlash) mats.push([c, c.material]) });
-  const hp = f.hp * toughK(f.hp) * (.75 + dK * .35) * (o.hpK || 1);
+  const hp = f.hp * toughK(f.hp) * (.75 + dK * .35) * (o.hpK || 1) * helpHp();
   const e = { air: true, type, f, m, mats, x, z, y: AIR + .4, sx: x, sz: z, vx: 0, vz: 0, hp, hpMax: hp, r: f.r * (o.sc || 1), t: 0, fireT: rnd(.3, .9) / M.sqrt(dK), alive: true, path, o, bank: 0, flashT: 0, val: f.val, xp: f.xp, ph: 0, ang: 0 };
   m.position.set(x, e.y, z); if (m.userData.jet) instTag(m); ENEMIES.push(e); G.spawned++; return e;
 }
@@ -679,7 +680,7 @@ function spawnGround(type, x, tz, o = {}) {
   if (type === 'bld') return spawnBuilding(x, tz, o.rot);
   const gd = GROUNDS[type], b = buildGround(type), m = b.g; if (!m.userData.spr) bakeStill(m, b.top); scene.add(m);
   const mats = []; m.traverse(c => { if (c.isMesh) mats.push([c, c.material]) });
-  const hp = gd.hp * M.max(1.4, toughK(gd.hp) * .8) * (.8 + G.diff * .3);
+  const hp = gd.hp * M.max(1.4, toughK(gd.hp) * .8) * (.8 + G.diff * .3) * helpHp();
   const e = { air: false, type, f: gd, m, top: b.top, mats, x, tz, y: groundY(x, tz), z: W.s - tz, sx: 0, sz: 0, hp, hpMax: hp, r: gd.r, t: 0, fireT: rnd(.6, 1.5), alive: true, o, flashT: 0, val: gd.val, xp: gd.xp, mv: o.mv || 0, dir: o.dir || 0, water: type === 'boat' || type === 'gunboat' || type === 'cargo' };
   if (e.water) e.y = 0; if (type === 'truck' || type === 'tank' || type === 'stealth' || type === 'mammoth') e.m.rotation.y = e.dir; if ((type === 'mech' || type === 'walker') && o.land) e.m.rotation.y = PI - e.dir;
   // walker robots are animated (Quaternius rigs): walk while moving, idle and turn to aim while parked
@@ -823,8 +824,8 @@ function updateAir(e, dt) {
   shadowOf(e.x, e.z, e.r * 1.6);
   // shooting: only while on screen and not too close to the bottom
   if (e.z > -FIELD.hz - 1 && e.z < FIELD.hz * .55 && P.alive && !e.dis) {
-    e.pewT = (e.pewT ?? rnd(.2, .8)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(2, 4)); e.pewT = rnd(1, 1.8) / M.sqrt(dK) }
-    e.fireT -= dt * (.65 + dK * .35);
+    e.pewT = (e.pewT ?? rnd(.2, .8)) - dt * helpFire(); if (e.pewT <= 0) { pewBurst(e, rint(2, 4)); e.pewT = rnd(1, 1.8) / M.sqrt(dK) }
+    e.fireT -= dt * (.65 + dK * .35) * helpFire();
     if (e.fireT <= 0) {
       const x = e.sx, z = e.z + e.r * .6;
       if ((e.type === 'ace' || e.type === 'gunship') && M.random() < .22 + G.diff * .06) { eMissile(x, z); e.fireT = rnd(1.6, 2.4); }
@@ -862,8 +863,8 @@ function updateGround(e, dt) {
   if (e.top && P.alive && !(e.mix && e.mv)) { if (e.type === 'radar') e.top.rotation.y += dt * .8; else { const a = M.atan2(gX(P.x) - e.x, gZ(P.z) - e.z); e.top.rotation.y = a - e.m.rotation.y } }
   if (e.z > gZ(FIELD.hz) + 12) { removeEnemy(e); return }
   if (e.sz > -FIELD.hz + 1 && e.sz < FIELD.hz * .6 && M.abs(e.sx) < FIELD.hx && P.alive) {
-    if (e.top) { e.pewT = (e.pewT ?? rnd(.3, 1)) - dt; if (e.pewT <= 0) { pewBurst(e, rint(2, 3)); e.pewT = rnd(1.6, 2.6) } }
-    e.fireT -= dt * (.6 + G.diff * .4);
+    if (e.top) { e.pewT = (e.pewT ?? rnd(.3, 1)) - dt * helpFire(); if (e.pewT <= 0) { pewBurst(e, rint(2, 3)); e.pewT = rnd(1.6, 2.6) } }
+    e.fireT -= dt * (.6 + G.diff * .4) * helpFire();
     if (e.fireT <= 0) {
       const x = e.sx, z = e.sz;
       switch (e.type) {

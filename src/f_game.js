@@ -4,7 +4,7 @@ const DBG = { god: false };
 function startMission(sec, idx, mode = 'mission') {
   G.mode = mode; G.sec = sec; G.idx = idx;
   const m = mode === 'gauntlet' ? { n: 'Gauntlet', d: 'Survive as long as you can.', len: 1e9, diff: 1.2, obj: { k: 'time', v: 180, t: 'Survive 3 minutes' } } : MISSIONS[sec][idx];
-  G.mis = m; G.len = m.len; G.diff = m.diff; G.t = 0;
+  G.mis = m; G.len = m.len; G.diff = m.diff; G.t = 0; helpStart();
   G.score = 0; G.cr = 0; G.xp = 0; G.kills = G.air = G.ground = G.boats = G.fuel = G.spawned = G.escaped = G.hits = 0;
   G.combo = 0; G.comboT = 0; G.best = 0; G.tookDmg = false; G.nextWave = 2.5; G.boss = null; G.bossDue = false; G.ending = false; G.endT = 0; G.failT = 0; G.won = false; G.waveN = 0; G.finale = false;
   G.bspd = [0, .82, 1, 1.12][S.set.diff] * (1 + (G.diff - 1) * .08); G.dmgK = .9 + G.diff * .15;
@@ -228,7 +228,7 @@ function updateBoss(dt) {
     if (pt.m && pt !== B.core && pt.alive) pt.m.rotation.y = M.atan2((B.ground ? gX(P.x) : P.x) - (bx + pt.lx), (B.ground ? gZ(P.z) : P.z) - (bz + pt.lz));
     if (!pt.alive || !P.alive || B.z < -FIELD.hz) continue;
     if (pt === B.core && !pt.on) continue;
-    pt.fireT -= dt * (.7 + dK * .25);
+    pt.fireT -= dt * (.7 + dK * .25) * helpFire();
     if (pt.fireT > 0) continue;
     const x = pt.sx, z = pt.sz;
     if (pt === B.core) {
@@ -297,6 +297,7 @@ function objProgress() {
   switch (o.k) { case 'ground': return G.ground + '/' + o.v; case 'boats': return G.boats + '/' + o.v; case 'fuel': return G.fuel + '/' + o.v; case 'combo': return 'Best x' + G.best; case 'hits': return (G.hitsTaken || 0) + ' Taken'; case 'air': return G.air + '/' + o.v; case 'hull': return M.round(P.hp / P.hpMax * 100) + '%'; case 'time': return M.floor(G.t) + 's' }
 }
 function showResult(won) {
+  helpEnd(won);
   G.on = false; document.body.classList.remove('lowhp'); commsReset();
   const key = G.sec + '-' + G.idx, gauntlet = G.mode === 'gauntlet' || G.mode === 'daily';
   let stars = 0;
@@ -336,3 +337,18 @@ function showResult(won) {
   MUS.play('shiny-tech');
 }
 function countUp(el, v) { let t = 0; const f = () => { t = M.min(1, t + .03); el.textContent = fmt(v * ease(t)); if (t < 1) requestAnimationFrame(f) }; f() }
+
+// ================= Quiet Difficulty Helper (0.9.9) =================
+// Jacob: "so Jakey can finish missions on his own". Like Panzer Dragoon Zwei's hidden difficulty, the game watches how a
+// run is going and eases off for a player who is struggling, with no menu and no message. Hull hits (and, more gently,
+// shield hits) raise G.help (0..1); ten seconds without a hit lets it drift back down. Failing the same mission makes the
+// next try start a little gentler (up to 0.6 after three fails); winning it clears that. At full help enemies fire about a
+// third less often, their shots do 30% less damage and newly arriving enemies are 25% less tough.
+// Off on Hard, in the Gauntlet and Daily score modes and in the #bench run, so scores and the benchmark stay comparable.
+function helpOn() { return S.set.diff < 3 && G.mode === 'mission' && !BENCH }
+function helpStart() { S.fails = S.fails || {}; G.helpT = 0; G.helpMin = helpOn() ? M.min(.6, (S.fails[G.sec + '-' + G.idx] || 0) * .2) : 0; G.help = G.helpMin }
+function helpHit(hull) { if (!helpOn()) return; G.help = M.min(1, (G.help || 0) + (hull ? .07 : .025)); G.helpT = 0 }
+function helpTick(dt) { if (!G.help) return; G.helpT += dt; if (G.helpT > 10) G.help = M.max(G.helpMin || 0, G.help - dt * .012) }
+function helpEnd(won) { if (G.mode !== 'mission' || BENCH) return; S.fails = S.fails || {}; const k = G.sec + '-' + G.idx; if (won) delete S.fails[k]; else S.fails[k] = M.min(5, (S.fails[k] || 0) + 1) }
+function helpFire() { return 1 - .35 * (G.help || 0) }
+function helpHp() { return 1 - .25 * (G.help || 0) }
