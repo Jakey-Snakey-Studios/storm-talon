@@ -12,7 +12,7 @@ function startMission(sec, idx, mode = 'mission') {
   G.score = 0; G.cr = 0; G.xp = 0; G.kills = G.air = G.ground = G.boats = G.fuel = G.spawned = G.escaped = G.hits = 0;
   G.combo = 0; G.comboT = 0; G.best = 0; G.tookDmg = false; G.nextWave = 2.5; G.boss = null; G.bossDue = false; G.ending = false; G.endT = 0; G.failT = 0; G.won = false; G.waveN = 0; G.finale = false;
   G.bspd = [0, .82, 1, 1.12][S.set.diff] * (1 + (G.diff - 1) * .08); G.dmgK = .9 + G.diff * .15;
-  clearEnemies(); clearFx(); beamsClear(); for (const k of PICKS) dropCrate(k); PICKS.length = 0; TIMERS.length = 0; if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null }
+  clearEnemies(); clearFx(); beamsClear(); breakClear(); for (const k of PICKS) dropCrate(k); PICKS.length = 0; TIMERS.length = 0; if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null }
   const biome = mode === 'gauntlet' ? ['coast', 'desert', 'arctic'][rint(0, 2)] : SECTORS[sec].biome;
   W.spd = 7; W.seaT = m.boss === 'levi' ? m.len * 7 - 80 : 1e9; W.bias = m.obj.k === 'boats' ? -.12 : 0; W.landT = m.boss === 'crown' ? m.len * 7 - 60 : 1e9;
   resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), mode === 'mission' && m.real && REAL.cache[m.real] ? M.ceil(M.max(0, gZ(FIELD.hz)) + 8) : 0, mode === 'mission' && m.real ? REAL.cache[m.real] || null : null); // real land starts below the screen's bottom edge (Jacob: "the stage start terrain is cut off")
@@ -151,7 +151,7 @@ function populate(t0) {
       let ok = true; for (const [ox, ot] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, 0], [-7, 0], [7, 0], [0, -7], [0, 7]]) { const px = cx + ox, pt = ct + ot;
         if (isWater(px, pt) || M.abs(px - roadX(pt)) < 4 || (RB && (realHouse(px, pt) || realRoad(px, pt) > .3 || realNearB(px, pt, 5) || M.abs(realY(px, pt) - realY(cx, ct)) > 1))) { ok = false; break } }
       if (!ok) continue;
-      const kind = pick(W.biome === 'desert' ? ['refinery', 'refinery', 'outpost', 'armor', 'power', 'lz', 'heavy'] : W.biome === 'arctic' ? ['outpost', 'airbase', 'armor', 'lz', 'citadel', 'heavy'] : ['airbase', 'outpost', 'refinery', 'armor', 'port', 'power', 'lz', 'citadel']);
+      const kind = pick(W.biome === 'desert' ? ['refinery', 'refinery', 'outpost', 'armor', 'power', 'lz', 'heavy', 'fortress', 'fortress'] : W.biome === 'arctic' ? ['outpost', 'airbase', 'armor', 'lz', 'citadel', 'heavy', 'fortress', 'fortress'] : ['airbase', 'outpost', 'refinery', 'armor', 'port', 'power', 'lz', 'citadel', 'fortress']);
       const at = (t, dx, dt) => { const e = spawnGround(t, cx + dx * ca - dt * sa, ct + dx * sa + dt * ca); if (RB && !e.mv) e.m.rotation.y += rot; return e };
       if (kind === 'airbase') { at('hangar', 0, 0); at('aa', -6, 4); at('aa', 6, -4); at('fuel', 6, 4); at('truck', -5, -5).m.rotation.y = PI / 2 }
       else if (kind === 'refinery') { at('factory', -2, 0); at('fuel', 5.5, 3); at('fuel', 5.5, -3); at('silo', -7, -5); if (dK > 1.3) at('quad', 3, 7); else at('aa', 3, 7) }
@@ -160,6 +160,11 @@ function populate(t0) {
       else if (kind === 'power') { at('generator', 0, 0); at('chimney', -6, -3); at('chimney', -6, 3); at('solar', 6, -4); at('solar', 6, 4); at(dK > 1.3 ? 'quad' : 'aa', 0, -7) }
       else if (kind === 'lz') { at('lander', 0, 0); at('radar', 7, -3); at('aa', -7, -4); at('aa', -7, 4); at('walker', 6, 5) }
       else if (kind === 'citadel') { at('platform', 0, 0); at('walker', -6, 5); at('walker', 6, 5); at('aa', 0, -7) }
+      else if (kind === 'fortress') { // 0.17.0: a walled fort, heavy guns on each corner, a bunker keep, mechs and a garrison of soldiers
+        for (const [dx, dt] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) at('quad', dx, dt);
+        for (const [dx, dt, rot] of [[0, -7.5, 0], [0, 7.5, 0], [-7.5, 0, PI / 2], [7.5, 0, PI / 2]]) at('containers', dx, dt).m.rotation.y = rot;
+        at('bunker', 0, 0); at('walker', -3.5, 3.5); if (dK > 1.2) at('walker', 3.5, -3.5);
+        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; at('soldier', M.sin(a) * 4.2, M.cos(a) * 4.2).m.rotation.y = a } }
       else if (kind === 'heavy') { at('mammoth', 0, 0); at('stealth', -5, 4); at('stealth', 5, 4); at('truck', 0, -6) }
       else { for (let i = 0; i < 3; i++) at('tank', (i - 1) * 4.5, (i % 2) * 3); at('truck', 0, -5) }
       break;
@@ -181,6 +186,27 @@ function populate(t0) {
   if (G.mis.obj.k === 'boats') for (let k = 0, n = 0; k < 24 && n < 3; k++) {
     const x = (r() - .5) * FIELD.vw * .9 / FIELD.k, tz = t0 + r() * CL;
     if (isWater(x, tz) && isWater(x + 3, tz) && isWater(x - 3, tz)) { spawnGround(r() < .35 ? 'gunboat' : 'boat', x, tz, { mv: 2.2, dir: (r() < .5 ? 0 : PI) + rnd(-.5, .5) }); n++ }
+  }
+  // 0.17.0 battle trains: a rail line across the whole field and an armoured train rolling along it
+  if (B !== 'arctic' || r() < .5) if (t0 > 40 && r() < .22 + dK * .06) {
+    const X = FIELD.vw / FIELD.k / 2 + 4; let tz = 0, best = 99;
+    for (let k = 0; k < 8; k++) { const t = t0 + 8 + r() * (CL - 16); let wet = 0; for (let j = 0; j <= 12; j++) { const x = -X + j * X / 6; if (isWater(x, t)) wet++ } if (wet < best) { best = wet; tz = t } }
+    const dry = best <= 3; // a few wet stretches are fine: the line runs over them on a causeway
+    if (dry) { layRail(tz); const dir = r() < .5 ? PI / 2 : -PI / 2, sgn = M.sin(dir), n = 3 + M.floor(r() * (1 + dK)), x0 = -sgn * (X + 6);
+      for (let i = 0; i < n; i++) { const t = i === 0 ? 'loco' : (i % 2 ? 'gcar' : (r() < .5 ? 'gcar' : 'loco')); spawnGround(t, x0 - sgn * i * 8, tz, { mv: 3.4, dir, rail: 1 }) } }
+  }
+  // 0.17.0 warships: a destroyer patrolling wherever the water is wide open
+  if (t0 > 30 && r() < .3 + dK * .05) for (let k = 0; k < 14; k++) {
+    const x = (r() - .5) * FIELD.vw * .7 / FIELD.k, tz = t0 + 6 + r() * (CL - 12); let open = true;
+    for (const [dx, dt] of [[0, 0], [-6, 0], [6, 0], [0, -10], [0, 10], [-5, -8], [5, 8], [-5, 8], [5, -8]]) if (!isWater(x + dx, tz + dt)) { open = false; break }
+    if (open) { spawnGround('cruiser', x, tz, { mv: 1.3, dir: r() < .5 ? 0 : PI }); break }
+  }
+  // 0.17.0 infantry: squads of tiny soldiers running across open ground
+  if (ENEMIES.length < 60) for (let s = 0, sq = 1 + (r() < .5 ? 1 : 0); s < sq; s++) for (let k = 0; k < 10; k++) {
+    const cx = (r() - .5) * (FIELD.vw - 4) / FIELD.k, ct = t0 + 4 + r() * (CL - 8); if (isWater(cx, ct) || (REALT(ct) && realNearB(cx, ct, 4))) continue;
+    const dir = r() * TAU, n = 5 + M.floor(r() * 4);
+    for (let i = 0; i < n; i++) { const x = cx + (i % 3 - 1) * 1.1 + rnd(-.3, .3), tt = ct - M.floor(i / 3) * 1.2 + rnd(-.3, .3); if (isWater(x, tt)) continue; spawnGround('soldier', x, tt, { mv: 1.2, dir, land: 1 }) }
+    break;
   }
   // a convoy on the road
   if (B !== 'arctic' && r() < .4 + dK * .1) {
@@ -296,6 +322,7 @@ function bossTarget() { const B = G.boss; if (!B) return null; const p = B.parts
 function updateBoss(dt) {
   const B = G.boss; if (!B) return; B.t += dt; const dK = G.diff;
   const stopZ = B.kind === 'vex' ? -FIELD.hz * .42 : -FIELD.hz * .36;
+  if (B.dead && B.crawl && B.sea && B.sink && B.splitZ !== undefined) { breakTick(B, dt); return }
   if (B.dead && B.crawl) { if (B.sink) { B.root.position.y -= dt * (B.sea ? 1.6 : .4); B.root.rotation.z += dt * (B.sea ? .05 : .01); B.root.rotation.x += dt * .02 } if (B.csh) { scene.remove(B.csh); B.csh = null } for (const p of B.parts) if (p.bm) p.bm.m.visible = false; return }
   if (B.dead) { B.z += 6 * dt; B.root.rotation.z += dt * .2; if (M.random() < .35) { const x = B.x + rnd(-10, 10) * B.k, z = B.z + rnd(-8, 8) * B.k; boom(x, B.y + 1, z, rnd(.8, 1.6) * B.k, B.ground ? 1 : 0); sfx('boom', .4, rnd(.8, 1.2), .08) } return }
   if (B.crawl) crawlMove(B, dt); else B.z = lerp(B.z, stopZ, M.min(1, dt * .5));
@@ -367,7 +394,7 @@ function bossDown() {
   const rk = B.mini ? .4 : 1; G.score += M.round(20000 * rk); G.cr += M.round(2500 * P.st.cr * (1 + G.sec * .5) * rk); G.xp += M.round((400 + G.sec * 200) * rk);
   G.cr += M.round(1280 * P.st.cr * rk);
   clearShots(0, 0, 0, true);
-  setTimeoutG(() => { if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null } beamsClear(); G.boss = null; W.spd = 7; missionWon() }, B.crawl ? 5.6 : 3.4);
+  setTimeoutG(() => { if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null } beamsClear(); G.boss = null; W.spd = 7; missionWon() }, B.crawl ? (B.sea ? 8.5 : 5.6) : 3.4); // sea giants: time to watch the ship break up
 }
 // ================= results =================
 function missionWon() {
@@ -528,7 +555,7 @@ function spawnCrawl(kind, mini) {
   let F = 0, coreM = null, coreR = 4.5, coreHp = 1100, coreY = 2;
   if (kind === 'warship' || kind === 'titan') {
     // capital warship: a destroyer hull far longer than the screen, bow toward you, reactor in the stern
-    const L = kind === 'warship' ? 104 : 70, c0 = L * .35; coreM = hull('destroyer', L, .3, L * .061 * .3, 0, c0); B.sea = 1; F = c0 + L / 2;
+    const L = kind === 'warship' ? 104 : 70, c0 = L * .35; coreM = hull('destroyer', L, .3, L * .061 * .3, 0, c0); B.sea = 1; B.splitZ = c0; B.hullL = L; F = c0 + L / 2;
     const yd = 1.6, f = L / 104;
     if (kind === 'warship') {
       gun(-4, 76, yd, 200); gun(4, 76, yd, 200); gun(0, 82, yd, 240, 3.4, { ringer: 1 });
@@ -585,6 +612,51 @@ function midBoss() {
 }
 // Void Ace's capital-ship death, scaled to this game: explosions march down the hull, then a flash, a ring of fire that
 // clears every small ship on screen, and the wreck breaks up and sinks (or burns where it stands)
+// 0.17.0 Void Ace polish: a dying warship breaks its back. The hull is copied into a bow half and a stern half, each cut
+// at the midship by a clipping plane that rides with it; the halves tip up in opposite directions as they go down, hull
+// plates are thrown out and settle on the water, and the break burns.
+const WPLATE = [];
+function breakShip(B) {
+  B.root.updateMatrixWorld(true);
+  // break where you can see it: the middle of the screen, kept inside the hull
+  const want = B.root.worldToLocal(V3(0, 0, gZ(FIELD.hz * .22))).z, L2 = (B.hullL || 80) / 2; B.splitZ = M.min(B.splitZ + L2 * .8, M.max(B.splitZ - L2 * .8, want));
+  const cont = new THREE.Group(); scene.add(cont); const bp = B.root.localToWorld(V3(0, 0, B.splitZ)); B.halves = [];
+  const inv = B.root.matrixWorld.clone().invert(), tmp = new THREE.Matrix4(), v = V3();
+  for (const sgn of [-1, 1]) {
+    const h = B.root.clone(true); h.updateMatrixWorld(true); const hinv = h.matrixWorld.clone().invert(), drop = [];
+    // keep only this half: triangles whose centre is on this side of the break (cut once, on the CPU)
+    h.traverse(o => { if (!o.isMesh || !o.geometry.attributes.position) return; tmp.multiplyMatrices(hinv, o.matrixWorld);
+      const g0 = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, pa = g0.attributes.position, n = pa.count / 3, keep = [];
+      for (let t = 0; t < n; t++) { let cz = 0; for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pa, t * 3 + k).applyMatrix4(tmp); cz += v.z } cz /= 3; if (sgn < 0 ? cz >= B.splitZ : cz <= B.splitZ) keep.push(t) }
+      if (keep.length === n) return; if (!keep.length) { drop.push(o); return }
+      const g = new THREE.BufferGeometry(); for (const [nm, at] of Object.entries(g0.attributes)) { const sz = at.itemSize, src = at.array, out = new src.constructor(keep.length * 3 * sz); keep.forEach((t, i) => out.set(src.subarray(t * 3 * sz, t * 3 * sz + 3 * sz), i * 3 * sz)); g.setAttribute(nm, new THREE.BufferAttribute(out, sz, at.normalized)) }
+      if (g0.groups && g0.groups.length) { // carry each triangle's material group across (kept order is ascending, so runs stay together)
+        const gi = t => { for (const G0 of g0.groups) if (t * 3 >= G0.start && t * 3 < G0.start + G0.count) return G0.materialIndex; return 0 };
+        let cur = -1, st = 0; keep.forEach((t, i) => { const mi = gi(t); if (mi !== cur) { if (cur >= 0) g.addGroup(st * 3, (i - st) * 3, cur); cur = mi; st = i } }); if (cur >= 0) g.addGroup(st * 3, (keep.length - st) * 3, cur) }
+      o.geometry = g });
+    for (const o of drop) o.parent && o.parent.remove(o);
+    const pv = new THREE.Group(); pv.position.copy(bp); cont.add(pv); pv.updateMatrixWorld(true); pv.attach(h);
+    B.halves.push({ pv, h, sgn, rx: 0 }) }
+  scene.remove(B.root); if (G.bossObj === B.root) G.bossObj = cont; B.wreckC = cont;
+  // hull plates thrown out of the break
+  const mat = new THREE.MeshStandardMaterial({ color: 0x3a3f45, roughness: .7, metalness: .55 });
+  for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(rnd(1.2, 3.4), .12, rnd(.8, 2.4)), mat); m.position.copy(bp).add(V3(rnd(-3, 3), rnd(1, 3), rnd(-3, 3))); m.castShadow = true; cont.add(m);
+    WPLATE.push({ m, vx: rnd(-9, 9), vy: rnd(6, 14), vz: rnd(-9, 9), sx: rnd(-6, 6), sz: rnd(-6, 6), t: 0, float: rnd(2, 4) }) }
+  for (let i = 0; i < 6; i++) boom(bp.x + rnd(-3, 3), 1.5, bp.z + rnd(-3, 3), rnd(1.6, 2.8), 1);
+  sfx('collapse', .9, .8); sfx('debris', .8, .9); addTrauma(.5);
+}
+function breakTick(B, dt) {
+  if (!B.halves) breakShip(B); B.bt = (B.bt || 0) + dt; const t = B.bt;
+  for (const H of B.halves) { // each half tips up to ~35 degrees, rolls a little and slides under
+    H.rx = M.min(.32, H.rx + dt * .25); H.pv.rotation.x = H.sgn * H.rx; H.pv.rotation.z += dt * .03 * H.sgn; H.pv.position.y -= dt * (t < 2.5 ? .3 : .9) * (H.sgn > 0 ? 1.15 : 1);
+    H.pv.position.z -= dt * H.sgn * (t < 1.2 ? 5 : 1.2) } // the halves drift apart: open water shows through the break
+  for (let i = WPLATE.length - 1; i >= 0; i--) { const p = WPLATE[i]; p.t += dt;
+    if (p.m.position.y > .1 || p.vy > 0) { p.vy -= 22 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; p.m.rotation.x += p.sx * dt; p.m.rotation.z += p.sz * dt; if (p.m.position.y < .1 && p.vy < 0) { p.vy = 0; p.m.position.y = .1; SOFT.add({ x: p.m.position.x, y: .2, z: p.m.position.z, life: 1, s0: 1, s1: 3, f0: 7, r: .9, g: .95, b: 1, a0: .6, a1: 0, gs: 1 }) } }
+    else { p.m.rotation.x *= .96; p.m.rotation.z *= .96; if (p.t > p.float) p.m.position.y -= dt * .25 } }
+  if (M.random() < .5) { const H = B.halves[M.random() < .5 ? 0 : 1], q = H.pv.position; smoke(q.x + rnd(-2, 2), M.max(.5, q.y + 1), q.z + rnd(-2, 2), 2, 2.4, 1) }
+  if (M.random() < dt * 4) { const q = B.halves[0].pv.position; boom(q.x + rnd(-4, 4), M.max(.5, q.y + 1), q.z + rnd(-4, 4), rnd(.8, 1.4), 1) }
+}
+function breakClear() { WPLATE.length = 0 }
 function crawlDown(B) {
   if (B.kind === 'warship' || B.kind === 'titan') { crewRadio('r2', .3); crewRadio('r5', 2.4); crewRadio('r6', 4.3) }
   else { crewRadio('r3', .3); crewRadio('r4', 2.4) }

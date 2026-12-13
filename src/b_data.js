@@ -105,6 +105,9 @@ const FOES = {
   heavy: { spr: 'f14', model: 'Insurgent', tex: 'insurgent_red', len: 8, hp: 420, val: 900, xp: 90, r: 3.8 },
 };
 const GROUNDS = {
+  // 0.17.0 (Jacob: "battle trains, giant boats, ground fortresses with turrets and mechs and little tiny soldiers")
+  loco: { hp: 170, val: 650, xp: 30, r: 2.6 }, gcar: { hp: 110, val: 420, xp: 22, r: 2.6 },
+  cruiser: { hp: 460, val: 1600, xp: 70, r: 6 }, soldier: { hp: 3, val: 30, xp: 1, r: .55 },
   aa: { hp: 30, val: 120, xp: 10, r: 1.6 },
   quad: { hp: 55, val: 200, xp: 16, r: 1.9 },
   tank: { hp: 22, val: 90, xp: 8, r: 1.5 },

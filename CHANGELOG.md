@@ -2,6 +2,13 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.17.0 — 2026-12-13 · Beta
+- **Battle trains** (Jacob: "battle trains, giant boats, ground fortresses with turrets and mechs and little tiny soldiers"): a rail line is laid right across the field (running over short wet stretches on a causeway) and an armoured train of 3 to 5 cars rolls along it: a locomotive with a quad laser turret and gun cars with a twin laser turret, painted for the biome. Each car is its own target and burns where it dies. Model: Quaternius train (CC0); track: ambientCG Rails001.
+- **Warships**: destroyers patrol wherever the water is wide open, a ring of shots and twin gun fans, 460 hull.
+- **Fortress bases**: four heavy gun pits on the corners, container walls, a bunker keep, one or two walker mechs and a ring of soldiers.
+- **Tiny soldiers**: squads of 5 to 8 run across open ground and take the odd shot at you; each is one small mesh with no shadow, so a squad costs almost nothing to draw. Model: Quaternius soldier (CC0).
+- **The Leviathan breaks in two** (Void Ace polish): when it goes down the hull is cut at the break into a bow half and a stern half, which pull apart with open water between them, tip up and sink; hull plates are thrown out and float on the sea. The win now waits 8.5 s for sea giants so you can watch it.
+
 ## 0.16.1 — 2026-12-13 · Beta
 - **Nova Storm no longer fires on its own** (Jacob: "nova storm needs to go off less frequently", then "leave it on a charge but don't make it auto fire"): it charges as before and waits, full, for your tap. A Nova pickup when full gives +35% Obliterate instead of firing it. (The tutorial still fires it for you if you don't press within a few seconds.)
 - **Phone stutters in combat** (Jacob: "small performance stutters on my phone during combat, what's creating the heaviest load?"): measured in the Leviathan fight, the heaviest load was your own ship. Its upgrade kit was up to 158 separate little meshes, each drawn twice (picture and shadow): 318 of the frame's 484 draw calls. Every kit piece that doesn't spin or pulse is now welded into one mesh per material when the kit is built: the same fight draws 230 calls a frame, and the ship 34 pieces. Phones and iPads also use a 1024 shadow map (was 2048) unless quality is set to High.

@@ -73,3 +73,5 @@ Gun, turret and rocket pod models: Quaternius (quaternius.com), CC0 public domai
 - Explosion sub-bass (0.9.9, Sonniss GDC bundles): 344 Audio Bass Drops & Downers Vol. 2 (Fast 12). The explosion fire and smoke flipbook was made for the game in Blender (fluid simulation).
 - Town buildings: Kenney City Kit (Industrial), CC0, drawn as instanced intact, burnt and ruined states.
 - Radio voices re-performed for the new script with Chatterbox TTS by Resemble AI (MIT), same voice references as 0.9.5.
+
+Battle train and soldier models: Quaternius, Public Transport and Ultimate Animated Character packs (CC0). Rail track texture: ambientCG Rails001 (CC0, resized).

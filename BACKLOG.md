@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.16.1
+Stage: Beta   Current version: 0.17.0
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -20,11 +20,11 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [x] "just rework them" (Dec 13, main guns): arcs and ricochets (0.14.0)
 - [x] (0.15.0, Styles) "instead of picking paints and finishes separately you make a bunch of randomized ones, make a lot. mix textures and colours like you did in crumple zone" (Dec 13)
 - [x] (0.16.0) Survival high score table (Dec 13): labelled rival pilots, an ace retakes first after you hold it a while
-- [ ] "battle trains, giant boats, ground fortresses with turrets and mechs and little tiny soldiers" (Dec 13)
+- [x] (0.17.0) "battle trains, giant boats, ground fortresses with turrets and mechs and little tiny soldiers" (Dec 13)
 - [ ] "rework all voices to be better" (Dec 13): Kokoro is on this PC; Chatterbox (the current voices) is not installed
 - [x] (0.16.1) "the framerate was dropping for a while then picked up" / "small performance stutters on my phone during combat": the ship kit was two thirds of the draw calls; welded
 - [ ] Hive voice line in Jacob's own words ("They think they can beat you, show them what they are up against"): needs the voice tool installed (Jacob's OK)
-- [ ] Void Ace warship polish still to bring over: hull breaking in two, wreckage plates
+- [x] (0.17.0) Void Ace warship polish still to bring over: hull breaking in two, wreckage plates
 - [ ] Nova Storm style per ship (offered, not asked yet)
 - [x] "Could we use real world terrain as the texture and build buildings over it?" (Dec 13): Dust Devils flies the real Red Rock strip (USGS heights, OpenStreetMap streets and houses, baked map, renamed) (0.10.0)
 - [x] "it needs to be alot sharper, and buildings and structures and vehicles need to align to the terrain design" (Dec 13): 8 px a unit ground in pieces; buildings on their lots, vehicles on the streets, structures squared to streets (0.10.0)

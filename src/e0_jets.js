@@ -29,11 +29,12 @@ float jfbm(vec3 p){ return jn(p) * .55 + jn(p * 2.1) * .3 + jn(p * 4.3) * .15; }
 `;
 function jetPaintMat(hex, camo, opt = {}) {
   const m = new THREE.MeshStandardMaterial({ color: hex, roughness: opt.rough ?? .46, metalness: opt.metal ?? .32, envMapIntensity: .9 });
-  const U = { uC1: { value: new THREE.Color(camo ? camo[0] : hex) }, uC2: { value: new THREE.Color(camo ? camo[1] : hex) }, uC3: { value: new THREE.Color(camo ? camo[2] : hex) }, uCamo: { value: camo ? 1 : 0 }, uSeam: { value: opt.seam ?? 1 } };
+  // opt.det: a jet's baked detail texture (src/tools/remaster_jet.py): soft shadows and markings over the paint
+  const U = { uDet: { value: opt.det || null }, uC1: { value: new THREE.Color(camo ? camo[0] : hex) }, uC2: { value: new THREE.Color(camo ? camo[1] : hex) }, uC3: { value: new THREE.Color(camo ? camo[2] : hex) }, uCamo: { value: camo ? 1 : 0 }, uSeam: { value: opt.seam ?? 1 } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = 'varying vec3 vJP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vJP = position;');
-    sh.fragmentShader = 'varying vec3 vJP;\nuniform vec3 uC1, uC2, uC3; uniform float uCamo, uSeam;\n' + JET_GLSL_NOISE +
+    sh.vertexShader = 'varying vec3 vJP; varying vec2 vJUv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vJP = position; vJUv = uv;');
+    sh.fragmentShader = 'varying vec3 vJP; varying vec2 vJUv;\nuniform vec3 uC1, uC2, uC3; uniform float uCamo, uSeam; uniform sampler2D uDet;\n' + JET_GLSL_NOISE +
       sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   vec3 jp = vJP * 18.;
   if (uCamo > .5) { float c = jfbm(jp * .22 + 3.1); diffuseColor.rgb = c < .45 ? uC1 : c < .6 ? uC2 : uC3; }
@@ -42,10 +43,14 @@ function jetPaintMat(hex, camo, opt = {}) {
   vec2 d = abs(fract(g) - .5); float seam = smoothstep(.47, .5, max(d.x, d.y * .9));
   float rivet = smoothstep(.43, .5, d.x) * step(.6, fract(vJP.x * 90.)) * .4;
   float grime = mix(.86, 1.04, jfbm(jp * 1.7));
-  diffuseColor.rgb *= grime * (1. - .42 * seam * uSeam) * (1. - .12 * rivet * uSeam);`)
+  diffuseColor.rgb *= grime * (1. - .42 * seam * uSeam) * (1. - .12 * rivet * uSeam);
+#ifdef JDET
+  vec4 jdt = texture2D(uDet, vJUv); diffuseColor.rgb = diffuseColor.rgb * jdt.a + jdt.rgb;
+#endif`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor * mix(.85, 1.25, jfbm(vJP * 30.)), .05, 1.);');
   };
-  m.customProgramCacheKey = () => 'jetpaint';
+  if (opt.det) m.defines = { JDET: '' };
+  m.customProgramCacheKey = () => 'jetpaint' + (opt.det ? 'd' : '');
   return m;
 }
 const FLAMEMAT = new THREE.ShaderMaterial({
@@ -94,7 +99,8 @@ async function loadJets3D() {
     const L = side(-1), R = side(1);
     const nozzles = L && R && M.abs(L.p.x - R.p.x) > .05 ? [L, R] : [side(0) || { p: V3(0, 0, .5), r: .03 }];
     if (fus.top < -1) { fus.top = .02; fus.bot = -.1 } fus.side = M.min(M.max(fus.side, .05), tip.x * .4);
-    J3[k] = { root, nozzles, tip, fus };
+    let det = null; root.traverse(o => { if (o.isMesh && o.material.map) det = o.material.map }); // remastered jets carry a detail texture
+    J3[k] = { root, nozzles, tip, fus, det };
   }));
 }
 
@@ -145,7 +151,7 @@ async function loadAliens3D() {
 const JMC = {};
 function jet3D(key, len, scheme, shared) {
   const J = J3[key], P0 = JPAINT[scheme || JSCHEME[key]] || JPAINT[Object.keys(JPAINT)[0]], ck = key + '|' + (scheme || JSCHEME[key]);
-  const mats = shared && JMC[ck] ? JMC[ck] : { main: jetPaintMat(P0[0], P0[3]), sec: jetPaintMat(P0[1], null), acc: jetPaintMat(P0[2], null),
+  const mats = shared && JMC[ck] ? JMC[ck] : { main: jetPaintMat(P0[0], P0[3], { det: J.det }), sec: jetPaintMat(P0[1], null, { det: J.det }), acc: jetPaintMat(P0[2], null, { det: J.det }),
     glass: new THREE.MeshStandardMaterial({ color: 0x1b2733, roughness: .22, metalness: .2, envMapIntensity: 1.6 }), // not glassier: a sharper sun glint overflows the half-float buffer and bloom turns it into black squares
     dark: new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: .55, metalness: .75 }) };
   if (shared) JMC[ck] = mats;
