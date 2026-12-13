@@ -746,7 +746,8 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.9.9:</b> explosions are now real rolling fire and smoke with a deep sub-bass thump; busy dogfights run smoother on the iPad (enemy planes drawn in shared batches); the game quietly eases off when a mission is going badly, so it can be finished; menus and the HUD fit a narrow window on a computer.</div>
+  <div><b>What's New In 0.9.10:</b> smoother on computers: trees and town buildings are only drawn when they're near the screen, and slow computers pick a lighter picture on the title screen instead of after a mission.</div>
+  <div><b>0.9.9:</b> explosions are now real rolling fire and smoke with a deep sub-bass thump; busy dogfights run smoother on the iPad (enemy planes drawn in shared batches); the game quietly eases off when a mission is going badly, so it can be finished; menus and the HUD fit a narrow window on a computer.</div>
   <div><b>0.9.8:</b> a serious new story and radio (Earth Defence Command, Overwatch and the Hive, newly voiced); towns along the roads whose buildings burn, then collapse into rubble; snow-laden pines in the arctic; recorded impact, collapse and switch sounds in place of the metallic pings; slimmer locked missions, sector tabs that never cut off, and a steady hangar ship picker.</div>
   <div style="opacity:.75">Jakey Snakey Studios · Version <span id="cVer"></span></div>
   <div class="btns"><button class="btn pri" data-close>Close</button></div>
@@ -790,7 +791,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.9.9', VERSION_TAG = 'Beta';
+const VERSION = '0.9.10', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -862,7 +863,7 @@ const gradePass = new ShaderPass({ uniforms: GRADE,
     gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` });
 composer.addPass(gradePass);
 let POST = true;
-function renderMain() { instFill(); if (POST) { GRADE.uT.value = (GRADE.uT.value + .37) % 100; composer.render() } else renderer.render(scene, camera) }
+function renderMain() { instFill(); packFill(); if (POST) { GRADE.uT.value = (GRADE.uT.value + .37) % 100; composer.render() } else renderer.render(scene, camera) }
 const SUN_OFF = { x: .9, z: .55 }; // where air units' shadows fall on the ground (from sun direction)
 
 // play field: fixed width; height comes from the screen shape
@@ -2971,6 +2972,48 @@ function instFill() {
     if (n) im.instanceMatrix.needsUpdate = true;
   }
 }
+// Scenery packing (0.9.10, Jacob: "sluggish on the pc"). Trees, rocks, town blocks, ruins and rubble keep one instance
+// slot per possible copy (72 per building type and state), and every slot was drawn every frame, empty or not, on
+// screen or far up the track: about 2.8 million triangles a frame, which an Intel laptop chip can't keep up with.
+// Each such batch now keeps its slots off screen (layer 30) and a twin draws only the copies in use and near the view,
+// packed together. The twin only re-uploads when that set changes; the world scrolling moves the twin as a whole.
+const PK = [], _pkF = new THREE.Frustum(), _pkM = new THREE.Matrix4(), _pkV = new THREE.Vector3(), _pkS = new THREE.Sphere();
+function packTag(src) {
+  if (src.userData.pk) return; src.geometry.computeBoundingSphere();
+  const tw = new THREE.InstancedMesh(src.geometry, src.material, src.instanceMatrix.count);
+  tw.frustumCulled = false; tw.matrixAutoUpdate = false; tw.castShadow = src.castShadow; tw.receiveShadow = src.receiveShadow; tw.renderOrder = src.renderOrder;
+  tw.customDepthMaterial = src.customDepthMaterial; tw.userData.noFlash = true; tw.instanceMatrix.setUsage(THREE.DynamicDrawUsage); tw.count = 0; tw.visible = false;
+  if (src.instanceColor) tw.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(src.instanceMatrix.count * 3), 3);
+  scene.add(tw); src.layers.set(IBL); src.userData.pk = tw;
+  PK.push({ src, tw, r: src.geometry.boundingSphere.radius, key: '', mv: -1, cv: -1 });
+}
+function packFill() {
+  if (!PK.length && !NATG.root) return;
+  if (NATG.root) for (const c of NATG.root.children) if (c.isInstancedMesh) packTag(c);
+  if (typeof BLD !== 'undefined' && BLD.root) for (const c of BLD.root.children) if (c.isInstancedMesh) packTag(c);
+  camera.updateMatrixWorld(); _pkF.setFromProjectionMatrix(_pkM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  for (const k of PK) {
+    const { src, tw } = k; let on = src.visible; for (let p = src.parent; on && p && p !== scene; p = p.parent) on = p.visible;
+    if (!on) { tw.visible = false; continue }
+    if (src.instanceColor && !tw.instanceColor) { tw.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(src.instanceMatrix.count * 3), 3); k.cv = -1 }
+    src.updateMatrixWorld(); tw.matrixWorld.copy(src.matrixWorld);
+    const a = src.instanceMatrix.array, n = src.count, sw = src.matrixWorld.elements, idx = [];
+    for (let i = 0; i < n; i++) {
+      const o = i * 16, sx = a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2]; if (sx < 1e-8) continue; // an empty slot
+      const sc = M.sqrt(M.max(sx, a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6]));
+      _pkV.set(a[o + 12], a[o + 13], a[o + 14]); _pkV.set(_pkV.x + sw[12], _pkV.y + sw[13], _pkV.z + sw[14]);
+      _pkS.center.copy(_pkV); _pkS.radius = k.r * sc + 8; // margin: shadows of tall blocks just off screen still fall on screen
+      if (_pkF.intersectsSphere(_pkS)) idx.push(i);
+    }
+    const key = idx.join(','), mv = src.instanceMatrix.version, cv = src.instanceColor ? src.instanceColor.version : 0;
+    tw.visible = idx.length > 0; tw.count = idx.length;
+    if (key === k.key && mv === k.mv && cv === k.cv) continue;
+    k.key = key; k.mv = mv; k.cv = cv;
+    const d = tw.instanceMatrix.array; for (let j = 0; j < idx.length; j++) { const o = idx[j] * 16; for (let e = 0; e < 16; e++) d[j * 16 + e] = a[o + e] }
+    tw.instanceMatrix.needsUpdate = true;
+    if (src.instanceColor) { const ca = src.instanceColor.array, dc = tw.instanceColor.array; for (let j = 0; j < idx.length; j++) { const o = idx[j] * 3; dc[j * 3] = ca[o]; dc[j * 3 + 1] = ca[o + 1]; dc[j * 3 + 2] = ca[o + 2] } tw.instanceColor.needsUpdate = true }
+  }
+}
 // draw-call saver (iPad mini): the still parts of a ground unit that share one material are joined into one mesh.
 // Moving parts (turrets, dishes, engine flames) stay separate. Joined shapes are cached, so each model is joined only once.
 const BAKE = new Map();
@@ -4843,7 +4886,16 @@ function adaptQuality(dt) {
     const floor = IS_TOUCH ? 1 : .8;
     if (perfAvg > 26 && PR > floor) PR_NEXT = M.max(floor, PR - .25);
   } else if (PR_NEXT && G.hold) { PR = PR_NEXT; PR_NEXT = 0; resize(); perfAvg = 16; perfN = 0 }
+  else if (SCREEN === 'title' && !IS_TOUCH && document.visibilityState === 'visible' && dt < .1) {
+    // 0.9.10 (Jacob: "sluggish on the pc"): computers with a weak graphics chip used to play a whole slow mission
+    // before the resolution came down. The title screen now tunes it first: every 2 s of frames that run under
+    // ~45 fps step the picture down (to 0.8 at the lowest), then it measures again. No fight to flicker.
+    titleT += dt; if (titleT < 0) return; titleMs += dt; titleN++; if (titleT < 2) return;
+    const avg = titleMs / titleN * 1000; titleT = titleMs = titleN = 0;
+    if (avg > 22 && PR > .8) { PR = M.max(.8, PR - .25); resize(); titleT = -1 } // give the new size a second to settle
+  }
 }
+let titleT = -2, titleMs = 0, titleN = 0; // the first 2 s are skipped: shaders are still warming up
 let PR_NEXT = 0, fxMs = 16;
 
 // ================= title backdrop =================

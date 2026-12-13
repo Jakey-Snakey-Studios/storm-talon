@@ -651,6 +651,48 @@ function instFill() {
     if (n) im.instanceMatrix.needsUpdate = true;
   }
 }
+// Scenery packing (0.9.10, Jacob: "sluggish on the pc"). Trees, rocks, town blocks, ruins and rubble keep one instance
+// slot per possible copy (72 per building type and state), and every slot was drawn every frame, empty or not, on
+// screen or far up the track: about 2.8 million triangles a frame, which an Intel laptop chip can't keep up with.
+// Each such batch now keeps its slots off screen (layer 30) and a twin draws only the copies in use and near the view,
+// packed together. The twin only re-uploads when that set changes; the world scrolling moves the twin as a whole.
+const PK = [], _pkF = new THREE.Frustum(), _pkM = new THREE.Matrix4(), _pkV = new THREE.Vector3(), _pkS = new THREE.Sphere();
+function packTag(src) {
+  if (src.userData.pk) return; src.geometry.computeBoundingSphere();
+  const tw = new THREE.InstancedMesh(src.geometry, src.material, src.instanceMatrix.count);
+  tw.frustumCulled = false; tw.matrixAutoUpdate = false; tw.castShadow = src.castShadow; tw.receiveShadow = src.receiveShadow; tw.renderOrder = src.renderOrder;
+  tw.customDepthMaterial = src.customDepthMaterial; tw.userData.noFlash = true; tw.instanceMatrix.setUsage(THREE.DynamicDrawUsage); tw.count = 0; tw.visible = false;
+  if (src.instanceColor) tw.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(src.instanceMatrix.count * 3), 3);
+  scene.add(tw); src.layers.set(IBL); src.userData.pk = tw;
+  PK.push({ src, tw, r: src.geometry.boundingSphere.radius, key: '', mv: -1, cv: -1 });
+}
+function packFill() {
+  if (!PK.length && !NATG.root) return;
+  if (NATG.root) for (const c of NATG.root.children) if (c.isInstancedMesh) packTag(c);
+  if (typeof BLD !== 'undefined' && BLD.root) for (const c of BLD.root.children) if (c.isInstancedMesh) packTag(c);
+  camera.updateMatrixWorld(); _pkF.setFromProjectionMatrix(_pkM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  for (const k of PK) {
+    const { src, tw } = k; let on = src.visible; for (let p = src.parent; on && p && p !== scene; p = p.parent) on = p.visible;
+    if (!on) { tw.visible = false; continue }
+    if (src.instanceColor && !tw.instanceColor) { tw.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(src.instanceMatrix.count * 3), 3); k.cv = -1 }
+    src.updateMatrixWorld(); tw.matrixWorld.copy(src.matrixWorld);
+    const a = src.instanceMatrix.array, n = src.count, sw = src.matrixWorld.elements, idx = [];
+    for (let i = 0; i < n; i++) {
+      const o = i * 16, sx = a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2]; if (sx < 1e-8) continue; // an empty slot
+      const sc = M.sqrt(M.max(sx, a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6]));
+      _pkV.set(a[o + 12], a[o + 13], a[o + 14]); _pkV.set(_pkV.x + sw[12], _pkV.y + sw[13], _pkV.z + sw[14]);
+      _pkS.center.copy(_pkV); _pkS.radius = k.r * sc + 8; // margin: shadows of tall blocks just off screen still fall on screen
+      if (_pkF.intersectsSphere(_pkS)) idx.push(i);
+    }
+    const key = idx.join(','), mv = src.instanceMatrix.version, cv = src.instanceColor ? src.instanceColor.version : 0;
+    tw.visible = idx.length > 0; tw.count = idx.length;
+    if (key === k.key && mv === k.mv && cv === k.cv) continue;
+    k.key = key; k.mv = mv; k.cv = cv;
+    const d = tw.instanceMatrix.array; for (let j = 0; j < idx.length; j++) { const o = idx[j] * 16; for (let e = 0; e < 16; e++) d[j * 16 + e] = a[o + e] }
+    tw.instanceMatrix.needsUpdate = true;
+    if (src.instanceColor) { const ca = src.instanceColor.array, dc = tw.instanceColor.array; for (let j = 0; j < idx.length; j++) { const o = idx[j] * 3; dc[j * 3] = ca[o]; dc[j * 3 + 1] = ca[o + 1]; dc[j * 3 + 2] = ca[o + 2] } tw.instanceColor.needsUpdate = true }
+  }
+}
 // draw-call saver (iPad mini): the still parts of a ground unit that share one material are joined into one mesh.
 // Moving parts (turrets, dishes, engine flames) stay separate. Joined shapes are cached, so each model is joined only once.
 const BAKE = new Map();

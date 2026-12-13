@@ -33,7 +33,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.9.9', VERSION_TAG = 'Beta';
+const VERSION = '0.9.10', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -105,7 +105,7 @@ const gradePass = new ShaderPass({ uniforms: GRADE,
     gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` });
 composer.addPass(gradePass);
 let POST = true;
-function renderMain() { instFill(); if (POST) { GRADE.uT.value = (GRADE.uT.value + .37) % 100; composer.render() } else renderer.render(scene, camera) }
+function renderMain() { instFill(); packFill(); if (POST) { GRADE.uT.value = (GRADE.uT.value + .37) % 100; composer.render() } else renderer.render(scene, camera) }
 const SUN_OFF = { x: .9, z: .55 }; // where air units' shadows fall on the ground (from sun direction)
 
 // play field: fixed width; height comes from the screen shape

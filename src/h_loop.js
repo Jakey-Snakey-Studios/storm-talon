@@ -21,7 +21,16 @@ function adaptQuality(dt) {
     const floor = IS_TOUCH ? 1 : .8;
     if (perfAvg > 26 && PR > floor) PR_NEXT = M.max(floor, PR - .25);
   } else if (PR_NEXT && G.hold) { PR = PR_NEXT; PR_NEXT = 0; resize(); perfAvg = 16; perfN = 0 }
+  else if (SCREEN === 'title' && !IS_TOUCH && document.visibilityState === 'visible' && dt < .1) {
+    // 0.9.10 (Jacob: "sluggish on the pc"): computers with a weak graphics chip used to play a whole slow mission
+    // before the resolution came down. The title screen now tunes it first: every 2 s of frames that run under
+    // ~45 fps step the picture down (to 0.8 at the lowest), then it measures again. No fight to flicker.
+    titleT += dt; if (titleT < 0) return; titleMs += dt; titleN++; if (titleT < 2) return;
+    const avg = titleMs / titleN * 1000; titleT = titleMs = titleN = 0;
+    if (avg > 22 && PR > .8) { PR = M.max(.8, PR - .25); resize(); titleT = -1 } // give the new size a second to settle
+  }
 }
+let titleT = -2, titleMs = 0, titleN = 0; // the first 2 s are skipped: shaders are still warming up
 let PR_NEXT = 0, fxMs = 16;
 
 // ================= title backdrop =================

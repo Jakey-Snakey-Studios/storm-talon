@@ -2,6 +2,11 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.9.10 — 2026-12-13 · Beta
+Jacob: "It's sluggish on the pc."
+- **Scenery drawn only where it's needed:** since the 0.9.8 town, every tree, rock, building, ruin and rubble slot was drawn every frame, even empty slots and ones far off screen: about 2.8 million triangles a frame. Now only the copies in use and near the screen are drawn (about 0.7 million). On this studio PC's Intel graphics a busy Badlands frame went from about 45 ms to about 29 ms. Phones and iPads benefit too.
+- **Slow computers adjust sooner:** the title screen now checks the frame rate every 2 s and lowers the resolution step by step (down to 0.8) when it runs under about 45 fps, instead of waiting until a whole slow mission was over.
+
 ## 0.9.9 — 2026-12-13 · Beta
 Jacob: "Yes, set it up" (App Store, like Wreck Rally). Nothing changes on the website version.
 - **App Store kit:** an iPhone and iPad app project (app/), a cloud build that needs no Mac (codemagic.yaml), a new app icon rendered from the real Talon in Blender, a privacy page (privacy.html), the store listing and screenshots (app/store). The app plays offline, buzzes with real iPhone haptics, and leaves out the Showcase chip, studio links, developer tools and the three-finger notes.
