@@ -63,7 +63,10 @@
   var H = 0, st = document.createElement('style'); de.appendChild(st);
   function measure() { // cheap; the page is only touched when the answer actually changes
     var w = window.innerWidth, ih = raw(), p = pr.offsetHeight, cap = (w > ih ? sw : sh) + 2;
-    var h = (p > ih + 16 && p - ih < 160 && p <= cap) ? p : 0; if (h === H) return false; H = h; return true }
+    var h = (p > ih + 16 && p - ih < 160 && p <= cap) ? p : 0;
+    // newer iOS reports 100lvh just as short, so the probe sees nothing: fall back to the screen itself (Jacob's iPhone, Dec 13)
+    if (!h) { var s = cap - 2; if (s > ih + 16 && s - ih < 160) h = s }
+    if (h === H) return false; H = h; return true }
   try { Object.defineProperty(window, 'innerHeight', { configurable: true, get: function () { return H || raw() } }) } catch (e) {}
   function fit(el) { var c; if (el.dataset.jssFit) { el.style.height = H ? H + 'px' : ''; el.style.bottom = H ? 'auto' : ''; return }
     c = getComputedStyle(el); if (c.position !== 'fixed' || c.top !== '0px' || c.bottom !== '0px') return;
