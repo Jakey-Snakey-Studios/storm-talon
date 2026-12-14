@@ -63,12 +63,20 @@ const BIOMES = {
   desert: { sky: 0xe8c89a, water: [0x123c44, 0x2c7a78], env: 'sky', sea: .2, cols: [[.2, 0x8f7a58], [.36, 0x8a6e4a], [.55, 0x7e5e3c], [.68, 0x6c4a30], [.8, 0x5a3c26], [1, 0x48301f]], tree: .03, treeTint: 0x6a7a3a, rock: .45, fog: 0xe0c094 },
   arctic: { sky: 0xc8dcec, water: [0x0b2235, 0x1c4a66], env: 'sky', sea: .46, cols: [[.46, 0x7a8894], [.5, 0x95a2ad], [.64, 0xa4b0ba], [.8, 0x8b98a4], [.9, 0x707f8c], [1, 0x56636f]], tree: .25, treeTint: 0xd8e6ee, rock: .1, fog: 0xc8dcec },
 };
+// 0.19.0 The Sky Fleet zones: each borrows a base biome (its props, paint, buildings and enemies) and has its own land, water and sky
+const ZONES = {
+  ocean: { base: 'coast', sky: 0x86a2b8, fog: 0x8aa4b8, water: [0x071a2c, 0x175064], lift: -.32, tree: .45, rock: .16 }, // Open Ocean: deep water, scattered islands
+  city: { base: 'coast', sky: 0x9aa4ae, fog: 0x98a2ac, water: [0x0e1c26, 0x2a4450], lift: .36, tree: .08, rock: .02, town: 3, tex: ['Road007', 'Concrete034', 'MetalPlates006'], // Capital City: asphalt, concrete, steel, town blocks
+    cols: [[.44, 0x4a4e52], [.52, 0x565a5e], [.64, 0x5f6266], [.78, 0x53575b], [.9, 0x4a4d51], [1, 0x404347]] },
+  ash: { base: 'desert', sky: 0x4a3028, fog: 0x5a382a, water: [0x7a1404, 0xff5a10], sea: .4, tree: .02, rock: .7, lava: 1, tex: ['Ground031', 'Gravel043', 'Rust009'], // the Black Site: basalt and lava
+    cols: [[.4, 0x2c2622], [.5, 0x38322c], [.6, 0x2a2521], [.72, 0x403830], [.85, 0x332c26], [1, 0x4a4038]] },
+};
 const W = { s: 0, spd: 7, biome: 'coast', B: BIOMES.coast, seed: 1, chunks: [], next: 0, onChunk: null, t: 0 };
 const _c = new THREE.Color(), _c2 = new THREE.Color();
 function H01(x, t) { // 0..1 terrain field (a real-world strip when the mission has one, then back to the noise)
   const R = W.real;
   if (R && t < R.len) { const y = realY(x, t), h = W.B.sea + y / (y < 0 || W.biome === 'desert' ? 12 : 8), k = clamp((R.len - t) / 60, 0, 1); return k >= 1 ? h : lerp(H01n(x, t), h, k) }
-  return H01n(x, t);
+  return W.B.lift ? clamp(H01n(x, t) + W.B.lift, 0, 1) : H01n(x, t); // zones lift or sink the whole land (Open Ocean is mostly sea, the Capital mostly land)
 }
 function H01n(x, t) {
   const B = W.biome, sd = W.seed * 13.7;
@@ -385,14 +393,15 @@ function initClouds() {
   }
 }
 function setBiome(b, seed) {
-  W.biome = b; W.B = BIOMES[b]; W.seed = seed || 1;
+  const Z = ZONES[b]; if (Z) b = Z.base;
+  W.biome = b; W.B = Z ? Object.assign({}, BIOMES[b], Z) : BIOMES[b]; W.zone = Z || null; W.seed = seed || 1;
   if (!ROADMAT.map) { ROADMAT.map = TEX.p_Road007; ROADMAT.normalMap = TEX.pn_Road007; ROADMAT.needsUpdate = true }
-  const ts = TEXSETS[b];
+  const ts = W.B.tex || TEXSETS[b];
   ['A', 'B', 'C'].forEach((L, i) => { TERR['t' + L].value = TEX['p_' + ts[i]]; TERR['n' + L].value = TEX['pn_' + ts[i]]; const a = TEX['pa_' + ts[i]]; TERR['a' + L].value.set(a.r, a.g, a.b) });
   if (ENVS[W.B.env]) { scene.environment = ENVS[W.B.env]; scene.environmentIntensity = .55 }
   scene.background = new THREE.Color(W.B.sky); scene.fog = new THREE.Fog(W.B.fog, 400, 700);
   waterMat.uniforms.uDeep.value.setHex(W.B.water[0]); waterMat.uniforms.uShal.value.setHex(W.B.water[1]);
-  hemi.groundColor.setHex(b === 'arctic' ? 0x9fb4c8 : b === 'desert' ? 0x8a6a44 : 0x4a5a3a);
+  hemi.groundColor.setHex(W.B.lava ? 0x6a2a14 : W.zone && W.zone.town ? 0x5a5e62 : b === 'arctic' ? 0x9fb4c8 : b === 'desert' ? 0x8a6a44 : 0x4a5a3a);
 }
 function resetWorld(b, seed, s = 0, real = null) {
   setBiome(b, seed); W.s = s; W.t = 0; W.real = real;

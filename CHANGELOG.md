@@ -2,7 +2,16 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
-## 0.18.1 — 2026-12-13 · Beta
+## 0.19.0 — 2026-12-14 · Beta
+- **The Sky Fleet: three new sectors, 18 new missions** (Jacob: "new stages for the 3 bosses, a new set of zones and terrains to match them", then "the same as the other zones. 5 levels of combat and a 6th boss"). Earth's secret airborne fleet, each sector on its own land and ending in a giant flying warship:
+  - **Open Ocean**: deep water with scattered islands. Five missions, then **EDS Valiant**, a flying aircraft carrier that launches drones from its deck.
+  - **Capital City**: asphalt, concrete and steel city blocks with a river. Five missions, then **Requiem**, the gunmetal flagship over the capital.
+  - **The Black Site**: dark basalt hills and lava. Five missions, then **Project Ash**, Earth's prototype grown from Hive wrecks, glowing violet.
+- The warships are the Void Ace hulls, repainted for Earth (navy grey, gunmetal, violet). They fly low under you: break the guns, then the core, and the hull breaks in two and falls. On phones and tablets their textures load at 512 px.
+- New story lines for all 18 missions (text only, no recorded voice yet).
+- Each new sector opens when you beat the one before it. Stars now count out of 99.
+
+ — 2026-12-13 · Beta
 - **Fills the whole iPhone screen from the Home Screen** (Jacob's screenshot): newer iOS left a black strip along the bottom that hid the bottom button. The game now stretches to the full screen height when that happens.
 
 ## 0.18.0 — 2026-12-13 · Beta

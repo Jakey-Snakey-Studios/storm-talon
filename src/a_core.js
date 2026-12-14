@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as SkelU from 'three/addons/utils/SkeletonUtils.js';
@@ -33,7 +34,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.18.1', VERSION_TAG = 'Beta';
+const VERSION = '0.19.0', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -209,6 +210,7 @@ if (window.visualViewport) visualViewport.addEventListener('resize', () => rzSoo
 
 // ================= loaders =================
 const gltfL = new GLTFLoader(), texL = new THREE.TextureLoader();
+{ const dr = new DRACOLoader(); dr.setDecoderPath('lib/draco/'); dr.setDecoderConfig({ type: 'wasm' }); gltfL.setDRACOLoader(dr) } // the Void Ace warship hulls ship Draco-compressed (decoder bundled, no CDN)
 const MODELS = {}, TEX = {};
 // a JSON file the game needs. Safari reports an unreadable reply as "The string did not match the expected pattern" with no file name,
 // so: one retry straight from the server (skipping any cached copy), then an error that names the file

@@ -78,7 +78,7 @@ function titleSubs() {
     $('tsOps').textContent = (pr >= MISSIONS[sec].length ? SECTORS[sec].name + ' Cleared' : 'Next · ' + MISSIONS[sec][mi].n);
     const j = JETS[S.jet], up = S.jets[S.jet] || {}, ups = ['a', 's', 'e', 'r'].reduce((a, k) => a + (up[k] || 0), 0);
     $('tsHg').textContent = j.name + ' · Upgrades ' + ups + ' / 20';
-    $('tStat').innerHTML = `<span><b>${SECTORS[sec].name}</b></span><i>/</i><span>Stars <b>${done}/45</b></span>` + (S.gauntlet ? `<i>/</i><span>Gauntlet <b>${fmt(S.gauntlet)}</b></span>` : '');
+    $('tStat').innerHTML = `<span><b>${SECTORS[sec].name}</b></span><i>/</i><span>Stars <b>${done}/${MISSIONS.flat().length * 3}</b></span>` + (S.gauntlet ? `<i>/</i><span>Gauntlet <b>${fmt(S.gauntlet)}</b></span>` : '');
   } catch (e) { }
 }
 let msgT = null, hintT = null;
@@ -97,7 +97,7 @@ function hitVignette() { const v = $('hitV'); v.style.transition = 'none'; v.sty
 
 // ================= operations =================
 let opsSec = 0, opsSel = null;
-function unlockedSec(s) { return s === 0 || (S.prog[s - 1] || 0) >= 5 }
+function unlockedSec(s) { return s === 0 || (S.prog[s - 1] || 0) >= MISSIONS[s - 1].length } // the Sky Fleet sectors have six missions
 let opsElite = false;
 // ---- Gauntlet rival board (0.16.0, Jacob: "a highscore table for survival mode... when the user finally gets to the top, let
 // them stay there for a little while then put someone over them"). The other pilots are openly rival pilots, labelled as
@@ -132,12 +132,12 @@ function rivHtml(lim = 11) {
 }
 function renderOps() {
   refreshTop(); metaSave();
-  const tabs = SECTORS.map((s, i) => `<button class="tab${opsSec === i ? ' on' : ''}" data-sec="${i}" ${unlockedSec(i) ? '' : 'disabled style="opacity:.35"'}>${s.name}</button>`).join('') + `<button class="tab${opsSec === 3 ? ' on' : ''}" data-sec="3" ${unlockedSec(1) ? '' : 'disabled style="opacity:.35"'}>Gauntlet</button><button class="tab${opsSec === 4 ? ' on' : ''}" data-sec="4">Daily</button>`;
-  $('secTabs').innerHTML = tabs; $('opsMap').style.display = opsSec < 3 ? '' : 'none'; { const st = $('secTabs'), on = st.querySelector('.on'); if (on) st.scrollLeft = M.max(0, on.offsetLeft - st.offsetLeft - 12) } // the picked sector always shows whole
-  if (opsSec === 3) {
+  const tabs = SECTORS.map((s, i) => `<button class="tab${opsSec === i ? ' on' : ''}" data-sec="${i}" ${unlockedSec(i) ? '' : 'disabled style="opacity:.35"'}>${s.name}</button>`).join('') + `<button class="tab${opsSec === 10 ? ' on' : ''}" data-sec="10" ${unlockedSec(1) ? '' : 'disabled style="opacity:.35"'}>Gauntlet</button><button class="tab${opsSec === 11 ? ' on' : ''}" data-sec="11">Daily</button>`;
+  $('secTabs').innerHTML = tabs; $('opsMap').style.display = opsSec < SECTORS.length ? '' : 'none'; { const st = $('secTabs'), on = st.querySelector('.on'); if (on) st.scrollLeft = M.max(0, on.offsetLeft - st.offsetLeft - 12) } // the picked sector always shows whole
+  if (opsSec === 10) { // Gauntlet (tabs 10 and 11 since 0.19.0: sectors 3 to 5 are the Sky Fleet)
     $('mList').innerHTML = `<button class="mcard boss sel" data-mi="g"><span class="tag">ENDLESS</span><h3>Gauntlet</h3><div class="ds">Endless waves · Best ${fmt(S.gauntlet || 0)}${S.gauntlet ? ' · Rank ' + rivRank() : ''}</div></button>` + (rivTick(false), rivHtml());
     opsSel = 'g';
-  } else if (opsSec === 4) {
+  } else if (opsSec === 11) {
     const D = dailyPlan(), m = MISSIONS[D.sec][D.idx], best = S.daily[dayKey()] || 0, days = Object.entries(S.daily).slice(-5).reverse();
     $('mList').innerHTML = `<button class="mcard boss sel" data-mi="d"><span class="tag">TODAY</span><h3>${m.n}</h3><div class="ds">${D.mod.n} · ${D.mod.d}</div><div class="mu" style="font-size:13px">Best Today ${fmt(best)}</div></button>` +
       (days.length ? `<div class="mcard" style="pointer-events:none"><h3>Recent</h3><div class="achl">${days.map(([d, v]) => `<span class="mu">${d}</span><span>${fmt(v)}</span>`).join('')}</div></div>` : '');
@@ -147,7 +147,7 @@ function renderOps() {
     $('mList').innerHTML = MISSIONS[opsSec].map((m, i) => { const key = opsSec + '-' + i, st = S.stars[key] || 0, lock = i > prog, tr = S.terr[key];
       const tag = tr === 'contest' ? '<span class="tag def">DEFEND</span>' : tr === 'lost' ? '<span class="tag def">LOST</span>' : m.boss ? '<span class="tag">BOSS</span>' : S.elite[key] ? '<span class="tag eli">ELITE ✔</span>' : '';
       return `<button class="mcard${m.boss ? ' boss' : ''}${lock ? ' lock' : ''}${opsSel === i ? ' sel' : ''}" data-mi="${i}">${tag}<h3>${i + 1}. ${m.n}</h3><div class="st">${[0, 1, 2].map(k => k < st ? '★' : '<i>★</i>').join('')}</div></button>` }).join('');
-    if (opsSel === null || opsSel === 'g' || opsSel === 'd' || opsSel > prog) opsSel = M.min(prog, 4);
+    if (opsSel === null || opsSel === 'g' || opsSel === 'd' || opsSel > prog) opsSel = M.min(prog, MISSIONS[opsSec].length - 1);
     for (const b of $('mList').children) b.classList.toggle('sel', +b.dataset.mi === opsSel);
     renderMap();
   }
@@ -156,8 +156,8 @@ function renderOps() {
 // the invasion map: the sector's five regions on a line of conquest. Purple = yours, red pulse = Earth counter-attack,
 // grey = theirs. The figure in the corner is how much of Earth still stands against you.
 function renderMap() {
-  const n = MISSIONS[opsSec].length, prog = S.prog[opsSec] || 0, pts = [[.1, .62], [.3, .38], [.5, .66], [.7, .36], [.9, .55]];
-  let all = 0, held = 0; for (let s = 0; s < 3; s++) for (let i = 0; i < 5; i++) { all++; const t = S.terr[s + '-' + i]; if (t === 'held' || t === 'contest' || (!t && S.stars[s + '-' + i])) held++ }
+  const n = MISSIONS[opsSec].length, prog = S.prog[opsSec] || 0, pts = n > 5 ? [[.08, .62], [.25, .38], [.42, .66], [.58, .36], [.75, .6], [.92, .38]] : [[.1, .62], [.3, .38], [.5, .66], [.7, .36], [.9, .55]];
+  let all = 0, held = 0; for (let s = 0; s < SECTORS.length; s++) for (let i = 0; i < MISSIONS[s].length; i++) { all++; const t = S.terr[s + '-' + i]; if (t === 'held' || t === 'contest' || (!t && S.stars[s + '-' + i])) held++ }
   const W = 400, H = 118, P0 = pts.map(([x, y]) => [x * W, y * H]);
   let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><pattern id="hx" width="14" height="12" patternUnits="userSpaceOnUse"><path d="M7 0 L14 3.5 L14 8.5 L7 12 L0 8.5 L0 3.5Z" fill="none" stroke="#ffffff0c"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#hx)"/>`;
   svg += `<polyline points="${P0.map(p => p.join(',')).join(' ')}" fill="none" stroke="#ffffff22" stroke-width="2" stroke-dasharray="4 4"/>`;
@@ -174,18 +174,18 @@ function renderBrief() {
   else if (opsSel === 'd') { const D = dailyPlan(); h = `<div class="tx"><b>Daily Run</b><div class="mu">${D.mod.n} · ${D.mod.d}</div><div style="font-size:13px;margin-top:6px">${loadoutLine()}</div></div>` }
   else { const m = MISSIONS[opsSec][opsSel], key = opsSec + '-' + opsSel, tr = S.terr[key], canElite = (S.stars[key] || 0) > 0 && tr !== 'contest';
     if (!canElite) opsElite = false;
-    h = `<div class="tx"><b>${m.n}</b><div class="mu">${tr === 'contest' ? 'Earth is retaking this region' : tr === 'lost' ? 'Earth took this back' : m.boss ? 'Boss · ' + SECTORS[opsSec].boss : m.d}</div><div style="font-size:13px;margin-top:6px">⭐ ${m.obj.t}</div><div style="font-size:13px;margin-top:4px">${loadoutLine()}</div></div>`;
+    h = `<div class="tx"><b>${m.n}</b><div class="mu">${tr === 'contest' ? 'Earth is retaking this region' : tr === 'lost' ? 'Earth took this back' : m.boss ? 'Boss · ' + (m.bossN || SECTORS[opsSec].boss) : m.d}</div><div style="font-size:13px;margin-top:6px">⭐ ${m.obj.t}</div><div style="font-size:13px;margin-top:4px">${loadoutLine()}</div></div>`;
     if (canElite) extra = `<div class="seg" data-k="elite" style="flex:1 1 100%"><button data-el="0" class="${opsElite ? '' : 'on'}">Normal</button><button data-el="1" class="${opsElite ? 'on' : ''}">Elite · Harder, Better Loot</button></div>` }
   $('brief').innerHTML = h + extra + `<button class="btn" data-go="hangar">Hangar</button><button class="btn pri" id="launch">Launch ▶</button>`;
 }
 $('secTabs').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b || b.disabled) return; opsSec = +b.dataset.sec; opsSel = null; renderOps(); sfx('click', .3, 1.25); stagger('ops', ['#mList > *', '#brief']) });
-$('mList').addEventListener('click', e => { const b = e.target.closest('[data-mi]'); if (!b) return; opsSel = b.dataset.mi === 'g' || b.dataset.mi === 'd' ? b.dataset.mi : +b.dataset.mi; for (const c of $('mList').children) c.classList.toggle('sel', c === b); if (opsSec < 3) renderMap(); renderBrief(); sfx('click', .3) });
+$('mList').addEventListener('click', e => { const b = e.target.closest('[data-mi]'); if (!b) return; opsSel = b.dataset.mi === 'g' || b.dataset.mi === 'd' ? b.dataset.mi : +b.dataset.mi; for (const c of $('mList').children) c.classList.toggle('sel', c === b); if (opsSec < SECTORS.length) renderMap(); renderBrief(); sfx('click', .3) });
 $('brief').addEventListener('click', e => {
   const el = e.target.closest('[data-el]'); if (el) { opsElite = el.dataset.el === '1'; renderBrief(); sfx('click', .3, opsElite ? .8 : 1.2); return }
   if (e.target.id !== 'launch') return;
   if (opsSel === 'd') { const D = dailyPlan(); NEXT_RUN = { mod: D.mod.k }; launch('daily', D.sec, D.idx); return }
   if (opsSel !== 'g') { const key = opsSec + '-' + opsSel; NEXT_RUN = { elite: opsElite, defend: S.terr[key] === 'contest' } }
-  launch(opsSel === 'g' ? 'gauntlet' : 'mission', opsSec === 3 ? 0 : opsSec, opsSel === 'g' ? 0 : opsSel) });
+  launch(opsSel === 'g' ? 'gauntlet' : 'mission', opsSec === 10 ? 0 : opsSec, opsSel === 'g' ? 0 : opsSel) });
 function unveil(ld) { const v = $('veil'); v.classList.add('on'); ld.style.transition = 'opacity .35s'; ld.classList.add('off'); setTimeout(() => { ld.classList.remove('on'); ld.style.display = ''; ld.style.transition = ''; requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))) }, 360) }
 async function launch(mode, sec, idx) {
   const m = mode === 'gauntlet' ? null : MISSIONS[sec][idx];
@@ -195,6 +195,7 @@ async function launch(mode, sec, idx) {
   $('result').classList.remove('on'); $('pause').classList.remove('on');
   await new Promise(r => setTimeout(r, 320));
   if (m && m.real && mode === 'mission') try { await realLoad(m.real) } catch (e) { console.warn('real strip', e) } // falls back to the usual land
+  if (m && SKY[m.boss]) try { await loadWarship(m.boss) } catch (e) { console.warn('warship', e) } // the warship hull, before the warm-up draws it
   startMission(sec, idx, mode); G.hold = true;
   // warm up: draw a few frames hidden behind the loading screen so the first fight doesn't hitch
   for (const s of ['boom', 'bigboom', 'cannon', 'laser']) if (!SFX[s]) await loadSfx(s);
@@ -288,7 +289,7 @@ function renderHangar0() {
     R.innerHTML = h; hgSetJet(S.jet);
   } else {
     const need = xpNeed(S.lv);
-    L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:13px;margin-top:4px">${S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP'}</div><div class="sec">Perk Points</div><div style="font:400 28px Audiowide;color:var(--am)">${S.pts}</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks</button><div class="sec">Cards · ${Object.keys(S.cards || {}).length} / ${CARDS.length}</div><div class="achl">${CARDS.filter(c => S.cards && S.cards[c.k]).map(c => `<span class="ok">◆</span><span>${c.n} · ${c.d}</span>`).join('')}<span class="no">◇</span><span class="no">${CARDS.length - Object.keys(S.cards || {}).length} more · Three-star missions to earn</span></div><div class="sec">Feats · ${ACH.filter(a => S.ach && S.ach[a.k]).length} / ${ACH.length}</div><div class="achl chips">${ACH.map(a => `<span class="${S.ach && S.ach[a.k] ? 'ok' : ''}" title="${a.d}">${a.n}</span>`).join('')}</div><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / 45 · Gauntlet Best ${fmt(S.gauntlet || 0)}</div>`;
+    L.innerHTML = `<div class="sec">Call Sign</div><input type="text" id="pName" maxlength="14" value="${(S.name || '').replace(/"/g, '')}"><div class="sec">Pilot Level ${S.lv}</div><div class="xpbar"><i style="width:${S.lv >= MAX_LV ? 100 : S.xp / need * 100}%"></i></div><div class="mu" style="font-size:13px;margin-top:4px">${S.lv >= MAX_LV ? 'Max Level' : fmt(S.xp) + ' / ' + fmt(need) + ' XP'}</div><div class="sec">Perk Points</div><div style="font:400 28px Audiowide;color:var(--am)">${S.pts}</div><button class="btn sm" style="margin-top:10px;width:100%" id="respec">Reset Perks</button><div class="sec">Cards · ${Object.keys(S.cards || {}).length} / ${CARDS.length}</div><div class="achl">${CARDS.filter(c => S.cards && S.cards[c.k]).map(c => `<span class="ok">◆</span><span>${c.n} · ${c.d}</span>`).join('')}<span class="no">◇</span><span class="no">${CARDS.length - Object.keys(S.cards || {}).length} more · Three-star missions to earn</span></div><div class="sec">Feats · ${ACH.filter(a => S.ach && S.ach[a.k]).length} / ${ACH.length}</div><div class="achl chips">${ACH.map(a => `<span class="${S.ach && S.ach[a.k] ? 'ok' : ''}" title="${a.d}">${a.n}</span>`).join('')}</div><div class="sec">Service Record</div><div class="mu" style="font-size:13px">Stars ${Object.values(S.stars).reduce((a, b) => a + b, 0)} / ${MISSIONS.flat().length * 3} · Gauntlet Best ${fmt(S.gauntlet || 0)}</div>`;
     $('pName').addEventListener('change', e => { S.name = e.target.value.trim().slice(0, 14) || 'Pilot'; save(); refreshTop() });
     $('respec').addEventListener('click', () => { let n = 0; for (const k in S.perks) n += S.perks[k]; S.perks = {}; S.pts += n; save(); renderHangar(); toast(n ? n + ' Points Returned' : 'No Perks to Reset') });
     R.innerHTML = '<div class="perkgrid">' + Object.entries(PERKS).map(([b, br]) => `<div class="pcol"><h4 style="color:${br.col}">${br.name} · ${branchPts(b)}</h4>` + br.list.map(p => { const r = perk(p.k), max = r >= p.max, lock = branchPts(b) < p.req, can = !max && !lock && S.pts > 0; return `<button class="perk${max ? ' max' : ''}${lock ? ' lock' : ''}${can ? ' can' : ''}" data-perk="${b}:${p.k}"><b>${p.name} ${r}/${p.max}</b><span>${p.d}${lock ? '<br>Needs ' + p.req + ' Points in ' + br.name : ''}</span></button>` }).join('') + '</div>').join('') + '</div>';
@@ -371,7 +372,7 @@ $('pSet').addEventListener('click', openSettings);
 $('pQuit').addEventListener('click', () => { pauseGame(false); G.failT = 0; P.alive = false; showResult(false) });
 $('rRetry').addEventListener('click', () => { NEXT_RUN = { elite: G.elite, defend: G.defend, mod: G.mod }; launch(G.mode, G.sec, G.idx) });
 $('rHangar').addEventListener('click', () => { $('result').classList.remove('on'); show('hangar') });
-$('rNext').addEventListener('click', () => { let s = G.sec, i = G.idx + 1; if (i > 4) { s++; i = 0 } opsSec = s; opsSel = i; launch('mission', s, i) });
+$('rNext').addEventListener('click', () => { let s = G.sec, i = G.idx + 1; if (i >= MISSIONS[s].length) { s++; i = 0 } opsSec = s; opsSel = i; launch('mission', s, i) });
 // touch buttons fire on press (no tap delay); the canvas drag keeps working under other fingers
 for (const [id, k] of [['aBomb', 'bomb'], ['aRoll', 'roll'], ['aOd', 'od']]) $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); IN[k] = true; unlockAudio() });
 

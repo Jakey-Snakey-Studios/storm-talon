@@ -671,7 +671,7 @@ function spawnAir(type, x, z, path, o = {}) {
   const hp = f.hp * toughK(f.hp) * (.75 + dK * .35) * (o.hpK || 1) * helpHp() * (1 + 1.2 * (G.kit || 0)); // tougher as your kit grows (up to 2.2x)
   const e = { air: true, type, f, m, mats, x, z, y: AIR + .4, sx: x, sz: z, vx: 0, vz: 0, hp, hpMax: hp, r: f.r * (o.sc || 1), t: 0, fireT: rnd(.3, .9) / M.sqrt(dK), alive: true, path, o, bank: 0, flashT: 0, val: f.val, xp: f.xp, ph: 0, ang: 0 };
   m.position.set(x, e.y, z); if (m.userData.jet) instTag(m); ENEMIES.push(e); G.spawned++;
-  if (type !== 'drone' && type !== 'dart' && !SHOWCASE && M.random() < [.22, .32, .42][G.sec] + .15 * (G.kit || 0)) giveShield(e);
+  if (type !== 'drone' && type !== 'dart' && !SHOWCASE && M.random() < [.22, .32, .42, .46, .5, .54][G.sec] + .15 * (G.kit || 0)) giveShield(e);
   return e;
 }
 // Shared planes (0.9.9, iPad mini draw calls): every enemy jet of one type and paint is drawn as one InstancedMesh per

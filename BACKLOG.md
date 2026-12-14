@@ -11,7 +11,7 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 ## P2 (Jacob Asked)
 - [x] "couldn't you make them better in blender" / "Yes, do all 7" (Dec 13): the 8 enemy jets in play remade in Blender: missiles, markings, baked shading (0.18.0)
 - [x] "I can't slide this on PC to see the rest of the ships" (Dec 13): mouse drag and wheel on the hangar strips (0.18.0)
-- [ ] Void Ace warship hulls (Requiem, Ash drone warship, pirate carrier) as Storm Talon boss ships: shared by Jacob, not started
+- [x] Void Ace warship hulls (Requiem, Ash drone warship, pirate carrier) as Storm Talon boss ships: The Sky Fleet, three new sectors (Open Ocean, Capital City, The Black Site) of five missions plus a warship boss each (0.19.0). Jacob's playtest Dec 13: the boss fight was "very good and balanced while still long and challenging". Not yet checked on a real device
 - [x] "unlock everything so I can test it all ... max graphics" (Dec 13): ?unlock local test switch
 - [x] "hornet is backwards, mantis jet floating" (Dec 13): fixed (0.12.0)
 - [x] "add a short tutorial sequence at the start ... bomb" (Dec 13): First Light Nova Storm tutorial (0.12.0)

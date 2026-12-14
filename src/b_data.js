@@ -76,6 +76,12 @@ const SECTORS = [
   { name: 'Coastline', biome: 'coast', d: 'Islands, beaches and their navy.', boss: 'Leviathan Battleship' },
   { name: 'Badlands', biome: 'desert', d: 'Canyons, oil fields and armour.', boss: 'The Black Talon' },
   { name: 'Frostline', biome: 'arctic', d: 'Frozen sea and their last fortress.', boss: 'The Iron Crown' },
+  // 0.19.0 The Sky Fleet (Jacob: "new stages for the 3 bosses, a new set of zones and terrains to match them"; then "the same as the other zones.
+  // 5 levels of combat and a 6th boss"): three more sectors, each on its own land (c_world ZONES; every mission names its zone) and each ending in one
+  // of Earth's secret airborne warships, the Void Ace hulls repainted. biome here is the zone's base biome.
+  { name: 'Open Ocean', biome: 'coast', d: 'Deep water and their flying carrier.', boss: 'EDS Valiant' },
+  { name: 'Capital City', biome: 'coast', d: 'Their capital and its flagship.', boss: 'Requiem' },
+  { name: 'The Black Site', biome: 'desert', d: 'Burning hills and their last weapon.', boss: 'Project Ash' },
 ];
 const MISSIONS = [
   [
@@ -98,6 +104,30 @@ const MISSIONS = [
     { n: 'Glacier Gate', d: 'Break the outer guns of the fortress.', real: 'glacier', len: 155, diff: 2.7, obj: { k: 'combo', v: 15, t: 'Reach a x15 Combo' } },
     { n: 'Aurora', d: 'Their best aces fly tonight.', real: 'aurora', len: 160, diff: 2.85, obj: { k: 'air', v: 70, t: 'Down 70 Aircraft' } },
     { n: 'The Iron Crown', d: 'Destroy their command fortress.', real: 'ironcrown', len: 130, diff: 3, boss: 'crown', obj: { k: 'hits', v: 4, t: 'Take 4 Hits or Fewer' } },
+  ],
+  [
+    { n: 'Blue Water', d: 'Their fleet gathers far out at sea.', biome: 'ocean', len: 140, diff: 3.1, obj: { k: 'boats', v: 10, t: 'Sink 10 Boats' } },
+    { n: 'Picket Line', d: 'Their fighters screen the fleet.', biome: 'ocean', len: 155, diff: 3.18, obj: { k: 'air', v: 70, t: 'Down 70 Aircraft' } },
+    { n: 'Island Guns', d: 'Silence the guns on the reefs.', biome: 'ocean', len: 145, diff: 3.26, obj: { k: 'ground', v: 20, t: 'Destroy 20 Ground Targets' } },
+    { n: 'Deep Patrol', d: 'Hunt them across the open sea.', biome: 'ocean', len: 150, diff: 3.34, obj: { k: 'combo', v: 16, t: 'Reach a x16 Combo' } },
+    { n: 'Carrier Group', d: 'Sink the escorts around the carrier.', biome: 'ocean', len: 155, diff: 3.42, obj: { k: 'boats', v: 14, t: 'Sink 14 Boats' } },
+    { n: 'Valiant', d: 'Bring down their flying carrier.', biome: 'ocean', len: 120, diff: 3.5, boss: 'carrier', bossN: 'EDS Valiant', obj: { k: 'hits', v: 5, t: 'Take 5 Hits or Fewer' } },
+  ],
+  [
+    { n: 'Outer Districts', d: 'Fight through the edge of the city.', biome: 'city', len: 145, diff: 3.58, obj: { k: 'ground', v: 26, t: 'Destroy 26 Ground Targets' } },
+    { n: 'Skyline', d: 'Their interceptors rise from the towers.', biome: 'city', len: 160, diff: 3.66, obj: { k: 'air', v: 75, t: 'Down 75 Aircraft' } },
+    { n: 'River Crossing', d: 'Sink the gunboats on the river.', biome: 'city', len: 145, diff: 3.74, obj: { k: 'boats', v: 6, t: 'Sink 6 Boats' } },
+    { n: 'Rooftops', d: 'Run the streets under heavy flak.', biome: 'city', len: 150, diff: 3.82, obj: { k: 'combo', v: 18, t: 'Reach a x18 Combo' } },
+    { n: 'Government Quarter', d: 'Break the last guns before the flagship.', biome: 'city', len: 155, diff: 3.9, obj: { k: 'ground', v: 32, t: 'Destroy 32 Ground Targets' } },
+    { n: 'Requiem', d: 'Their flagship guards the capital.', biome: 'city', len: 125, diff: 3.98, boss: 'requiem', bossN: 'Requiem', obj: { k: 'hits', v: 4, t: 'Take 4 Hits or Fewer' } },
+  ],
+  [
+    { n: 'Ash Fields', d: 'Cross the burning hills.', biome: 'ash', len: 145, diff: 4.06, obj: { k: 'ground', v: 26, t: 'Destroy 26 Ground Targets' } },
+    { n: 'Fuel Line', d: 'Burn the fuel that feeds the site.', biome: 'ash', len: 145, diff: 4.14, obj: { k: 'fuel', v: 10, t: 'Destroy 10 Fuel Tanks' } },
+    { n: 'Lava Run', d: 'Fly low through the fire.', biome: 'ash', len: 150, diff: 4.22, obj: { k: 'combo', v: 20, t: 'Reach a x20 Combo' } },
+    { n: 'Hive Wings', d: 'They fly our own shapes against us.', biome: 'ash', len: 160, diff: 4.3, obj: { k: 'air', v: 80, t: 'Down 80 Aircraft' } },
+    { n: 'The Vaults', d: 'Break open the Black Site.', biome: 'ash', len: 155, diff: 4.38, obj: { k: 'ground', v: 32, t: 'Destroy 32 Ground Targets' } },
+    { n: 'Project Ash', d: 'They built it from our dead. End it.', biome: 'ash', len: 130, diff: 4.46, boss: 'ash', bossN: 'Project Ash', obj: { k: 'hits', v: 4, t: 'Take 4 Hits or Fewer' } },
   ],
 ];
 
@@ -233,7 +263,31 @@ const STORY = [
     { s: ['HIVE', 'Icebreakers keep their fortress fed. Sink them.'], m: ['EARTH', 'Convoy hit. We are losing the icebreakers.'], b: ['EARTH', 'Last ship carries the reactor cores. Protect it.'], w: ['EARTH', 'Convoy gone. The fortress is on its own.'] },
     { s: ['EARTH', 'Hold the gate. Nothing gets through.'], m: ['HIVE', 'The gate weakens. Keep striking.'], b: ['EARTH', 'It is at the gate. All guns on it.'], w: ['HIVE', 'The gate is open.'] },
     { s: ['EARTH', 'Every pilot we have left. Take off.'], m: ['HIVE', 'Their finest. Still not enough.'], b: ['EARTH', 'Lead flight engaging. Good luck, everyone.'], w: ['EARTH', 'All flights down. Overwatch is alone up here.'] },
-    { s: ['HIVE', 'The Iron Crown. Break it and this world is ours.'], m: ['EARTH', 'Crown, it is coming. Seal the doors.'], b: ['EARTH', 'All Crown batteries. We do not surrender.'], w: ['HIVE', 'It is done. Rest now, little one.'] },
+    { s: ['HIVE', 'The Iron Crown. Break it and this world is ours.'], m: ['EARTH', 'Crown, it is coming. Seal the doors.'], b: ['EARTH', 'All Crown batteries. We do not surrender.'], w: ['HIVE', 'The Crown has fallen. Yet their sky still fills.'] },
+  ],
+  [
+    { s: ['HIVE', 'The Crown has fallen, yet their sky fills. Look up.'], m: ['EARTH', 'This is Halloran. The fleet is airborne. All of it.'], b: ['EARTH', 'Hold the sea lanes.'], w: ['HIVE', 'Their boats burn. The fleet moves on.'] },
+    { s: ['EARTH', 'Fighters up. Screen the fleet.'], m: ['HIVE', 'So many wings. So little time.'], b: ['EARTH', 'Keep them off the carrier.'], w: ['HIVE', 'Their screen is thin now.'] },
+    { s: ['HIVE', 'Guns on every reef. They wait for us.'], m: ['EARTH', 'Island batteries, open fire.'], b: ['EARTH', 'Hold the reefs.'], w: ['HIVE', 'The reefs are quiet.'] },
+    { s: ['EARTH', 'The scout is in open water. Hunt it.'], m: ['HIVE', 'Fast and low. Never stop.'], b: ['EARTH', 'Close the net.'], w: ['HIVE', 'The net is broken.'] },
+    { s: ['EARTH', 'Valiant, launch everything. It is the last carrier we have.'], m: ['HIVE', 'Its escorts first. Then the deck.'], b: ['EARTH', 'Escorts, protect Valiant.'], w: ['HIVE', 'A carrier approaches. Be ready.'] },
+    { s: ['HIVE', 'A ship that carries ships. Break its deck.'], m: ['EARTH', 'Valiant, all fighters away.'], b: ['EARTH', 'Valiant, all batteries.'], w: ['HIVE', 'Their carrier is gone. Their capital is next.'] },
+  ],
+  [
+    { s: ['EARTH', 'All units, fall back to the capital.'], m: ['HIVE', 'Their city. Their last light.'], b: ['EARTH', 'Hold the outer districts.'], w: ['EARTH', 'Outer districts lost.'] },
+    { s: ['EARTH', 'Every interceptor we have. Get them up.'], m: ['HIVE', 'They rise from the towers.'], b: ['EARTH', 'Protect the skyline.'], w: ['HIVE', 'Their sky is empty.'] },
+    { s: ['EARTH', 'Gunboats, hold the river.'], m: ['HIVE', 'The river runs to their heart.'], b: ['EARTH', 'Do not let it cross.'], w: ['HIVE', 'The river is ours.'] },
+    { s: ['HIVE', 'Low between the towers, little one.'], m: ['EARTH', 'Rooftop guns, track it.'], b: ['EARTH', 'It is in the streets.'], w: ['HIVE', 'The streets are open.'] },
+    { s: ['EARTH', 'Requiem, rise. Cover the Quarter.'], m: ['HIVE', 'Their rulers hide here.'], b: ['EARTH', 'Last line. Hold.'], w: ['EARTH', 'Requiem is holding.'] },
+    { s: ['EARTH', 'Requiem rises over the capital. If it falls, the city falls.'], m: ['HIVE', 'Their flagship guards their heart.'], b: ['EARTH', 'Requiem, main battery. Fire on the scout.'], w: ['HIVE', 'The city is open. One ship remains.'] },
+  ],
+  [
+    { s: ['HIVE', 'A signal from the burning hills. Our own kind.'], m: ['EARTH', 'Black Site, seal the vaults.'], b: ['EARTH', 'Hold the ash fields.'], w: ['HIVE', 'The hills burn brighter.'] },
+    { s: ['HIVE', 'Their fuel runs to the site. Cut it.'], m: ['EARTH', 'Protect the fuel line.'], b: ['EARTH', 'Keep the tanks full.'], w: ['HIVE', 'The site is starving.'] },
+    { s: ['HIVE', 'Through the fire. Do not slow.'], m: ['EARTH', 'It is flying through the lava.'], b: ['EARTH', 'Nothing lives down there.'], w: ['HIVE', 'Something does.'] },
+    { s: ['EARTH', 'Launch the copies.'], m: ['HIVE', 'They fly our shapes. Hollow things.'], b: ['EARTH', 'Hive wings, engage.'], w: ['HIVE', 'Only echoes. Keep going.'] },
+    { s: ['HIVE', 'The vaults. Open them.'], m: ['EARTH', 'Wake the project.'], b: ['EARTH', 'Project Ash is cleared for launch.'], w: ['HIVE', 'They have woken something.'] },
+    { s: ['HIVE', 'They built it from our dead. End it.'], m: ['EARTH', 'Project Ash is engaging. Stay clear of it.'], b: ['HIVE', 'It wears our shape. Burn it.'], w: ['HIVE', 'It is done. This world is ours. Rest now, little one.'] },
   ],
 ];
 // overheard when something big goes up, and when you're hurt

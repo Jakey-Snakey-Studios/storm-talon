@@ -13,7 +13,8 @@ function startMission(sec, idx, mode = 'mission') {
   G.combo = 0; G.comboT = 0; G.best = 0; G.tookDmg = false; G.nextWave = 2.5; G.boss = null; G.bossDue = false; G.ending = false; G.endT = 0; G.failT = 0; G.won = false; G.waveN = 0; G.finale = false;
   G.bspd = [0, .82, 1, 1.12][S.set.diff] * (1 + (G.diff - 1) * .08); G.dmgK = .9 + G.diff * .15;
   clearEnemies(); clearFx(); beamsClear(); breakClear(); for (const k of PICKS) dropCrate(k); PICKS.length = 0; TIMERS.length = 0; if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null }
-  const biome = mode === 'gauntlet' ? ['coast', 'desert', 'arctic'][rint(0, 2)] : SECTORS[sec].biome;
+  if (mode !== 'gauntlet' && SKY[m.boss]) loadWarship(m.boss).catch(e => console.warn('warship', e)); // a sky warship mission: fetch the hull while you fly
+  const biome = mode === 'gauntlet' ? ['coast', 'desert', 'arctic'][rint(0, 2)] : m.biome || SECTORS[sec].biome; // Sky Fleet missions each have their own zone
   W.spd = 7; W.seaT = m.boss === 'levi' ? m.len * 7 - 80 : 1e9; W.bias = m.obj.k === 'boats' ? -.12 : 0; W.landT = m.boss === 'crown' ? m.len * 7 - 60 : 1e9;
   resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), mode === 'mission' && m.real && REAL.cache[m.real] ? M.ceil(M.max(0, gZ(FIELD.hz)) + 8) : 0, mode === 'mission' && m.real ? REAL.cache[m.real] || null : null); // real land starts below the screen's bottom edge (Jacob: "the stage start terrain is cut off")
   // 0.9.6: only the strips near the start get targets now; the rest arrive as each new strip is built, so the opening
@@ -81,7 +82,7 @@ function placeTown(t0, r) {
   // cluster in the fields when the road is off screen), small sheds behind them, and now and then a fuel tank.
   if (!G.mis || t0 < 30) return;
   if (W.real && t0 < W.real.len) return; // the real town went in first (populate)
-  const lim = FIELD.vw / 2 / FIELD.k, blocks = 2 + (r() < .45 ? 1 : 0), road = W.biome !== 'arctic';
+  const lim = FIELD.vw / 2 / FIELD.k, blocks = 2 + (r() < .45 ? 1 : 0) + (W.B.town || 0), road = W.biome !== 'arctic';
   const near = []; for (const e of ENEMIES) if (e.alive && !e.air && M.abs(e.tz - t0 - CL / 2) < CL) near.push(e); // no building on top of another, or on a base
   const ok = (x, tz, rr = 5.6) => !isWater(x, tz) && !isWater(x + 3, tz) && !isWater(x - 3, tz) && M.abs(x) < lim + 5 && !near.some(e => (e.x - x) ** 2 + (e.tz - tz) ** 2 < (e.bld ? rr * (e.bs || 1) : 4.5) ** 2);
   const put = (x, tz, rot, o) => { const e = spawnBuilding(x, tz, rot, o); if (e) near.push(e) };
@@ -129,6 +130,7 @@ function populate(t0) {
   for (let k = 0; k < 30 && placed < want; k++) {
     const x = (r() - .5) * (FIELD.vw + 20) / FIELD.k * .9, tz = t0 + r() * CL;
     if (isWater(x, tz)) {
+      if (W.B.lava) continue; // the Black Site's lava carries no boats
       if (M.abs(x) > FIELD.vw / 2 / FIELD.k + 2) continue;
       if (!isWater(x, tz + 6) || !isWater(x, tz - 6)) continue;
       const q = r(); const type = q < .15 && dK > 1.2 ? 'cargo' : q < .5 ? 'gunboat' : 'boat';
@@ -274,13 +276,13 @@ function updateCombo(dt) { if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0
 
 // ================= boss fights =================
 function warnBoss() {
-  msg('WARNING', G.mis.boss === 'levi' ? 'Leviathan Battleship' : G.mis.boss === 'vex' ? 'The Black Talon' : 'The Iron Crown', 3);
+  msg('WARNING', G.mis.bossN ? G.mis.bossN : G.mis.boss === 'levi' ? 'Leviathan Battleship' : G.mis.boss === 'vex' ? 'The Black Talon' : 'The Iron Crown', 3);
   sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3);
   MUS.play(bossMus(0)); setTimeoutG(() => spawnBoss(G.mis.boss), 3);
 }
 function mkPart(o) { return Object.assign({ alive: true, hp: 100, hpMax: 100, r: 2, lx: 0, lz: 0, sx: 0, sz: 0, fireT: rnd(1, 2), on: true, m: null, flashT: 0, mats: [] }, o) }
 function spawnBoss(kind) {
-  if (kind === 'levi') return spawnCrawl('warship'); if (kind === 'crown') return spawnCrawl('fortress');
+  if (kind === 'levi') return spawnCrawl('warship'); if (kind === 'crown') return spawnCrawl('fortress'); if (SKY[kind]) return spawnSky(kind);
   const B = { kind, t: 0, x: 0, z: -FIELD.hz - 30, parts: [], core: null, ground: kind !== 'vex', name: SECTORS[G.sec].boss, ph: 0, dead: false };
   const root = new THREE.Group(); scene.add(root); G.bossObj = root; B.root = root;
   // Jacob: "the boss needs to have way more hp he went down in 4 seconds" (maxed kit). Bosses now grow with your kit:
@@ -321,20 +323,23 @@ function spawnBoss(kind) {
 function bossTarget() { const B = G.boss; if (!B) return null; const p = B.parts.find(p => p.alive) || (B.core.alive && B.core.on ? B.core : null); return p }
 function updateBoss(dt) {
   const B = G.boss; if (!B) return; B.t += dt; const dK = G.diff;
-  const stopZ = B.kind === 'vex' ? -FIELD.hz * .42 : -FIELD.hz * .36;
+  const stopZ = B.stopZ ?? (B.kind === 'vex' ? -FIELD.hz * .42 : -FIELD.hz * .36);
+  if (B.dead && B.sky) { if (B.sink) breakTick(B, dt); else { B.root.rotation.z += dt * .04; B.root.position.y -= dt * .3 } return } // sky warships: burn, then break in two and fall
   if (B.dead && B.crawl && B.sea && B.sink && B.splitZ !== undefined) { breakTick(B, dt); return }
   if (B.dead && B.crawl) { if (B.sink) { B.root.position.y -= dt * (B.sea ? 1.6 : .4); B.root.rotation.z += dt * (B.sea ? .05 : .01); B.root.rotation.x += dt * .02 } if (B.csh) { scene.remove(B.csh); B.csh = null } for (const p of B.parts) if (p.bm) p.bm.m.visible = false; return }
   if (B.dead) { B.z += 6 * dt; B.root.rotation.z += dt * .2; if (M.random() < .35) { const x = B.x + rnd(-10, 10) * B.k, z = B.z + rnd(-8, 8) * B.k; boom(x, B.y + 1, z, rnd(.8, 1.6) * B.k, B.ground ? 1 : 0); sfx('boom', .4, rnd(.8, 1.2), .08) } return }
   if (B.crawl) crawlMove(B, dt); else B.z = lerp(B.z, stopZ, M.min(1, dt * .5));
   if (B.kind === 'crown') W.spd = lerp(W.spd, B.z > stopZ - 4 ? 0 : 7, M.min(1, dt));
   if (B.kind === 'levi') { W.spd = lerp(W.spd, 3, M.min(1, dt)); B.x = M.sin(B.t * .25) * 5 }
+  if (B.sky) { B.x = M.sin(B.t * .21) * FIELD.hx * .22; B.root.rotation.z = -M.cos(B.t * .21) * .035;
+    if (M.random() < dt * 6) { const d = B.parts.filter(p => !p.alive); if (d.length) { const p = pick(d); smoke(p.sx, AIR - .5, p.sz, 1, 2) } } } // broken gun mounts keep burning
   if (B.kind === 'vex') B.x = M.sin(B.t * .4) * (FIELD.hx - 10) * (B.ph >= 1 ? 1 : .6);
   const bx = B.ground ? gX(B.x) : B.x, bz = B.ground ? gZ(B.z) : B.z;
   B.root.position.set(bx, B.y, bz);
   if (B.kind === 'vex') B.root.rotation.z = -M.cos(B.t * .4) * .12;
-  if (B.ground) SOFT.once({ x: bx, y: .15, z: bz + 2, s: 30 * B.k, sx: .6, f: 0, r: 0, g: 0, b: 0, a: .3 }); else shadowOf(B.x, B.z, 22 * B.k);
+  if (B.ground) SOFT.once({ x: bx, y: .15, z: bz + 2, s: 30 * B.k, sx: .6, f: 0, r: 0, g: 0, b: 0, a: .3 }); else shadowOf(B.x, B.z, B.shw || 22 * B.k);
   const alive = B.parts.filter(p => p.alive).length;
-  if (!B.core.on && (B.crawl ? !B.parts.some(p => p.alive && p.gen) && B.z >= B.zEnd - 1 && alive <= (B.mini ? 2 : 4) : alive <= (B.kind === 'crown' ? 2 : B.kind === 'levi' ? 2 : 0))) { B.core.on = true; B.ph = 1; if (B.crawl && B.kind !== 'tank') crewRadio('r1', .8); msg('CORE EXPOSED', 'Hit the Centre', 1.6); sfx('alert', .6) }
+  if (!B.core.on && (B.crawl ? !B.parts.some(p => p.alive && p.gen) && B.z >= B.zEnd - 1 && alive <= (B.mini ? 2 : 4) : alive <= (B.kind === 'crown' ? 2 : B.kind === 'levi' ? 2 : B.sky ? 1 : 0))) { B.core.on = true; B.ph = 1; if (B.crawl && B.kind !== 'tank') crewRadio('r1', .8); msg('CORE EXPOSED', 'Hit the Centre', 1.6); sfx('alert', .6) }
   if (B.core.on && B.core.hp < B.core.hpMax * .45 && B.ph < 2) { B.ph = 2; if (B.kind === 'vex') { const nb = mkPart({ lx: 0, lz: 9, hp: 700 * (B.core.hpMax / 3400), hpMax: 700 * (B.core.hpMax / 3400), r: 2.4, beam: 1, bw: 1.1 }); B.parts.push(nb); msg('NOSE CANNON', 'Shoot the nose', 1.6) } msg('ENRAGED', '', 1.2); setTimeoutG(() => comms(...pick(CHATTER.boss), 1), 1.4); if (B.kind !== 'levi') for (let i = 0; i < 4; i++) setTimeoutG(() => spawnAir('drone', (i - 1.5) * 7, -FIELD.hz - 4, 'line', { v: 9 }), i * .3) }
   for (const pt of [...B.parts, B.core]) {
     const py = pt.y ?? B.y; if (B.ground) { proj(bx + pt.lx, py, bz + pt.lz); pt.sx = PJ.sx; pt.sz = PJ.sz } else { pt.sx = bx + pt.lx; pt.sz = bz + pt.lz }
@@ -353,14 +358,15 @@ function updateBoss(dt) {
       else { if (B.cs % 3 === 0) ring(x, z, 16, 10, 2, 1.25, B.t); else fan(x, z + 2, 5, .7, 14, 1, 1.25); pt.fireT = 1.3 }
       if (B.kind === 'vex' && B.ph >= 1) for (let i = 0; i < 6; i++) setTimeoutG(() => { if (G.boss) eShot(x, z, B.t * 2.4 + i * .5, 11, 5, 1.15) }, i * .08);
     } else {
-      if (B.kind === 'vex') { const a = aimAt(x, z); for (let i = 0; i < 3; i++) setTimeoutG(() => { if (pt.alive) fan(pt.sx, pt.sz, 3, .35, 17, 4, 1.2, a) }, i * .12); pt.fireT = 1.6 }
+      if (pt.hangar) { hangarLaunch(B, pt); pt.fireT = B.ph >= 1 ? 3.6 : 5 }
+      else if (B.kind === 'vex') { const a = aimAt(x, z); for (let i = 0; i < 3; i++) setTimeoutG(() => { if (pt.alive) fan(pt.sx, pt.sz, 3, .35, 17, 4, 1.2, a) }, i * .12); pt.fireT = 1.6 }
       else if (pt.main) { const a = aimAt(x, z); for (let i = 0; i < 3; i++) setTimeoutG(() => { if (!pt.alive) return; fan(pt.sx, pt.sz, 3, .32, 12, 2, 1.9, a + rnd(-.05, .05)); muzzle(pt.sx, AIR + .5, pt.sz + 2, 0, 3, 1, .7, .3); sfx('cannon', .55, .7, .05); camKick(.06) }, i * .22); pt.fireT = 2.6 }
       else if (pt.ringer || (B.kind === 'crown' && B.parts.indexOf(pt) % 2)) { ring(x, z, 8, 9, 3, 1.15, B.t); pt.fireT = 2.2 }
       else { fan(x, z, 2, .15, 14, 0, 1.15); pt.fireT = rnd(1.4, 2.2) }
     }
   }
   // boss body ramming
-  if (!B.ground && P.alive && M.abs(P.x - B.x) < 9 && M.abs(P.z - B.z) < 5) damagePlayer(25);
+  if (!B.ground && !B.sky && P.alive && M.abs(P.x - B.x) < 9 && M.abs(P.z - B.z) < 5) damagePlayer(25);
 }
 function bossShotTest(p) {
   const B = G.boss; if (!B || B.dead) return;
@@ -390,11 +396,11 @@ function hitPart(B, pt, d) {
 function bossDown() {
   const B = G.boss; B.dead = true; $('boss').style.display = 'none';
   msg('TARGET DESTROYED', B.name, 2.4); sfx('nuke', 1); sfx('impact', .8); sfx('sub', .7, .8, .2); addTrauma(1); buzz(3); slowMo(.25, 1.1); screenFlash(.9, '#fff0cc'); camPunch(1);
-  if (B.crawl) crawlDown(B); else for (let i = 0; i < 14; i++) setTimeoutG(() => { boom((B.ground ? gX(B.x) : B.x) + rnd(-10, 10), B.y + 1, (B.ground ? gZ(B.z) : B.z) + rnd(-8, 8), rnd(1, 2.2), B.ground ? 1 : 0); sfx('boom', .5, rnd(.7, 1.1), .02); addTrauma(.2) }, i * .14);
+  if (B.crawl || B.sky) crawlDown(B); else for (let i = 0; i < 14; i++) setTimeoutG(() => { boom((B.ground ? gX(B.x) : B.x) + rnd(-10, 10), B.y + 1, (B.ground ? gZ(B.z) : B.z) + rnd(-8, 8), rnd(1, 2.2), B.ground ? 1 : 0); sfx('boom', .5, rnd(.7, 1.1), .02); addTrauma(.2) }, i * .14);
   const rk = B.mini ? .4 : 1; G.score += M.round(20000 * rk); G.cr += M.round(2500 * P.st.cr * (1 + G.sec * .5) * rk); G.xp += M.round((400 + G.sec * 200) * rk);
   G.cr += M.round(1280 * P.st.cr * rk);
   clearShots(0, 0, 0, true);
-  setTimeoutG(() => { if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null } beamsClear(); G.boss = null; W.spd = 7; missionWon() }, B.crawl ? (B.sea ? 8.5 : 5.6) : 3.4); // sea giants: time to watch the ship break up
+  setTimeoutG(() => { if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null } beamsClear(); G.boss = null; W.spd = 7; missionWon() }, B.sky ? 8 : B.crawl ? (B.sea ? 8.5 : 5.6) : 3.4); // sea giants: time to watch the ship break up
 }
 // ================= results =================
 function missionWon() {
@@ -426,7 +432,7 @@ function showResult(won) {
   const crGot = M.round(G.cr * keepK + starBonus + (won ? 300 + G.idx * 120 + G.sec * 300 : 0));
   const xpGot = M.round(G.xp * keepK + (won ? 120 + G.sec * 80 : 0));
   S.cr += crGot;
-  if (!gauntlet && won) { S.stars[key] = M.max(prev, stars); const nx = G.idx + 1; if (nx < 5) S.prog[G.sec] = M.max(S.prog[G.sec] || 0, nx); else if (G.sec < 2) { S.prog[G.sec] = 5; S.prog[G.sec + 1] = M.max(S.prog[G.sec + 1] || 0, 0) } }
+  if (!gauntlet && won) { S.stars[key] = M.max(prev, stars); const nx = G.idx + 1; if (nx < MISSIONS[G.sec].length) S.prog[G.sec] = M.max(S.prog[G.sec] || 0, nx); else { S.prog[G.sec] = M.max(S.prog[G.sec] || 0, nx); if (G.sec < SECTORS.length - 1) S.prog[G.sec + 1] = M.max(S.prog[G.sec + 1] || 0, 0) } }
   const rk0 = gauntlet ? rivRank() : 0; if (gauntlet) S.gauntlet = M.max(S.gauntlet || 0, G.score);
   const rivMsg = gauntlet ? rivTick(true) : '', rk1 = gauntlet ? rivRank() : 0;
   S.tut = 1;
@@ -451,7 +457,7 @@ function showResult(won) {
     bar.style.transition = 'none'; bar.style.width = (S.lv > lv0 ? 0 : lv0 >= MAX_LV ? 100 : xp0 / xpNeed(lv0) * 100) + '%'; void bar.offsetWidth; bar.style.transition = '';
     setTimeout(() => { bar.style.width = to }, S.set.rmo ? 0 : 900); }
   $('rLvUp').style.display = S.lv > lv0 ? 'block' : 'none'; if (S.lv > lv0) $('rLvUp').textContent = 'Level ' + S.lv + ' · ' + (S.lv - lv0 > 1 ? (S.lv - lv0) + ' Perk Points' : 'Perk Point') + ' Earned';
-  const canNext = won && !gauntlet && (G.idx < 4 || G.sec < 2);
+  const canNext = won && !gauntlet && (G.idx < MISSIONS[G.sec].length - 1 || G.sec < SECTORS.length - 1);
   $('rNext').style.display = canNext ? '' : 'none';
   $('result').classList.add('on'); $('hud').classList.remove('on');
   MUS.play('shiny-tech');
@@ -533,6 +539,48 @@ function crawlMove(B, dt) {
   }
   for (const pt of B.parts) if (pt.alive && pt.gen) FXA.once({ x: pt.sx, y: AIR - .5, z: pt.sz, s: 4.5 + M.sin(B.t * 5 + pt.lx) * .8, f: PX.glow, r: .3, g: .7, b: 1, a: .55 });
 }
+// ---- 0.19.0 sky warships (Jacob: "make more levels for them"): the three Void Ace hulls Meshy made on Dec 13 (Requiem,
+// the Ash drone warship, the pirate carrier), each the boss of a new sixth mission in its sector. They fly low, just under
+// you, nose toward you, and fight like the Black Talon: break the guns, then the core; then the hull breaks in two and falls.
+// Parts sit on the hull in hull units: u runs stern (-1) to nose (+1), v across (1 = half a hull length). [type, v, u, hp, ringer]
+const SKY = {
+  carrier: { f: 'pircarrier', L: 52, parts: [['hangar', 0, .84, 900], ['gun', -.2, .46, 380, 1], ['gun', .2, .46, 380], ['gun', -.2, -.1, 380], ['gun', .2, -.1, 380, 1], ['ring', 0, .26, 420], ['beam', -.14, -.84, 650], ['beam', .14, -.84, 650]], core: [-.3, 2800] },
+  requiem: { f: 'requiem', L: 60, parts: [['main', 0, .42, 520], ['main', 0, .22, 520], ['main', 0, .03, 520], ['main', 0, -.15, 520], ['ring', 0, -.47, 450], ['gun', 0, .76, 380], ['beam', -.12, -.86, 700], ['beam', .12, -.86, 700]], core: [-.32, 3200] },
+  ash: { f: 'ashwar', L: 46, parts: [['beam', -.48, -.2, 750], ['beam', .48, -.2, 750], ['ring', 0, .3, 450], ['ring', 0, -.52, 450], ['main', 0, .78, 520], ['gun', -.28, .16, 400], ['gun', .28, .16, 400]], core: [-.05, 3600] },
+};
+const WSHIP = {};
+function loadWarship(k) {
+  const D = SKY[k]; if (WSHIP[D.f]) return WSHIP[D.f];
+  return WSHIP[D.f] = loadGlb('models/warships/' + D.f + '.glb').then(g => {
+    const seen = new Set();
+    g.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true;
+      // phones and tablets: the 1024 px maps drawn down to 512 (studio rule: phone textures 512 px or less)
+      if (IS_TOUCH) for (const key of ['map', 'normalMap', 'metalnessMap', 'roughnessMap']) { const t = o.material[key]; if (!t || seen.has(t) || !t.image || t.image.width <= 512) continue; seen.add(t);
+        const c = document.createElement('canvas'); c.width = c.height = 512; c.getContext('2d').drawImage(t.image, 0, 0, 512, 512); t.image = c; t.needsUpdate = true } });
+    D.g = g; return g });
+}
+function spawnSky(kind) {
+  const D = SKY[kind];
+  if (!D.g) { G.bossDue = true; loadWarship(kind).then(() => { if (G.on && !G.boss) spawnSky(kind) }).catch(e => { console.warn('warship', e); if (G.on && !G.boss) spawnBoss('vex') }); return }
+  const L = M.min(D.L, FIELD.h * .78), root = new THREE.Group(); scene.add(root); G.bossObj = root;
+  const hull = D.g.clone(true); hull.scale.setScalar(L / 1.9); root.add(hull); hull.updateMatrixWorld(true);
+  // flattened to 2.4 units deep (the camera looks straight down, so it doesn't show): at full depth the hull sank into hills and snow
+  let bb = new THREE.Box3().setFromObject(hull); hull.scale.y *= M.min(1, 2.4 / (bb.max.y - bb.min.y)); hull.updateMatrixWorld(true); bb = new THREE.Box3().setFromObject(hull);
+  hull.position.y = -bb.max.y; // the deck top sits at the root, just under your flight level
+  const B = { kind, sky: 1, t: 0, x: 0, z: -FIELD.hz - L / 2 - 6, parts: [], core: null, ground: false, name: (G.mis && G.mis.bossN) || SECTORS[G.sec].boss, ph: 0, dead: false,
+    k: 1, y: AIR - .4, root, hullL: L, splitZ: 0, front: L / 2, stopZ: -FIELD.hz + L / 2 + 1.5, shw: L * .45 };
+  const hpK = (.8 + G.diff * .35) * 2.4 * (1 + 4 * (G.kit || 0));
+  for (const [t, v, u, hp, rg] of D.parts) B.parts.push(mkPart({ lx: v * L / 2, lz: u * L / 2, hp: hp * hpK, hpMax: hp * hpK, r: t === 'hangar' ? 3.4 : t === 'main' ? 2.6 : t === 'beam' ? 2.4 : 2,
+    main: t === 'main' ? 1 : 0, beam: t === 'beam' ? 1 : 0, bw: .9, ringer: t === 'ring' || rg ? 1 : 0, hangar: t === 'hangar' ? 1 : 0 }));
+  B.core = mkPart({ lx: 0, lz: D.core[0] * L / 2, hp: D.core[1] * hpK, hpMax: D.core[1] * hpK, r: 4.4, on: false, m: hull }); hull.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) });
+  B.hpMax = B.parts.reduce((a, p) => a + p.hpMax, 0) + B.core.hpMax; metaBossSpawn(B, root);
+  G.boss = B; G.bossDue = false; $('boss').style.display = 'block'; $('bossN').textContent = B.name;
+}
+// the carrier's bow hangar launches a flight of fighters at you until you shut it
+function hangarLaunch(B, pt) {
+  const n = B.ph >= 1 ? 4 : 3; FXA.add({ x: pt.sx, y: AIR, z: pt.sz, life: .35, s0: 2, s1: 9, f0: pick(PX.ring2), r: 1, g: .7, b: .35, a0: .9, a1: 0 }); sfx('uiswoosh', .4, .6);
+  for (let i = 0; i < n; i++) setTimeoutG(() => { if (pt.alive && G.boss === B && !B.dead) spawnAir(i % 2 ? 'dart' : 'drone', pt.sx + (i - (n - 1) / 2) * 2.4, pt.sz + 1, 'line', { v: 12 }) }, i * .22);
+}
 function gmodelOf(k, len, kind = 'bld') { return skinModel(propProto(k, len).g.clone(true), kind) }
 function spawnCrawl(kind, mini) {
   const B = { kind, t: 0, x: 0, z: 0, parts: [], core: null, ground: true, name: '', ph: 0, dead: false, crawl: true, mini: !!mini, k: 1, holdT: 0, zv: 0, y: 0 };
@@ -566,7 +614,7 @@ function spawnCrawl(kind, mini) {
       B.name = SECTORS[G.sec].boss; coreHp = 1400;
     } else {
       gun(-3.5, 48 * f + 8, yd, 180); gun(3.5, 48 * f + 8, yd, 180); mainGun(0, 44, yd, 400, 6.5); beam(0, 30, yd + .6, 360); gen(-4.5, 20, yd, 300); gen(4.5, 20, yd, 300); gun(-5, 9, yd, 200, 3.2, { ringer: 1 }); gun(5, 9, yd, 200);
-      B.name = ['Sea Titan', 'River Titan', 'Ice Titan'][G.sec]; coreHp = 900;
+      B.name = ['Sea Titan', 'River Titan', 'Ice Titan', 'Ocean Titan', 'River Titan', 'Ash Titan'][G.sec]; coreHp = 900;
     }
     coreR = 4.2; coreY = 2.4;
   } else if (kind === 'tank') {
@@ -606,7 +654,7 @@ function spawnCrawl(kind, mini) {
 // the end-of-mission giant on normal missions (was a heavy gunship): a Sea Titan where there's water ahead, a Behemoth on land
 function midBoss() {
   let wet = 0, n = 0; for (let x = -8; x <= 8; x += 4) for (let z = 10; z <= 60; z += 10) { n++; if (isWater(x, W.s + z)) wet++ }
-  const kind = wet / n > .6 ? 'titan' : 'tank', nm = kind === 'titan' ? ['Sea Titan', 'River Titan', 'Ice Titan'][G.sec] : G.sec === 2 ? 'Frost Behemoth' : 'Behemoth';
+  const kind = wet / n > .6 && !W.B.lava ? 'titan' : 'tank', nm = kind === 'titan' ? ['Sea Titan', 'River Titan', 'Ice Titan', 'Ocean Titan', 'River Titan', 'Ash Titan'][G.sec] : G.sec === 2 ? 'Frost Behemoth' : 'Behemoth';
   G.bossDue = true; msg('WARNING', nm, 3); sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3);
   MUS.play(bossMus(1)); setTimeoutG(() => spawnCrawl(kind, 1), 3);
 }
@@ -619,7 +667,7 @@ const WPLATE = [];
 function breakShip(B) {
   B.root.updateMatrixWorld(true);
   // break where you can see it: the middle of the screen, kept inside the hull
-  const want = B.root.worldToLocal(V3(0, 0, gZ(FIELD.hz * .22))).z, L2 = (B.hullL || 80) / 2; B.splitZ = M.min(B.splitZ + L2 * .8, M.max(B.splitZ - L2 * .8, want));
+  const want = B.root.worldToLocal(V3(0, 0, B.sky ? 0 : gZ(FIELD.hz * .22))).z, L2 = (B.hullL || 80) / 2; B.splitZ = M.min(B.splitZ + L2 * .8, M.max(B.splitZ - L2 * .8, want));
   const cont = new THREE.Group(); scene.add(cont); const bp = B.root.localToWorld(V3(0, 0, B.splitZ)); B.halves = [];
   const inv = B.root.matrixWorld.clone().invert(), tmp = new THREE.Matrix4(), v = V3();
   for (const sgn of [-1, 1]) {
@@ -648,7 +696,7 @@ function breakShip(B) {
 function breakTick(B, dt) {
   if (!B.halves) breakShip(B); B.bt = (B.bt || 0) + dt; const t = B.bt;
   for (const H of B.halves) { // each half tips up to ~35 degrees, rolls a little and slides under
-    H.rx = M.min(.32, H.rx + dt * .25); H.pv.rotation.x = H.sgn * H.rx; H.pv.rotation.z += dt * .03 * H.sgn; H.pv.position.y -= dt * (t < 2.5 ? .3 : .9) * (H.sgn > 0 ? 1.15 : 1);
+    H.rx = M.min(.32, H.rx + dt * .25); H.pv.rotation.x = H.sgn * H.rx; H.pv.rotation.z += dt * .03 * H.sgn; H.pv.position.y -= dt * (t < 2.5 ? .3 : .9) * (H.sgn > 0 ? 1.15 : 1) * (B.sky ? 3 : 1);
     H.pv.position.z -= dt * H.sgn * (t < 1.2 ? 5 : 1.2) } // the halves drift apart: open water shows through the break
   for (let i = WPLATE.length - 1; i >= 0; i--) { const p = WPLATE[i]; p.t += dt;
     if (p.m.position.y > .1 || p.vy > 0) { p.vy -= 22 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; p.m.rotation.x += p.sx * dt; p.m.rotation.z += p.sz * dt; if (p.m.position.y < .1 && p.vy < 0) { p.vy = 0; p.m.position.y = .1; SOFT.add({ x: p.m.position.x, y: .2, z: p.m.position.z, life: 1, s0: 1, s1: 3, f0: 7, r: .9, g: .95, b: 1, a0: .6, a1: 0, gs: 1 }) } }
@@ -658,9 +706,9 @@ function breakTick(B, dt) {
 }
 function breakClear() { WPLATE.length = 0 }
 function crawlDown(B) {
-  if (B.kind === 'warship' || B.kind === 'titan') { crewRadio('r2', .3); crewRadio('r5', 2.4); crewRadio('r6', 4.3) }
+  if (B.kind === 'warship' || B.kind === 'titan' || B.sky) { crewRadio('r2', .3); crewRadio('r5', 2.4); crewRadio('r6', 4.3) }
   else { crewRadio('r3', .3); crewRadio('r4', 2.4) }
-  const bx = gX(B.x), bz = gZ(B.z), n = B.mini ? 10 : 18;
+  const bx = B.ground ? gX(B.x) : B.x, bz = B.ground ? gZ(B.z) : B.z, n = B.mini ? 10 : 18;
   for (let i = 0; i < n; i++) setTimeoutG(() => { const lz = B.front * (1 - i / n) - 6; boom(bx + rnd(-7, 7), (B.y || 0) + 2, bz + lz, rnd(1.2, 2.4), 1); smoke(bx + rnd(-6, 6), 2, bz + lz, 3, 3); sfx('bigboom', .45, rnd(.75, 1), .05); addTrauma(.18); camKick(.04) }, i * .13);
   setTimeoutG(() => {
     screenFlash(1, '#fff3d6'); sfx('nuke', 1, .8); sfx('mega', .8, .7); addTrauma(1); camPunch(1); buzz(3);
