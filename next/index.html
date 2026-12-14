@@ -1090,7 +1090,7 @@ async function loadPbr(n) { // ambientCG colour + normal pair from tex/pbr; avg 
 async function loadTex(n) { const t = await texL.loadAsync('tex/' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; TEX[n] = t; return t }
 
 // ================= save =================
-const SAVE_KEY = 'stormtalon.v1';
+const SAVE_KEY = /\/next\//.test(location.pathname) ? 'stormtalon.test' : 'stormtalon.v1'; // test page: its own save, never the live one
 const DEF_SAVE = () => ({
   name: '', cr: 1200, xp: 0, lv: 1, pts: 0, perks: {}, jet: 'talon',
   jets: { talon: { a: 0, s: 0, e: 0, r: 0 } },
@@ -1485,7 +1485,7 @@ const TIPS = [
 ];
 // Studio test build (Jacob: "unlock everything so I can test it all ... at max graphics"): only on this computer's own
 // server (localhost / 127.0.0.1), never on the website or in the app. Open http://localhost:8741/?unlock once.
-if (/[?&]unlock\b/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+if ((/[?&]unlock\b/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) || /\/next\//.test(location.pathname)) { // test page: everything unlocked
   S.lv = MAX_LV; S.pts = M.max(S.pts, 60); S.cr = M.max(S.cr, 9999999); S.bombs = M.max(S.bombs, 9); S.tut = 1; if (!S.name) S.name = 'Raven';
   for (const k of JET_ORDER) S.jets[k] = { a: 5, s: 5, e: 5, r: 5 };
   for (const k in ARMS) S.arms[k] = 5;
