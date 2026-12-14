@@ -2,6 +2,9 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.19.1 — 2026-12-14 · Beta
+- **New Hive line for Gauntlet** (Jacob: "They think they can beat you, show them what they are up against"): Gauntlet now opens with one of two Hive lines picked at random. The line shows on the radio now; its recorded voice comes with the radio re-record.
+
 ## 0.19.0 — 2026-12-14 · Beta
 - **The Sky Fleet: three new sectors, 18 new missions** (Jacob: "new stages for the 3 bosses, a new set of zones and terrains to match them", then "the same as the other zones. 5 levels of combat and a 6th boss"). Earth's secret airborne fleet, each sector on its own land and ending in a giant flying warship:
   - **Open Ocean**: deep water with scattered islands. Five missions, then **EDS Valiant**, a flying aircraft carrier that launches drones from its deck.

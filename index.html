@@ -824,7 +824,8 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.17.1:</b> Every ship has its own Nova Storm: Ion Storm (Talon), Hive Fire (Hornet), Verdant Surge (Mantis), Forge Wave (Rhino), Neon Rush (Viper), Ghost Tide (Wraith), Gilded Storm (Corsair) and Red Dawn (Juggernaut), each in its own colours.</div>
+  <div><b>What's New In 0.19.1:</b> A new Hive line at the start of Gauntlet, in Jacob's words: "They think they can beat you. Show them what they are up against." Gauntlet now opens with one of two Hive lines.</div>
+  <div><b>0.17.1:</b> Every ship has its own Nova Storm: Ion Storm (Talon), Hive Fire (Hornet), Verdant Surge (Mantis), Forge Wave (Rhino), Neon Rush (Viper), Ghost Tide (Wraith), Gilded Storm (Corsair) and Red Dawn (Juggernaut), each in its own colours.</div>
   <div><b>0.17.0:</b> Battle trains roll across the map on rail lines, armoured cars with laser turrets. Destroyers patrol open water. Fortress bases: walls, a heavy gun on every corner, a bunker, mechs and a garrison. Squads of tiny soldiers run across the ground. The Leviathan breaks in two when it goes down, throwing hull plates onto the sea.</div>
   <div><b>0.16.1:</b> Nova Storm still charges as you fight but only fires when you tap it. Smoother fights on phones: your ship's upgrade modules now draw as a few pieces instead of about 150, which halves the work per frame in big fights. The radio box no longer covers the action buttons, and small HUD labels are bigger.</div>
   <div><b>0.16.0:</b> Gauntlet Rival Board: ten rival pilots of the Talon wing, from Rookie to Ace, with your best score ranked among them. Climb to first, but hold it too long and an ace will come back with a new record.</div>
@@ -881,7 +882,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.19.0', VERSION_TAG = 'Beta';
+const VERSION = '0.19.1', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -1519,7 +1520,7 @@ const STORY = [
 const CHATTER = { boom: [['EARTH', 'Depot is gone. Secondary explosions.'], ['EARTH', 'Fuel tanks hit. Get clear of the fire.'], ['EARTH', 'Command post down. Switching to backup.'], ['EARTH', 'Hangars destroyed. Nothing left to launch.'], ['EARTH', 'Base is lost. Fall back.']],
   hurt: [['HIVE', 'You are damaged. Break off. Recover.'], ['HIVE', 'Your shell is failing. Evade.']],
   boss: [['EARTH', 'Hull breach. Keep firing.'], ['HIVE', 'It weakens. Finish it.']],
-  gauntlet: [['HIVE', 'They will not stop coming. Neither will you.']] };
+  gauntlet: [['HIVE', 'They will not stop coming. Neither will you.'], ['HIVE', 'They think they can beat you. Show them what they are up against.']] };
 const TIPS = [
   'Drag anywhere to fly. Guns fire while your finger is down.',
   'Double tap or press Roll to dodge. Nothing can hit you mid-roll.',
@@ -5198,7 +5199,7 @@ function comms(who, line, pri, spk) {
     setTimeout(() => { e.classList.remove('on'); setTimeout(() => { cBusy = 0; const n = CQ.shift(); if (n) comms(n[0], n[1], 1, n[2]) }, 300) }, M.max(1500 + line.length * 38, vd * 1000 - line.length * 14 + 500)) } }, 28);
 }
 function commsReset() { CQ.length = 0; clearInterval(cT); cBusy = 0; cLast = -99; $('comms').classList.remove('on') }
-function storyBeat(k) { if (G.mode === 'gauntlet') { if (k === 's') setTimeoutG(() => comms(...CHATTER.gauntlet[0], 1), 2.8); return } const st = STORY[G.sec] && STORY[G.sec][G.idx]; if (st && st[k]) comms(st[k][0], st[k][1], 1, k === 's' || k === 'b' ? 'gen' : 'sgt') }
+function storyBeat(k) { if (G.mode === 'gauntlet') { if (k === 's') setTimeoutG(() => comms(...pick(CHATTER.gauntlet), 1), 2.8); return } const st = STORY[G.sec] && STORY[G.sec][G.idx]; if (st && st[k]) comms(st[k][0], st[k][1], 1, k === 's' || k === 'b' ? 'gen' : 'sgt') }
 function chatter(kind) { const L = CHATTER[kind]; if (L && M.random() < .55) comms(...pick(L)) }
 function objShort() { const o = G.mis.obj; switch (o.k) { case 'ground': return 'Ground ' + G.ground + '/' + o.v; case 'boats': return 'Boats ' + G.boats + '/' + o.v; case 'fuel': return 'Fuel ' + G.fuel + '/' + o.v; case 'air': return 'Air ' + G.air + '/' + o.v; case 'combo': return 'Combo x' + G.best + '/' + o.v; case 'hits': return 'Hits ' + (G.hitsTaken || 0) + '/' + o.v; case 'time': return M.floor(G.t) + '/' + o.v + 's' } return o.t }
 function driveNope() { const b = $('aOd'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('beep', .3, .7); buzz(1) }

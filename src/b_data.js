@@ -294,7 +294,7 @@ const STORY = [
 const CHATTER = { boom: [['EARTH', 'Depot is gone. Secondary explosions.'], ['EARTH', 'Fuel tanks hit. Get clear of the fire.'], ['EARTH', 'Command post down. Switching to backup.'], ['EARTH', 'Hangars destroyed. Nothing left to launch.'], ['EARTH', 'Base is lost. Fall back.']],
   hurt: [['HIVE', 'You are damaged. Break off. Recover.'], ['HIVE', 'Your shell is failing. Evade.']],
   boss: [['EARTH', 'Hull breach. Keep firing.'], ['HIVE', 'It weakens. Finish it.']],
-  gauntlet: [['HIVE', 'They will not stop coming. Neither will you.']] };
+  gauntlet: [['HIVE', 'They will not stop coming. Neither will you.'], ['HIVE', 'They think they can beat you. Show them what they are up against.']] };
 const TIPS = [
   'Drag anywhere to fly. Guns fire while your finger is down.',
   'Double tap or press Roll to dodge. Nothing can hit you mid-roll.',
