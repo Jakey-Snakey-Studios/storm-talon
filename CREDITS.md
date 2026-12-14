@@ -75,3 +75,7 @@ Gun, turret and rocket pod models: Quaternius (quaternius.com), CC0 public domai
 - Radio voices re-performed for the new script with Chatterbox TTS by Resemble AI (MIT), same voice references as 0.9.5.
 
 Battle train and soldier models: Quaternius, Public Transport and Ultimate Animated Character packs (CC0). Rail track texture: ambientCG Rails001 (CC0, resized).
+
+## City Models (added Dec 14, 2026; staged in assets/city-real, not yet placed in the game)
+From Sketchfab, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed: textures resized to 512 px and converted to WebP with glTF-Transform.
+- nightsky.glb: "Low Poly Night City Building Skyline" by 99.Miles, https://sketchfab.com/3d-models/low-poly-night-city-building-skyline-b0035b8713b048bb8ddf311ee67c28c8
