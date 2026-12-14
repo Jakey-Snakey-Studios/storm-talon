@@ -2,6 +2,10 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.19.2 — 2026-12-14 · Beta
+- **All radio voices re-recorded** (Jacob: "rework all voices to be better"): all 94 lines performed again with Chatterbox. Up to three takes a line; Whisper listens to each take and the clearest, tightest one is kept. General Halloran now has a deeper, steadier voice (new reference voice); Overwatch is crisper; the Hive keeps its cold, slow delivery with the soft low double.
+- **The Hive speaks Jacob's Gauntlet line**: "They think they can beat you. Show them what they are up against."
+
 ## 0.19.1 — 2026-12-14 · Beta
 - **New Hive line for Gauntlet** (Jacob: "They think they can beat you, show them what they are up against"): Gauntlet now opens with one of two Hive lines picked at random. The line shows on the radio now; its recorded voice comes with the radio re-record.
 

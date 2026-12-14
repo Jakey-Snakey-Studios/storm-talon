@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.19.1
+Stage: Beta   Current version: 0.19.2
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -24,9 +24,9 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [x] (0.15.0, Styles) "instead of picking paints and finishes separately you make a bunch of randomized ones, make a lot. mix textures and colours like you did in crumple zone" (Dec 13)
 - [x] (0.16.0) Survival high score table (Dec 13): labelled rival pilots, an ace retakes first after you hold it a while
 - [x] (0.17.0) "battle trains, giant boats, ground fortresses with turrets and mechs and little tiny soldiers" (Dec 13)
-- [ ] "rework all voices to be better" (Dec 13): Kokoro is on this PC; Chatterbox (the current voices) is not installed
+- [x] (0.19.2) "rework all voices to be better" (Dec 13): all 94 lines re-recorded with Chatterbox, best of three takes
 - [x] (0.16.1) "the framerate was dropping for a while then picked up" / "small performance stutters on my phone during combat": the ship kit was two thirds of the draw calls; welded
-- [ ] Hive voice line in Jacob's own words ("They think they can beat you, show them what they are up against"): on screen at the start of Gauntlet (0.19.1); the spoken take comes with the Chatterbox re-record (Jacob OK'd the install Dec 13)
+- [x] (0.19.2) Hive voice line in Jacob's own words ("They think they can beat you, show them what they are up against"): on screen at the start of Gauntlet (0.19.1); the spoken take comes with the Chatterbox re-record (Jacob OK'd the install Dec 13)
 - [x] (0.17.0) Void Ace warship polish still to bring over: hull breaking in two, wreckage plates
 - [x] (0.17.1) Nova Storm style per ship (offered, not asked yet)
 - [x] "Could we use real world terrain as the texture and build buildings over it?" (Dec 13): Dust Devils flies the real Red Rock strip (USGS heights, OpenStreetMap streets and houses, baked map, renamed) (0.10.0)
