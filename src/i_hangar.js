@@ -62,8 +62,8 @@ function buildHangar() {
   // crates and fuel tanks along the walls
   const crateT = hgTex(128, 128, (x, w, h) => { x.fillStyle = '#5b6573'; x.fillRect(0, 0, w, h); x.strokeStyle = '#2d343e'; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8); x.beginPath(); x.moveTo(8, 8); x.lineTo(w - 8, h - 8); x.stroke(); x.fillStyle = '#d9a417'; x.fillRect(0, h - 18, w, 10) });
   const crateM = new THREE.MeshStandardMaterial({ map: crateT, roughness: .7, metalness: .2 });
-  const kk = ['g_kk_containers_A', 'g_kk_containers_B', 'g_kk_containers_C', 'g_kk_containers_D'].filter(k => MODELS[k]);
-  for (let i = 0; i < 14; i++) { const s = rnd(4, 7), sd = i % 2 ? 1 : -1, c = kk.length ? milPaint(skinModel(propProto(kk[i % kk.length], s * 1.6).g.clone(true), 'bld')) : new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateM); c.position.set(sd * rnd(WID / 2 - 16, WID / 2 - 9), s / 2, rnd(-LEN / 2 + 14, LEN / 2 - 30)); c.rotation.y = rnd(-.3, .3); S.add(c) }
+  const kk = ['g_rl_s_containers'].filter(k => MODELS[k]);
+  for (let i = 0; i < 14; i++) { const s = rnd(4, 7), sd = i % 2 ? 1 : -1, c = kk.length ? realModel(propProto(kk[i % kk.length], s * 1.6).g.clone(true), 'containers') : new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateM); c.position.set(sd * rnd(WID / 2 - 16, WID / 2 - 9), s / 2, rnd(-LEN / 2 + 14, LEN / 2 - 30)); c.rotation.y = rnd(-.3, .3); S.add(c) }
   const tankM = new THREE.MeshStandardMaterial({ color: 0x9aa7b8, roughness: .35, metalness: .8 });
   for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 14, 20), tankM); t.position.set(i % 2 ? 44 : -44, 7, -LEN / 2 + 14 + M.floor(i / 2) * 9); S.add(t); const b = new THREE.Mesh(new THREE.TorusGeometry(3.5, .3, 6, 20), glow(0xff5a4a, 2)); b.rotation.x = M.PI / 2; b.position.copy(t.position).setY(11); S.add(b) }
   // rotating amber warning beacons

@@ -9,6 +9,7 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [ ] Offline check: play a mission with the network off after saving it in the Showcase's Offline Mode, then reload and confirm the pilot is kept — Dec 11, release gate
 
 ## P2 (Jacob Asked)
+- [x] Realistic ground buildings (Jacob, Dec 14: "buildings only"): every town and ground structure replaced with real-world models per land, intact/damaged/ruined (0.20.0). Not yet checked on a real device
 - [x] "couldn't you make them better in blender" / "Yes, do all 7" (Dec 13): the 8 enemy jets in play remade in Blender: missiles, markings, baked shading (0.18.0)
 - [x] "I can't slide this on PC to see the rest of the ships" (Dec 13): mouse drag and wheel on the hangar strips (0.18.0)
 - [x] Void Ace warship hulls (Requiem, Ash drone warship, pirate carrier) as Storm Talon boss ships: The Sky Fleet, three new sectors (Open Ocean, Capital City, The Black Site) of five missions plus a warship boss each (0.19.0). Jacob's playtest Dec 13: the boss fight was "very good and balanced while still long and challenging". Not yet checked on a real device

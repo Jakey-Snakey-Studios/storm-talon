@@ -10,12 +10,15 @@ const SKINDEF = {
   ship: { top: 'MetalPlates006', side: 'Rust009', sc: .35, amt: .8, ns: .5, sat: .12, rough: .6, metal: .3, tint: [.9, .95, 1] },
   tree: { top: 'Grass005', side: 'Grass004', sc: .9, amt: 1, ns: 1, sat: .9, rough: .9, metal: 0, tint: [.85, .95, .8] },
   rock: { top: 'Gravel043', side: 'Ground031', sc: .7, amt: 1, ns: 1, sat: .7, rough: .95, metal: 0, tint: [1, 1, 1] },
+  // 0.20.0 realistic buildings (Sketchfab CC BY, baked to one 512 px atlas each): they keep their own photo colours, with
+  // only a faint concrete grime on top, no desaturation and a higher brightness cap than the cartoon kits needed
+  real: { top: 'Concrete034', side: 'Concrete034', sc: .3, amt: .18, ns: .25, sat: 1, rough: .86, metal: .05, tint: [1, 1, 1], cap: .5 },
 };
 function skinUniforms(kind) {
   if (SKIN['u' + kind]) return SKIN['u' + kind]; const d = SKINDEF[kind];
   const avg = n => { const a = TEX['pa_' + n]; return new THREE.Vector3(a.r, a.g, a.b) };
   return SKIN['u' + kind] = { uTop: { value: TEX['p_' + d.top] }, uSide: { value: TEX['p_' + d.side] }, uTopN: { value: TEX['pn_' + d.top] },
-    uTopA: { value: avg(d.top) }, uSideA: { value: avg(d.side) }, uSc: { value: d.sc }, uAmt: { value: d.amt }, uNs: { value: d.ns }, uSat: { value: d.sat }, uTint: { value: new THREE.Vector3(...d.tint) } };
+    uTopA: { value: avg(d.top) }, uSideA: { value: avg(d.side) }, uSc: { value: d.sc }, uAmt: { value: d.amt }, uNs: { value: d.ns }, uSat: { value: d.sat }, uTint: { value: new THREE.Vector3(...d.tint) }, uCap: { value: d.cap || .24 } };
 }
 function skinShader(m, kind) {
   const U = skinUniforms(kind);
@@ -27,7 +30,7 @@ function skinShader(m, kind) {
         tw = instanceMatrix * tw; to = instanceMatrix * to; tnn = mat3(instanceMatrix) * tnn;
       #endif
       vOP = (modelMatrix * tw).xyz - (modelMatrix * to).xyz; vON = normalize(mat3(modelMatrix) * tnn);`);
-    sh.fragmentShader = 'uniform sampler2D uTop, uSide, uTopN; uniform vec3 uTopA, uSideA, uTint; uniform float uSc, uAmt, uNs, uSat; varying vec3 vOP; varying vec3 vON;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform sampler2D uTop, uSide, uTopN; uniform vec3 uTopA, uSideA, uTint; uniform float uSc, uAmt, uNs, uSat, uCap; varying vec3 vOP; varying vec3 vON;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 tW = pow(abs(vON), vec3(4.)); tW /= (tW.x + tW.y + tW.z);
       vec3 sP = vOP * uSc;
@@ -35,7 +38,7 @@ function skinShader(m, kind) {
       vec3 tSide = (texture2D(uSide, sP.zy).rgb * tW.x + texture2D(uSide, sP.xy).rgb * tW.z) / max(tW.x + tW.z, 1e-3) / uSideA;
       vec3 tD = mix(tSide, tTop, tW.y);
       float bl = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
-      diffuseColor.rgb = mix(vec3(bl), diffuseColor.rgb, uSat) * uTint * min(1., .24 / max(bl, .01));   // cap albedo: no glaring white plastic
+      diffuseColor.rgb = mix(vec3(bl), diffuseColor.rgb, uSat) * uTint * min(1., uCap / max(bl, .01));   // cap albedo: no glaring white plastic
       diffuseColor.rgb *= mix(vec3(1.), clamp(tD, 0., 2.2), uAmt);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 tn = texture2D(uTopN, sP.xz).xyz * 2. - 1.; normal = normalize(normal + vec3(tn.x, -tn.y, 0.) * uNs * tW.y); }`);

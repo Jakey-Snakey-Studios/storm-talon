@@ -2,6 +2,15 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.20.0 — 2026-12-14 · Beta
+- **Realistic buildings** (Jacob, Dec 14: buildings only; tanks, mechs, turrets and soldiers unchanged): the stylised kit buildings are gone. Every town and ground target is now a real-world model, matched to its land:
+  - **Coast and city**: Chicago brick blocks, an old apartment block and a London house.
+  - **Desert**: mudbrick, adobe and concrete houses.
+  - **Arctic**: an old Russian house, a log cabin, a porch house and a worn shed.
+  - **Industrial and military sites**: hangar, warehouse, old factory, utility block, fuel farm and oil tanks, shipping container stacks, satellite dish, substation, smoke stacks, silo, water tower, wind turbine, solar array, control tower, helipad and a concrete bunker. The Fortress and Iron Crown bosses are built from the same pieces.
+- Towns still show intact, burnt and ruined looks. Bases and depots now show damage at half health (darkened, tilted, smoking) before they fall and burn.
+- Same speed and less graphics memory than 0.19.2 on phone and iPad (headless test on all three lands): each model is one small texture, cut smaller on phones and tablets.
+
 ## 0.19.2 — 2026-12-14 · Beta
 - **All radio voices re-recorded** (Jacob: "rework all voices to be better"): all 94 lines performed again with Chatterbox. Up to three takes a line; Whisper listens to each take and the clearest, tightest one is kept. General Halloran now has a deeper, steadier voice (new reference voice); Overwatch is crisper; the Hive keeps its cold, slow delivery with the soft low double.
 - **The Hive speaks Jacob's Gauntlet line**: "They think they can beat you. Show them what they are up against."

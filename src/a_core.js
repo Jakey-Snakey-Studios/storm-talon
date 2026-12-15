@@ -34,7 +34,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.19.2', VERSION_TAG = 'Beta';
+const VERSION = '0.20.0', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -235,6 +235,15 @@ async function fetchBin(p) {
 }
 async function loadGlb(path) { const buf = await fetchBin(path); return new Promise((res, rej) => gltfL.parse(buf, path.replace(/[^/]*$/, ''), g => res(g.scene), rej)) }
 async function loadGround(n) { const t = await texL.loadAsync('tex/ground/' + n + (n === 'road' ? '.png' : '.webp')); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; TEX['g_' + n] = t; return t }
+// 0.20.0: the realistic buildings each carry their own 512 px atlas. On touch screens they are seen small from the jet,
+// so their atlases are cut to 256 px (structures everywhere, town blocks on phones; phone structures 192 px) to keep graphics memory under 0.19.
+const RL_PX = IS_TOUCH ? 256 : 0, RL_PHONE = IS_TOUCH && M.min(screen.width, screen.height) < 600;
+function rlShrink(g, n) {
+  if (!RL_PX || (n[0] !== 's' && !RL_PHONE)) return g;
+  const px = RL_PHONE && n[0] === 's' ? 192 : RL_PX; // phones: the small yard pieces drop to 192 px
+  g.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) { const t = m[k], im = t && t.image; if (!im || im._rl || (im.width || 0) <= px) continue; const c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(im, 0, 0, px, px); c._rl = 1; if (im.close) im.close(); t.image = c; t.needsUpdate = true } });
+  return g;
+}
 async function loadJsonGlb(path) { const j = await getJson(path); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => { if (g.animations && g.animations.length) ANIMS[path] = g.animations; res(g.scene) }, rej)) }
 async function loadPbr(n) { // ambientCG colour + normal pair from tex/pbr; avg = mean colour, so detail can be applied around 1.0
   const [c, nm] = await Promise.all([texL.loadAsync('tex/pbr/' + n + '_c.webp'), texL.loadAsync('tex/pbr/' + n + '_n.webp')]);

@@ -99,13 +99,16 @@ function propProto(name, len, axis = 'z') {
 const GMOD = {
   // 0.9.6 (Jacob: "ground vehicles have bad/no textures"): tanks, trucks and mechs are textured models only
   tank: [['ms_tank', 4]], truck: [['st_pickup', 4.4], ['st_suv', 4.2]],
-  fuel: [['ki_detail-tank', 3.4], ['ms_fuel_silo', 2.6]],
-  bunker: [['kk_basemodule_A', 5.2], ['kk_basemodule_C', 5.2], ['kk_basemodule_garage', 5.2], ['ms_bunker', 5.4], ['ms_bunker', 5.4]], radar: [['ks_satelliteDish_detailed', 4.4], ['ks_satelliteDish_large', 4]],
-  factory: [['ki_building-a', 8], ['ki_building-c', 7.5], ['ki_building-e', 7.5], ['ki_building-g', 7.5], ['ki_building-p', 7.5]],
-  hangar: [['ks_hangar_largeA', 8], ['ks_hangar_roundA', 7]], depot: [['kk_cargodepot_A', 5.2], ['kk_cargodepot_C', 5.2], ['kk_roofmodule_cargo_A', 4.6]],
+  // 0.20.0 (Jacob: realistic buildings, not the stylised kits): every structure is a real-world Sketchfab model (CC BY),
+  // decimated to about 2,000 triangles and baked to one 512 px WebP atlas in Blender (rl_ files, credits in CREDITS.md).
+  // Lengths keep the tall ones (stacks, towers, turbines) under about 6.5 units, clear of the jets at AIR = 8.
+  fuel: [['rl_s_fuel', 4.4], ['rl_s_oiltank', 3.6], ['ms_fuel_silo', 2.6]],
+  bunker: [['rl_s_bunker', 5.4], ['rl_s_utility', 5.6], ['ms_bunker', 5.4], ['ms_bunker', 5.4]], radar: [['rl_s_radar', 4.4]],
+  factory: [['rl_s_factory', 8], ['rl_s_wh', 7.5]],
+  hangar: [['rl_s_hangar', 8]], depot: [['rl_s_wh', 5.6], ['rl_s_utility', 5.4]],
   mech: [['st_evil', 3.8]], walker: [['mechA_George', 3.6], ['mechA_Leela', 3.6]],
-  mammoth: [['st_mammoth', 5.2]], stealth: [['st_stealthtank', 3.8]], containers: [['kk_containers_A', 4.8], ['kk_containers_B', 4.8], ['kk_containers_C', 4.8], ['kk_containers_D', 4.8]],
-  generator: [['ks_machine_generatorLarge', 5.6]], chimney: [['ki_chimney-large', 4.4]], lander: [['kk_lander_B', 6.2]], solar: [['kk_roofmodule_solarpanels', 4.2]], platform: [['ks_platform_large', 8]], silo: [['kk_drill_structure', 5.5], ['kk_structure_low', 5], ['ms_fuel_silo', 3.2]], wind: [['kk_windturbine_low', 4.5]],
+  mammoth: [['st_mammoth', 5.2]], stealth: [['st_stealthtank', 3.8]], containers: [['rl_s_containers', 4.8]],
+  generator: [['rl_s_substation', 5.4]], chimney: [['rl_s_stacks', 2.2]], lander: [['rl_s_tower', 2.3]], solar: [['rl_s_solar', 4.6]], platform: [['rl_s_helipad', 8]], silo: [['rl_s_silo', 3], ['rl_s_watertower', 2.4], ['rl_s_oiltank', 3.4]], wind: [['rl_s_wind', 3.8]],
 };
 // if a textured model failed to load, the older stock models stand in
 const GMOD_FB = { tank: [['tank1', 3.8], ['tank2', 3.8]], truck: [['truck_q', 3.8], ['truck_k', 3.4]], mech: [['mech_George', 3.4], ['mech_Stan', 3.4]] };
@@ -152,7 +155,7 @@ function meshyLook(g, name, kind) {
   return g;
 }
 function gmodel(type) {
-  const opts = GMOD[type].filter(([n]) => !/^(ms|st)_/.test(n) || MODELS['g_' + n]);
+  const opts = GMOD[type].filter(([n]) => !/^(ms|st|rl)_/.test(n) || MODELS['g_' + n]);
   const [name, len] = pick(opts.length ? opts : GMOD_FB[type] || GMOD[type]);
   if (/^(ms|st)_/.test(name)) return meshyLook(propProto('g_' + name, len).g.clone(true), name, SKINKIND[type] || 'bld');
   if (PSPR[name]) return spriteProp(name, len);
@@ -160,7 +163,16 @@ function gmodel(type) {
   if (type === 'tank') g.traverse(o => { if (o.isMesh) o.material = camoMat(o.material.name, o.material) });
   // KayKit space-base pieces read sci-fi in their stock blues and whites: repaint them in military tones
   if (/^kk_|^ks_/.test(name)) milPaint(g);
+  if (/^rl_/.test(name)) return realModel(g, type);
   return skinModel(g, SKINKIND[type] || 'bld');
+}
+// realistic structures keep their baked photo colours (one shared material per model); shipping containers get a
+// paint colour per stack so a yard isn't one colour
+const CONT = [0x9c4a32, 0x3f5f7a, 0x5c6b3c, 0xb08a3e, 0x8a8f94], CONTM = {};
+function realModel(g, type) {
+  skinModel(g, 'real');
+  if (type === 'containers') { const c = pick(CONT); g.traverse(o => { if (!o.isMesh) return; const k = o.material.uuid + c; o.material = CONTM[k] || (CONTM[k] = (() => { const m = o.material.clone(); m.onBeforeCompile = o.material.onBeforeCompile; m.customProgramCacheKey = o.material.customProgramCacheKey; m.color.setHex(c).lerp(new THREE.Color(1, 1, 1), .35); return m })()) }) }
+  return g;
 }
 // repainted materials are cached per stock material, so every copy of a model shares them (fewer draw calls, no build-up)
 const MILC = {};
@@ -792,7 +804,7 @@ function spawnGround(type, x, tz, o = {}) {
   m.position.set(x, e.y, e.z); ENEMIES.push(e); G.spawned++; return e;
 }
 function removeEnemy(e) { e.alive = false; scene.remove(e.m); if (e.bld) bldFree(e) }
-function clearEnemies() { for (const e of SHIELDS) { scene.remove(e.shm); e.shm.material.dispose() } SHIELDS.length = 0; for (const e of ENEMIES) scene.remove(e.m); ENEMIES.length = 0; railClear(); bldClear(); for (const w of WRECKS) scene.remove(w.m); WRECKS.length = 0; for (const h of HUSKS) scene.remove(h.m); HUSKS.length = 0; for (const m of EMIS) dropMiss(m); EMIS.length = 0 }
+function clearEnemies() { for (const e of SHIELDS) { scene.remove(e.shm); e.shm.material.dispose() } SHIELDS.length = 0; for (const e of ENEMIES) scene.remove(e.m); ENEMIES.length = 0; railClear(); bldClear(); for (const w of WRECKS) scene.remove(w.m); WRECKS.length = 0; for (const h of HUSKS) scene.remove(h.m); HUSKS.length = 0; for (const m of EMIS) dropMiss(m); EMIS.length = 0; DSMK.length = 0 }
 // shot-down jets don't vanish: they roll over trailing fire and smoke and fall to the ground, where they blow up
 const WRECKS = [], HUSKS = [], CHAR = new THREE.MeshStandardMaterial({ color: 0x1d1b19, roughness: .95, metalness: .1 });
 function wreck(e) {
@@ -823,6 +835,8 @@ function updateWrecks(dt) {
       for (let j = 0; j < 3; j++) { const a = rnd(TAU), v = rnd(6, 16); SOFT.add({ x: w.x, y: w.y, z: w.z, vx: M.sin(a) * v, vz: M.cos(a) * v, life: rnd(.6, 1.1), s0: rnd(.5, 1), s1: .3, f0: pick(PX.dirt), rot: rnd(TAU), vr: rnd(-12, 12), r: .12, g: .1, b: .09, a0: 1, a1: 0, drag: 2 }) } }
     if (w.y < .6 || w.t > 3) { boom(w.x, .8, w.z, 1.2 * ws, 1); if (ws > 1.2) { SOFT.add({ x: w.x, y: .1, z: w.z, life: 30, s0: 8 * ws, s1: 8 * ws, f0: pick(PX.scorch), rot: rnd(TAU), r: .04, g: .035, b: .03, a0: .85, a1: .4, gs: 1 }); HUSKS.push({ m: new THREE.Group(), tz: W.s - w.z, x: w.x, y: 0, t: 0, big: 1, s: ws, burn: 8, smk: 14, cook: 1.5, nx: .3, rot0: 0, tilt: 0, sink: 0 }) } smoke(w.x, .8, w.z, 3, 2.4, 1); sfx('boom', .35, rnd(.7, .9), .05); addTrauma(.05); scene.remove(w.m); WRECKS.splice(i, 1) }
   }
+  for (let i = DSMK.length - 1; i >= 0; i--) { const e = DSMK[i]; if (!e.alive || e.bld) { DSMK.splice(i, 1); continue } // damaged structures keep smoking
+    if (M.random() < dt * 3 * FXK) { const s = M.max(1, e.r / 1.8); SOFT.add({ x: e.x + rnd(-.8, .8) * s, y: e.y + 2 * s, z: W.s - e.tz, vx: .6, vz: -1.4, life: 2.4, s0: 1 * s, s1: 4.2 * s, f0: pick(PX.smoke), rot: rnd(TAU), vr: rnd(-.4, .4), r: .24, g: .23, b: .22, a0: .45, a1: 0, gs: 1 }) } }
   for (let i = HUSKS.length - 1; i >= 0; i--) {
     const h = HUSKS[i]; h.t += dt; const z = W.s - h.tz, s = h.s; h.m.position.z = z;
     // collapse: the shell sags and leans over its first second and a half
@@ -1065,7 +1079,7 @@ function hitEnemy(e, d, x, z, noFx) {
   if (e.onT === undefined) e.onT = G.t; d *= M.min(1, .6 + (G.t - e.onT) * 1.2);
   if (P.st.crit && M.random() < P.st.crit) d *= P.cloak ? 3 : 2;
   if (e.shd > 0) { if (G.wave && noFx) eShieldHit(e, e.shd, x, z); /* Nova Storm tears shields off and still hits the hull */ else { if (e.onT === undefined) e.onT = G.t; eShieldHit(e, d, x, z); if (e.hp <= 0 && !metaPreKill(e)) killEnemy(e); return } }
-  e.hp -= d; flashEnemy(e); if (e.bld) bldDamage(e);
+  e.hp -= d; flashEnemy(e); if (e.bld) bldDamage(e); else if (GSTRUCT[e.type] && !e.dmgd && e.hp < e.hpMax * .5 && e.hp > 0) gDamage(e);
   if (!noFx) { if (e.air) { hitFx(x, AIR + .6, z, d > 8 ? 1.4 : 1); e.z -= .08 * M.min(4, d / 3) } else hitFx(gX(x), e.y + 1, gZ(z), d > 8 ? 1.4 : 1, 1); sfx('hit', .16, rnd(.9, 1.2), .07) }
   if (e.hp <= 0 && !metaPreKill(e)) killEnemy(e);
 }
@@ -1279,18 +1293,35 @@ function collect(k) {
 // draw calls on the iPad mini. Buildings are ground targets: guns, bombs, the Nova Storm and chain blasts all hurt them.
 const BLD = { root: null, T: [], rub: null, CAP: 72 }; // 0.9.8: twice the town (instanced, so quantity is nearly free)
 // each biome's towns get their own paint (0.9.8): the kit's grey blocks tinted per building, so a street isn't one colour
-const BCOL = { w: new THREE.Color(1, 1, 1) }, BPAL = { coast: [0xffffff, 0xf2e6d0, 0xd8e2ea, 0xf0d2c0, 0xe6e6dc], desert: [0xf4dcb4, 0xe8c896, 0xf6e8cc, 0xdcb48a, 0xfff0d8], arctic: [0xe8eef4, 0xd0dae4, 0xf0d0c8, 0xffffff, 0xc8d0d8] };
-const BLD_KEYS = [['ki_building-a', 7.5], ['ki_building-c', 7], ['ki_building-e', 7], ['ki_building-g', 6.5], ['ki_building-p', 6.5], ['ki_detail-tank', 3.6, 1]]; // the last is a fuel tank
+// 0.20.0: realistic photo-textured houses now, so the per-building paint is only a faint shade, not a colour
+const BCOL = { w: new THREE.Color(1, 1, 1) }, BPAL = { coast: [0xffffff, 0xf4f0ea, 0xe8ecf0, 0xf0eae4, 0xe6e6e2], desert: [0xffffff, 0xfaf0e2, 0xf2e8da, 0xfff6ea, 0xeee4d6], arctic: [0xffffff, 0xeef2f6, 0xe6ebf0, 0xf4f0ec, 0xe2e6ea] };
+// 0.20.0 (Jacob: realistic buildings): each biome has its own set of real-world houses (Sketchfab CC BY, one 512 px
+// atlas each, about 2,000 triangles), so a desert town is mudbrick and adobe, an arctic town wooden houses and an old
+// apartment block, a coast town city rows. The last of each set is the fuel tank. Only the set in play is built; the
+// last biome's set is let go (its geometry and textures leave graphics memory) when the biome changes.
+const BLD_SETS = {
+  coast: [['rl_c_chicago_a', 7.5], ['rl_c_chicago_b', 7.5], ['rl_c_oldapt', 7.5], ['rl_c_london', 7], ['rl_a_blue', 6.5], ['rl_s_fuel', 4.2, 1]],
+  desert: [['rl_d_mud', 7], ['rl_d_adobe_a', 6.5], ['rl_d_adobe_b', 5], ['rl_d_concrete', 6.5], ['rl_d_house', 6.5], ['rl_s_oiltank', 3.8, 1]],
+  arctic: [['rl_a_russian', 7], ['rl_a_cabin', 6.5], ['rl_a_blue', 7], ['rl_a_shed', 5.5], ['rl_c_oldapt', 7.5], ['rl_s_fuel', 4.2, 1]],
+};
+function bldDrop() { // free the last biome's town from graphics memory
+  if (!BLD.root) return; scene.remove(BLD.root);
+  for (const c of BLD.root.children) { if (c.userData.pk) { scene.remove(c.userData.pk); const i = PK.findIndex(k => k.src === c); if (i >= 0) PK.splice(i, 1) } if (c !== BLD.rub) c.geometry.dispose(); c.dispose() }
+  for (const T of BLD.T) for (const m of [T.ok.material, T.dmg.material]) if (m.map) m.map.dispose();
+  BLD.root = null; BLD.T = []; BLD.rub = null; BLD.rubN = -1;
+}
 function bldInit() {
-  if (BLD.root) return true; if (!MODELS['g_ki_building-a']) return false;
+  const bio = BLD_SETS[W.biome] ? W.biome : 'coast', KEYS = BLD_SETS[bio];
+  if (BLD.root && BLD.bio === bio) return true; if (!MODELS['g_' + KEYS[0][0]]) return false;
+  bldDrop(); BLD.bio = bio;
   BLD.root = new THREE.Group(); scene.add(BLD.root);
   const mk = (geo, mats, shadow) => { const im = new THREE.InstancedMesh(geo, mats, BLD.CAP); im.frustumCulled = false; im.castShadow = shadow; im.receiveShadow = true; for (let i = 0; i < BLD.CAP; i++) im.setMatrixAt(i, ZEROM); im.visible = false; BLD.root.add(im); return im };
-  for (const [key, len] of BLD_KEYS) {
-    const g = skinModel(propProto('g_' + key, len).g.clone(true), 'bld'); g.updateMatrixWorld(true); let mesh = null; g.traverse(o => { if (o.isMesh && !mesh) mesh = o });
+  for (const [key, len, fuel] of KEYS) {
+    const g = skinModel(propProto('g_' + key, len).g.clone(true), 'real'); g.updateMatrixWorld(true); let mesh = null; g.traverse(o => { if (o.isMesh && !mesh) mesh = o });
     const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld); geo.computeBoundingBox();
     const char = CHARM.get(mesh.material) || (() => { const m = mesh.material.clone(); m.onBeforeCompile = mesh.material.onBeforeCompile; m.customProgramCacheKey = mesh.material.customProgramCacheKey; m.color.multiplyScalar(.3).lerp(new THREE.Color(.08, .07, .06), .4); m.roughness = .95; CHARM.set(mesh.material, m); return m })();
     const okM = mk(geo, mesh.material, true); for (let i = 0; i < BLD.CAP; i++) okM.setColorAt(i, BCOL.w);
-    BLD.T.push({ fuel: !!BLD_KEYS.find(k => k[0] === key)[2], key, h: geo.boundingBox.max.y, ok: okM, dmg: mk(geo, char, false), ruin: mk(geo, char, false), used: new Array(BLD.CAP).fill(null) });
+    BLD.T.push({ fuel: !!fuel, key, h: geo.boundingBox.max.y, ok: okM, dmg: mk(geo, char, false), ruin: mk(geo, char, false), used: new Array(BLD.CAP).fill(null) });
   }
   const rk = NAT['rock-medium-1'] || NAT['rock-medium-2'];
   const rubM = skinShader(new THREE.MeshStandardMaterial({ color: 0x4a4641, roughness: .95 }), 'pad'); // charred rubble, not pale boulders
@@ -1324,6 +1355,18 @@ function spawnBuilding(x, tz, rot, o = {}) {
 }
 function bldDamage(e) { // called after every hit on a building
   if (e.bst === 0 && e.hp < e.hpMax * .5 && e.alive) { e.bst = 1; bldShow(e); const s = 1.3; boom(e.x, e.y + 3, e.z, 1, 1); for (let k = 0; k < 6; k++) SOFT.add({ x: e.x + rnd(-2, 2), y: e.y + 2, z: e.z + rnd(-2, 2), vz: -2, life: 2.2, s0: 2, s1: 6, f0: pick(PX.smoke), rot: rnd(TAU), r: .55, g: .53, b: .5, a0: .6, a1: 0, gs: 1 }); sfx('debris', .35, rnd(.9, 1.1), .2); addTrauma(.06) }
+}
+// 0.20.0: structures get the damaged look too (intact, damaged, ruined): below half health they scorch (their own
+// texture darkened and sooted, one shared copy per material), slump a little and keep smoking until destroyed
+const DMGM = new WeakMap(), DSMK = [], GSTRUCT = { factory: 1, hangar: 1, bunker: 1, depot: 1, silo: 1, radar: 1, wind: 1, fuel: 1, containers: 1, generator: 1, chimney: 1, lander: 1, platform: 1, solar: 1 };
+function gDamage(e) {
+  e.dmgd = 1; DSMK.push(e);
+  for (const pr of e.mats) { const [o, m0] = pr, src = m0 || o.material; let m = DMGM.get(src);
+    if (!m) { m = src.clone(); m.onBeforeCompile = src.onBeforeCompile; m.customProgramCacheKey = src.customProgramCacheKey; if (m.color) m.color.multiplyScalar(.55).lerp(new THREE.Color(.12, .1, .09), .25); if ('roughness' in m) m.roughness = .95; DMGM.set(src, m) }
+    o.material = pr[1] = m } // the hit flash puts back pr[1], so the scorch stays
+  if (!e.mv) { e.m.rotation.z += rnd(-.05, .05); e.y -= .15; e.m.position.y = e.y }
+  const s = M.max(1, e.r / 1.8); boom(e.x, e.y + 2 * s, e.z, .8 * s, 1); sfx('debris', .3, rnd(.9, 1.1), .2); addTrauma(.04);
+  for (let k = 0; k < 5; k++) SOFT.add({ x: e.x + rnd(-1.5, 1.5) * s, y: e.y + 2, z: e.z + rnd(-1.5, 1.5) * s, vz: -2, life: 2.4, s0: 1.8 * s, s1: 6 * s, f0: pick(PX.smoke), rot: rnd(TAU), r: .3, g: .29, b: .28, a0: .55, a1: 0, gs: 1 });
 }
 function bldDestroy(e) {
   e.bst = 2; bldShow(e); BLD.T[e.bt].used[e.bslot] = null; e.bslot = -1; // the rubble stays (ring buffer); the slot is free again

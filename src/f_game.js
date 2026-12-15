@@ -300,17 +300,17 @@ function spawnBoss(kind) {
     B.parts.push(wl, wr); for (const lx of [-4, 4]) B.parts.push(mkPart({ lx, lz: -6, hp: 600 * hpK, hpMax: 600 * hpK, r: 2.2 })); B.parts.push(mkPart({ lx: 0, lz: -10, hp: 500 * hpK, hpMax: 500 * hpK, r: 2, ringer: 1 }));
     B.core = mkPart({ lx: 0, lz: 2, hp: 3400 * hpK, hpMax: 3400 * hpK, r: 4.2, on: false, m: hull }); hull.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.y = AIR + .5;
   } else {
-    // the fortress: KayKit base modules in a ring around a domed command core, a gun on every module
-    const core = milPaint(skinModel(propProto('g_kk_basemodule_E', 13).g.clone(true), 'bld')); root.add(core);
+    // the fortress (0.20.0 realistic): concrete bunkers and utility blocks in a ring around a bunker keep, a gun on every module
+    const core = skinModel(propProto('g_rl_s_bunker', 12).g.clone(true), 'real'); root.add(core);
     const ch = new THREE.Box3().setFromObject(core).max.y;
     for (let i = 0; i < 6; i++) {
       const a = i * TAU / 6 + PI / 6, lx = M.sin(a) * 11, lz = M.cos(a) * 11;
-      const mod = milPaint(skinModel(propProto(i % 2 ? 'g_kk_basemodule_C' : 'g_kk_basemodule_A', 7).g.clone(true), 'bld')); mod.position.set(lx, 0, lz); mod.rotation.y = a; root.add(mod);
+      const mod = skinModel(propProto(i % 2 ? 'g_rl_s_bunker' : 'g_rl_s_utility', 7).g.clone(true), 'real'); mod.position.set(lx, 0, lz); mod.rotation.y = a; root.add(mod);
       const my = new THREE.Box3().setFromObject(mod).max.y;
-      const link = milPaint(skinModel(propProto('g_kk_structure_low', 4).g.clone(true), 'bld')); link.position.set(lx * .55, 0, lz * .55); link.rotation.y = a; root.add(link);
+      const link = realModel(propProto('g_rl_s_containers', 4).g.clone(true), 'containers'); link.position.set(lx * .55, 0, lz * .55); link.rotation.y = a; root.add(link);
       const t = turret(lx, lz, i % 2 ? 'turret_Laser_Quad' : 'turret_Laser_Doble', 220, 3.2); t.m.position.y = my; t.y = my;
     }
-    for (const [x, z] of [[-17, -4], [17, -4], [0, 17]]) { const c = skinModel(propProto('g_ki_detail-tank', 5).g.clone(true), 'veh'); c.position.set(x, 0, z); root.add(c) }
+    for (const [x, z] of [[-17, -4], [17, -4], [0, 17]]) { const c = skinModel(propProto('g_rl_s_fuel', 5).g.clone(true), 'real'); c.position.set(x, 0, z); root.add(c) }
     B.core = mkPart({ lx: 0, lz: 0, hp: 1500 * hpK, hpMax: 1500 * hpK, r: 4.8, on: false, m: core }); core.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.core.y = ch; B.y = 0;
   }
   // bosses fill the screen: the whole build is scaled up, and every gun mount, hit circle and height moves with it
@@ -593,12 +593,12 @@ function spawnCrawl(kind, mini) {
   // the quad laser turret on top, sized to the gun, so it reads as a heavy gun emplacement
   const mainGun = (lx, lz, y, hp, s = 7.5) => {
     const g = new THREE.Group(); let by = 0;
-    try { const base = gmodelOf('g_ks_machine_generatorLarge', s * .9, 'veh'); g.add(base); by = new THREE.Box3().setFromObject(base).max.y * .85 } catch (e) { }
+    try { const base = gmodelOf('g_rl_s_substation', s * .9, 'real'); g.add(base); by = new THREE.Box3().setFromObject(base).max.y * .85 } catch (e) { }
     const src = MODELS.turret_Laser_Quad || MODELS.turret_Laser_Doble; const top = src ? src.clone(true) : tankTurret();
     if (top) { const bb = new THREE.Box3().setFromObject(top), sz = bb.getSize(V3()), k = s / M.max(sz.x, sz.z, .01); top.scale.multiplyScalar(k); top.position.y = by - bb.min.y * k; g.add(top) }
     g.traverse(c => { if (c.isMesh) c.castShadow = true }); g.position.set(lx, y, lz); root.add(g);
     const p = part(lx, lz, y + by, hp, { m: g, main: 1, r: s * .55 }); g.traverse(c => { if (c.isMesh) p.mats.push([c, c.material]) }); return p };
-  const gen = (lx, lz, y, hp) => { const m = gmodelOf('g_ki_detail-tank', 4.2, 'veh'); m.traverse(c => { if (c.isMesh) { c.material = c.material.clone(); c.material.emissive = new THREE.Color(0x2a8cff); c.material.emissiveIntensity = .9 } }); m.position.set(lx, y, lz); root.add(m); const p = part(lx, lz, y + 1, hp, { m, gen: 1, r: 2.4 }); m.traverse(c => { if (c.isMesh) p.mats.push([c, c.material]) }); return p };
+  const gen = (lx, lz, y, hp) => { const m = gmodelOf('g_rl_s_oiltank', 4.2, 'real'); m.traverse(c => { if (c.isMesh) { c.material = c.material.clone(); c.material.emissive = new THREE.Color(0x2a8cff); c.material.emissiveIntensity = .9 } }); m.position.set(lx, y, lz); root.add(m); const p = part(lx, lz, y + 1, hp, { m, gen: 1, r: 2.4 }); m.traverse(c => { if (c.isMesh) p.mats.push([c, c.material]) }); return p };
   const hull = (k, len, ys, sink, rot = 0, lz = 0) => { const h = gmodelOf(k, len, kind === 'tank' ? 'veh' : 'ship'); h.scale.y *= ys; h.position.set(0, -sink, lz); h.rotation.y = rot; root.add(h); return h };
   let F = 0, coreM = null, coreR = 4.5, coreHp = 1100, coreY = 2;
   if (kind === 'warship' || kind === 'titan') {
@@ -626,20 +626,20 @@ function spawnCrawl(kind, mini) {
     B.fixedW = 1; B.name = SECTORS[G.sec].boss; F = 60;
     const bz0 = gZ(-FIELD.hz - (F + 10) * FIELD.k), yAt = (lx, lz) => groundY(lx, W.s - (bz0 + lz)), wet = (lx, lz) => isWater(lx, W.s - (bz0 + lz));
     const put = (m, lx, lz, rot = 0) => { m.position.set(lx, yAt(lx, lz), lz); m.rotation.y = rot; root.add(m); return m };
-    for (let i = -3; i <= 3; i++) if (!wet(i * 6, 54)) put(milPaint(gmodelOf('g_kk_structure_low', 6)), i * 6, 54);
-    for (const sx of [-1, 1]) { const t = put(milPaint(gmodelOf('g_kk_basemodule_C', 7)), sx * 10, 50); const my = new THREE.Box3().setFromObject(t).max.y; gun(sx * 10, 50, my, 260, 3.4); gen(sx * 4, 46, yAt(sx * 4, 46), 380) }
-    for (const sx of [-1, 1]) { const t = put(milPaint(gmodelOf('g_kk_basemodule_A', 7)), sx * 8, 28); const my = new THREE.Box3().setFromObject(t).max.y; beam(sx * 8, 28, my, 420) }
+    for (let i = -3; i <= 3; i++) if (!wet(i * 6, 54)) put(realModel(propProto('g_rl_s_containers', 6).g.clone(true), 'containers'), i * 6, 54);
+    for (const sx of [-1, 1]) { const t = put(gmodelOf('g_rl_s_bunker', 7, 'real'), sx * 10, 50); const my = new THREE.Box3().setFromObject(t).max.y; gun(sx * 10, 50, my, 260, 3.4); gen(sx * 4, 46, yAt(sx * 4, 46), 380) }
+    for (const sx of [-1, 1]) { const t = put(gmodelOf('g_rl_s_utility', 7, 'real'), sx * 8, 28); const my = new THREE.Box3().setFromObject(t).max.y; beam(sx * 8, 28, my, 420) }
     mainGun(0, 40, yAt(0, 40), 520, 7.5); for (const sx of [-1, 1]) mainGun(sx * 13, 18, yAt(sx * 13, 18), 480, 7); // main battery, as on Leviathan (Jacob: "iron crown same as leviathan")
-    for (const [x, z] of [[-14, 34], [14, 34], [0, 38]]) if (!wet(x, z)) put(milPaint(gmodelOf('g_kk_containers_' + 'ABCD'[rint(0, 3)], 5)), x, z, rnd(-.3, .3));
-    const core = put(milPaint(gmodelOf('g_kk_basemodule_E', 13)), 0, 0); coreM = core; coreY = new THREE.Box3().setFromObject(core).max.y;
+    for (const [x, z] of [[-14, 34], [14, 34], [0, 38]]) if (!wet(x, z)) put(realModel(propProto('g_rl_s_containers', 5).g.clone(true), 'containers'), x, z, rnd(-.3, .3));
+    const core = put(gmodelOf('g_rl_s_bunker', 12, 'real'), 0, 0); coreM = core; coreY = new THREE.Box3().setFromObject(core).max.y;
     for (let i = 0; i < 6; i++) {
       const a = i * TAU / 6 + PI / 6, lx = M.sin(a) * 11, lz = M.cos(a) * 11;
-      const mod = put(milPaint(gmodelOf(i % 2 ? 'g_kk_basemodule_C' : 'g_kk_basemodule_A', 7)), lx, lz, a); const my = new THREE.Box3().setFromObject(mod).max.y;
-      put(milPaint(gmodelOf('g_kk_structure_low', 4)), lx * .55, lz * .55, a);
+      const mod = put(gmodelOf(i % 2 ? 'g_rl_s_bunker' : 'g_rl_s_utility', 7, 'real'), lx, lz, a); const my = new THREE.Box3().setFromObject(mod).max.y;
+      put(realModel(propProto('g_rl_s_containers', 4).g.clone(true), 'containers'), lx * .55, lz * .55, a);
       gun(lx, lz, my, 220, 3.2, { ringer: i % 2 });
     }
     // fuel tanks only on dry ground, sitting on it (0.11 had them floating over the fjord)
-    for (const [x, z] of [[-17, -4], [17, -4], [0, -17]]) if (!wet(x, z)) put(skinModel(propProto('g_ki_detail-tank', 5).g.clone(true), 'veh'), x, z);
+    for (const [x, z] of [[-17, -4], [17, -4], [0, -17]]) if (!wet(x, z)) put(skinModel(propProto('g_rl_s_fuel', 5).g.clone(true), 'real'), x, z);
     coreHp = 1500; coreR = 4.8;
   }
   B.core = mkPart({ lx: 0, lz: 0, y: coreY, hp: coreHp * hpK, hpMax: coreHp * hpK, r: coreR, on: false, m: coreM }); if (coreM) coreM.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) });

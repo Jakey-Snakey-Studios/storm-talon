@@ -71,7 +71,7 @@ Gun, turret and rocket pod models: Quaternius (quaternius.com), CC0 public domai
 - Building impact, collapse and debris (Sonniss GDC bundles): BluezoneCorp Stone Impact (thud), BluezoneCorp Alien Tripod rock-collapse rumble (collapse), Mechanical Wave Torturing Metal (debris).
 - Switch sounds (Sonniss GDC bundles): BluezoneCorp Industrial Lever Switch (small 003 for credits, 014 for purchases and loot), BluezoneCorp Retrofuturistic Computer (button 013 for "can't do that").
 - Explosion sub-bass (0.9.9, Sonniss GDC bundles): 344 Audio Bass Drops & Downers Vol. 2 (Fast 12). The explosion fire and smoke flipbook was made for the game in Blender (fluid simulation).
-- Town buildings: Kenney City Kit (Industrial), CC0, drawn as instanced intact, burnt and ruined states.
+- Town buildings: replaced in 0.20.0 by realistic models (see "Realistic Buildings" below), still drawn as instanced intact, burnt and ruined states.
 - Radio voices re-performed for the new script with Chatterbox TTS by Resemble AI (MIT), same voice references as 0.9.5.
 
 Battle train and soldier models: Quaternius, Public Transport and Ultimate Animated Character packs (CC0). Rail track texture: ambientCG Rails001 (CC0, resized).
@@ -80,3 +80,33 @@ Battle train and soldier models: Quaternius, Public Transport and Ultimate Anima
 From Sketchfab, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed: textures resized to 512 px and converted to WebP with glTF-Transform.
 - nightsky.glb: "Low Poly Night City Building Skyline" by 99.Miles, https://sketchfab.com/3d-models/low-poly-night-city-building-skyline-b0035b8713b048bb8ddf311ee67c28c8
 - Radio voices re-recorded (0.19.2) with Chatterbox TTS by Resemble AI (MIT), voice-matched to Kokoro (Apache 2.0) voices am_michael (General Halloran), am_eric (Overwatch) and af_nicole (the Hive); takes checked with faster-whisper (MIT).
+
+## Realistic Buildings (0.20.0, Dec 14, 2026)
+From Sketchfab, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed: decimated, baked to one 512 px WebP atlas in Blender (cut to 256 or 192 px on phones and tablets at load), and tinted in game. Files are in models/ground.
+- rl_c_chicago_a, rl_c_chicago_b: "Realistic chicago buildings" by 99.Miles, https://sketchfab.com/3d-models/realistic-chicago-buildings-c4a3993ef1e84e6d9d5a15c78da88aae
+- rl_c_oldapt: "Old Apartment Building" by jimbogies, https://sketchfab.com/3d-models/old-apartment-building-a2a27bec2e364496b34ae399ee93cb67
+- rl_c_london: "[FREE] London, Kinnaird House" by 99.Miles, https://sketchfab.com/3d-models/free-london-kinnaird-house-ff13d8c9407f4796886a689a758dc862
+- rl_d_mud: "Mudbrick House (Arabian)" by IdkCallMeJunia, https://sketchfab.com/models/f90bf4a8c481438f934dc3d95b3071aa
+- rl_d_adobe_a, rl_d_adobe_b, rl_d_concrete: "Desert Mud Concrete House Lowpoly" by 00amza, https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e
+- rl_d_house: "Desert House" by Avgust9, https://sketchfab.com/models/dfd9dd93d3ed4e8eae1b1b4c2659857e
+- rl_a_russian: "Old russian house" by Tim0, https://sketchfab.com/models/2563eceda94a4ff8b429c82ffda23fae
+- rl_a_cabin: "Scandinavian Log Cabin" by rivetech, https://sketchfab.com/models/e89718f746484189902162a91ae0b504
+- rl_a_blue: "House with Interior... and Porch" by lodgelus, https://sketchfab.com/models/51aa0e8c9b224262af9df8942761e5c7
+- rl_a_shed: "Worn Shed PBR Game-Ready" by donnichols, https://sketchfab.com/models/be6edd62e55a4f9a99da940fc164a5b9
+- rl_s_fuel: "Large Industrial Storage Tanks" by duanesmind, https://sketchfab.com/models/bd3ac97071104b64bc388a155b64f79e
+- rl_s_oiltank: "old oil tank .1" by Kwon_Hyuk, https://sketchfab.com/models/2771d6fa8d2d4582b3d8d551fd83dbcc
+- rl_s_factory: "Old Industrial Building" by gazdahrco, https://sketchfab.com/models/0dafa7aaadfd4666bb4a32776c84b14e
+- rl_s_utility: "Industrial Utility Building (Game-Ready)" by Xicor_Devstar, https://sketchfab.com/models/2b6d0e1a63dd4f23b48a5c2fa62b71fe
+- rl_s_hangar: "j type hanger" by ElectricLeo, https://sketchfab.com/models/d86713d61b4941378a6ad21569e0cbac
+- rl_s_wh: "Warehouse Building" by OmegaRedZA, https://sketchfab.com/models/0c37b0f92cb54e07a1e1c6c3df9f8439
+- rl_s_containers: "Freight shipping container - Rusted" by sousinho, https://sketchfab.com/models/2b787d1a02174d0bbca9eac34eb3a486
+- rl_s_radar: "Satellite Comms" by duanesmind, https://sketchfab.com/models/4be56951da39429a963ee12140bbff57
+- rl_s_substation: "Electrical Transformer Substation (FREE)" by Andrey.Chegodaev, https://sketchfab.com/models/2f176ef6ead04fff8459406e1d1ee91c
+- rl_s_stacks: "Industrial Smoke Stacks" by FrodoUndead, https://sketchfab.com/models/ffaf6bfbd8b84eb985dee2a35ba79440
+- rl_s_silo: "Grain Silo - Low Poly Game Ready" by thegobby, https://sketchfab.com/models/270b9d405fab4d0fbb6fd29b43e237f2
+- rl_s_watertower: "Water Tower" by ahmagh2e, https://sketchfab.com/models/4e98f8c8fe4e4e9fae250a026974fe99
+- rl_s_wind: "Wind Turbine" by ShivanshSingh, https://sketchfab.com/models/285032402a8543ae8bf3e3c4d8c9f98a
+- rl_s_solar: "Solar Panel" by aero3d.org, https://sketchfab.com/models/8f094196d83e43fb9865df4c7501a930
+- rl_s_tower: "WWII Air Trafic Control Tower" by standerwickd, https://sketchfab.com/models/9e7f035ed7f4449593ad1bebe6ac71b1
+- rl_s_helipad: "Heliport Helipad air base helicopter" by ahmagh2e, https://sketchfab.com/models/46fe680de5404a49b2bfeb0ffbbe0fb2
+- rl_s_bunker: "'Stekelvarken S3' Kazemat (Dutch WWII bunker)" by sjoerdnijkerk, https://sketchfab.com/models/f409a77deaaf4e3888d47f76ec48dbdd
