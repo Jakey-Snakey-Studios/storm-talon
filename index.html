@@ -824,7 +824,7 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.20.0:</b> Realistic buildings. Every town, depot, hangar, fuel farm and radar site is now a real-world model matched to its land: brick apartments on the coast, mudbrick and adobe houses in the desert, log cabins and old wooden houses in the arctic. Bases take visible damage before they fall and burn when destroyed.</div>
+  <div><b>What's New In 0.20.1:</b> Lighter on iPads and phones: the game now uses about half the graphics memory on an iPad mini, so Safari is far less likely to reload it mid-mission. Realistic buildings in every land arrived in 0.20.0.</div>
   <div><b>0.19.1:</b> A new Hive line at the start of Gauntlet, in Jacob's words: "They think they can beat you. Show them what they are up against." Gauntlet now opens with one of two Hive lines.</div>
   <div><b>0.17.1:</b> Every ship has its own Nova Storm: Ion Storm (Talon), Hive Fire (Hornet), Verdant Surge (Mantis), Forge Wave (Rhino), Neon Rush (Viper), Ghost Tide (Wraith), Gilded Storm (Corsair) and Red Dawn (Juggernaut), each in its own colours.</div>
   <div><b>0.17.0:</b> Battle trains roll across the map on rail lines, armoured cars with laser turrets. Destroyers patrol open water. Fortress bases: walls, a heavy gun on every corner, a bunker, mechs and a garrison. Squads of tiny soldiers run across the ground. The Leviathan breaks in two when it goes down, throwing hull plates onto the sea.</div>
@@ -862,11 +862,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // ================= pictures on the GPU =================
 // 0.9.1: every picture is checked once as it is handed to the GPU. Copies of the same picture (model files each carry their
-// own copy of shared sheets) share one GPU texture, and none is bigger than the device can spare: phones 512 px, tablets
-// 1024 px (effect sheets keep 1024). Only still pictures are touched; canvases that redraw are left alone.
+// own copy of shared sheets) share one GPU texture, and none is bigger than the device can spare: phones and tablets
+// 512 px (tablets were 1024 until 0.20.1; effect sheets keep 1024). Only still pictures are touched; canvases that redraw are left alone.
 const PIC = { kept: 0, shared: 0, shrunk: 0 };
 {
-  const D = window.JSS_DEV || {}, cap = D.phone ? 512 : D.tab ? 1024 : 4096, seen = new WeakSet(), bySig = new Map();
+  const D = window.JSS_DEV || {}, cap = D.phone || D.tab ? 512 : 4096, seen = new WeakSet(), bySig = new Map();
   const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
   const desc = Object.getOwnPropertyDescriptor(THREE.Texture.prototype, 'needsUpdate');
   const still = im => im && im.width > 0 && ((typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap) || (typeof HTMLImageElement !== 'undefined' && im instanceof HTMLImageElement));
@@ -883,7 +883,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.20.0', VERSION_TAG = 'Beta';
+const VERSION = '0.20.1', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -912,7 +912,11 @@ function fbm(x, y, o = 4) { let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++
 
 // ================= renderer, scene, camera =================
 const canvas = $('gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// 0.20.1: the scene is drawn into the post stack's own buffer, so a multisampled screen only smoothed the last full-screen
+// copy while holding about 4x the screen in graphics memory (~130 MB on an iPad mini). Only Low quality, which draws
+// straight to the screen, asks for it (read from the save, as the screen is made before the save is loaded).
+let AA0 = false; try { AA0 = ((JSON.parse(localStorage.getItem('stormtalon.v1') || '{}').set) || {}).q === 'low' } catch (e) { }
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: AA0, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
@@ -5932,9 +5936,12 @@ function applyQuality() {
   const dpr = window.devicePixelRatio || 1, q = S.set.q;
   // phones and iPads have 2-3x screens: rendering at 1.25x looks the same in motion and roughly halves the pixel work
   PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : window.JSS_DEV && JSS_DEV.lock ? M.min(JSS_DEV.dpr, 1.4) : M.min(dpr, IS_TOUCH ? 1.25 : 1.6);   // family devices: fixed for the session
+  // 0.20.1: phones and tablets draw at most ~1.8 million pixels, whatever the setting (High on an iPad mini drew 3.4 million,
+  // and each screen-size buffer of the post stack grew with it, nearly 500 MB in all on the Device Bench)
+  if (IS_TOUCH) PR_CAP = M.min(PR_CAP, M.max(1, M.sqrt(1.8e6 / M.max(1, window.innerWidth * window.innerHeight))));
   PR = PR_CAP;
   // low quality: no post stack, smaller shadow map (iPad mini safety valve)
-  POST = q !== 'low'; const ms = q === 'low' || (IS_TOUCH && q !== 'high') ? 1024 : 2048; // phones: a quarter of the shadow pixels
+  POST = q !== 'low'; const ms = q === 'low' || IS_TOUCH ? 1024 : 2048; // phones and tablets (High too, since 0.20.1): a quarter of the shadow pixels
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null } }
   resize();
 }

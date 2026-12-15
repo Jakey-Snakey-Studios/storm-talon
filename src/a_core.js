@@ -13,11 +13,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // ================= pictures on the GPU =================
 // 0.9.1: every picture is checked once as it is handed to the GPU. Copies of the same picture (model files each carry their
-// own copy of shared sheets) share one GPU texture, and none is bigger than the device can spare: phones 512 px, tablets
-// 1024 px (effect sheets keep 1024). Only still pictures are touched; canvases that redraw are left alone.
+// own copy of shared sheets) share one GPU texture, and none is bigger than the device can spare: phones and tablets
+// 512 px (tablets were 1024 until 0.20.1; effect sheets keep 1024). Only still pictures are touched; canvases that redraw are left alone.
 const PIC = { kept: 0, shared: 0, shrunk: 0 };
 {
-  const D = window.JSS_DEV || {}, cap = D.phone ? 512 : D.tab ? 1024 : 4096, seen = new WeakSet(), bySig = new Map();
+  const D = window.JSS_DEV || {}, cap = D.phone || D.tab ? 512 : 4096, seen = new WeakSet(), bySig = new Map();
   const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
   const desc = Object.getOwnPropertyDescriptor(THREE.Texture.prototype, 'needsUpdate');
   const still = im => im && im.width > 0 && ((typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap) || (typeof HTMLImageElement !== 'undefined' && im instanceof HTMLImageElement));
@@ -34,7 +34,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.20.0', VERSION_TAG = 'Beta';
+const VERSION = '0.20.1', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -63,7 +63,11 @@ function fbm(x, y, o = 4) { let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++
 
 // ================= renderer, scene, camera =================
 const canvas = $('gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// 0.20.1: the scene is drawn into the post stack's own buffer, so a multisampled screen only smoothed the last full-screen
+// copy while holding about 4x the screen in graphics memory (~130 MB on an iPad mini). Only Low quality, which draws
+// straight to the screen, asks for it (read from the save, as the screen is made before the save is loaded).
+let AA0 = false; try { AA0 = ((JSON.parse(localStorage.getItem('stormtalon.v1') || '{}').set) || {}).q === 'low' } catch (e) { }
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: AA0, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;

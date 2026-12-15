@@ -2,6 +2,12 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.20.1 — 2026-12-15 · Beta
+- **About half the graphics memory on iPads** (Device Bench, iPad mini 6: nearly 500 MB in every mission, twice the studio's 250 MB budget, already true in 0.19.2):
+  - The screen no longer keeps a multisampled copy of itself. The scene is drawn through the post-effect stack, so that copy only smoothed the last full-screen step and held about 4x the screen in memory. Low quality, which draws straight to the screen, keeps it.
+  - Phones and tablets draw at most about 1.8 million pixels, even on High (an iPad mini on High drew 3.4 million). Every screen-size effect buffer shrinks with it.
+  - Tablets load pictures at 512 px like phones (they were 1024 px; effect sheets keep 1024). The shadow map on phones and tablets is 1024 px on High too.
+
 ## 0.20.0 — 2026-12-14 · Beta
 - **Realistic buildings** (Jacob, Dec 14: buildings only; tanks, mechs, turrets and soldiers unchanged): the stylised kit buildings are gone. Every town and ground target is now a real-world model, matched to its land:
   - **Coast and city**: Chicago brick blocks, an old apartment block and a London house.

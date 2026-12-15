@@ -4,9 +4,12 @@ function applyQuality() {
   const dpr = window.devicePixelRatio || 1, q = S.set.q;
   // phones and iPads have 2-3x screens: rendering at 1.25x looks the same in motion and roughly halves the pixel work
   PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : window.JSS_DEV && JSS_DEV.lock ? M.min(JSS_DEV.dpr, 1.4) : M.min(dpr, IS_TOUCH ? 1.25 : 1.6);   // family devices: fixed for the session
+  // 0.20.1: phones and tablets draw at most ~1.8 million pixels, whatever the setting (High on an iPad mini drew 3.4 million,
+  // and each screen-size buffer of the post stack grew with it, nearly 500 MB in all on the Device Bench)
+  if (IS_TOUCH) PR_CAP = M.min(PR_CAP, M.max(1, M.sqrt(1.8e6 / M.max(1, window.innerWidth * window.innerHeight))));
   PR = PR_CAP;
   // low quality: no post stack, smaller shadow map (iPad mini safety valve)
-  POST = q !== 'low'; const ms = q === 'low' || (IS_TOUCH && q !== 'high') ? 1024 : 2048; // phones: a quarter of the shadow pixels
+  POST = q !== 'low'; const ms = q === 'low' || IS_TOUCH ? 1024 : 2048; // phones and tablets (High too, since 0.20.1): a quarter of the shadow pixels
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null } }
   resize();
 }
