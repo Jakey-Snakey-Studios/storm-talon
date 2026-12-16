@@ -2,6 +2,10 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.20.3 — 2026-12-16 · Beta
+- Held sideways from the Home Screen, the Turn Your Phone Upright card was taller than the screen, so its message sat off the bottom. It now fits the screen, and the game's layers go back to the right height after turning.
+- The Turn Your Phone card clears promptly after you turn the phone, and looks again once the turn settles, so it can't hang around when iOS reports the old screen size for a moment.
+
 ## 0.20.2 — 2026-12-15 · Beta
 - **Faster download.** Every 3D model (jets, warships, boats, mechs, buildings, trees) now ships compressed (Draco), and PNG paint textures are WebP: the models take 14.9 MB instead of 47.5 MB. They look the same: all 198 were rendered before and after and compared, with no visible difference. Graphics memory is unchanged.
 
