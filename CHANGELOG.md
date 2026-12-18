@@ -2,6 +2,9 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.20.4 — 2026-12-18 · iPad Screen Fit
+- On the iPad played from the Home Screen, the game no longer runs past the bottom of the screen. The Home Screen fix from Dec 16 (stretch to the full screen height, made for the iPhone's black strip) now runs on phones only; on the iPad it pushed the bottom controls off the screen and made the HUD jump. Same fix as Crumple Zone 0.9.19, which Jacob confirmed on the iPad.
+
 ## 0.20.3 — 2026-12-16 · Beta
 - Held sideways from the Home Screen, the Turn Your Phone Upright card was taller than the screen, so its message sat off the bottom. It now fits the screen, and the game's layers go back to the right height after turning.
 - The Turn Your Phone card clears promptly after you turn the phone, and looks again once the turn settles, so it can't hang around when iOS reports the old screen size for a moment.
