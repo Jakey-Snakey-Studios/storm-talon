@@ -4377,7 +4377,7 @@ function waveDirector(dt) {
     G.finale = true; G.finT = 0; setTimeoutG(() => storyBeat('b'), G.mis.boss ? 3.4 : .3);
     if (G.mis.boss) { G.bossDue = true; warnBoss() }
     else if (G.idx > 0 && G.mode !== 'gauntlet') midBoss();
-    else if (G.idx > 0) { setTimeoutG(() => { const e = spawnAir('heavy', 0, -FIELD.hz - 8, 'hover', { x0: 0, stay: 999, stop: -FIELD.hz * .45, amp: 6, hpK: (1 + G.sec * .4) * (1 + 3 * (G.kit || 0)), sc: 1.8 }); e.mini = true; msg('HEAVY GUNSHIP', 'Bring It Down', 2); MUS.play('destiny') }, 2) }
+    else if (G.idx > 0) heavyGunship();
     else for (let i = 0; i < 3; i++) setTimeoutG(() => spawnAir('gunship', (i - 1) * 10, -FIELD.hz - 6, 'hover', { x0: (i - 1) * 10, stay: 9 }), i * .6 + 1.5);
     return;
   }
@@ -4672,9 +4672,9 @@ function crawlMove(B, dt) {
   B.holdT = hold ? B.holdT + dt : (B.z < B.zEnd ? 0 : B.holdT);
   const want = !hold && B.z < B.zEnd ? B.v : 0, z0 = B.z; B.zv = lerp(B.zv || 0, want, M.min(1, dt * 1.6)); B.z = M.min(B.zEnd, B.z + B.zv * dt); if (B.z >= B.zEnd) B.zv = 0;
   if (B.fixedW) W.spd = dt > 0 ? (B.z - z0) / dt / FIELD.k : 0; // the land moves exactly as far as the fortress did (it used to coast on after the fortress stopped: Jacob "the whole structure floated")
-  else W.spd = lerp(W.spd, B.sea ? 2.5 : 3, M.min(1, dt));
-  if (B.kind === 'tank') { B.x = M.sin(B.t * .3) * 3; const y = groundY(gX(B.x), W.s - gZ(B.z)); B.y = lerp(B.y, y, M.min(1, dt * 3)) }
-  if (B.sea) B.x = M.sin(B.t * .2) * 2;
+  else W.spd = lerp(W.spd, B.fA !== undefined && crawlOff(B, 3) > crawlOff(B, 0) ? 0 : B.sea ? 2.5 : 3, M.min(1, dt * (W.spd > 1.5 ? 1 : 3)));
+  if (B.kind === 'tank') { B.x = (B.bx || 0) + M.sin(B.t * .3) * 3; const y = groundY(gX(B.x), W.s - gZ(B.z)); B.y = lerp(B.y, y, M.min(1, dt * 3)) }
+  if (B.sea) B.x = (B.bx || 0) + M.sin(B.t * .2) * 2;
   // the core's shield: a hex bubble until every generator is down
   if (B.csh) {
     const c = B.csh, u = c.material.uniforms, gens = B.parts.some(p => p.alive && p.gen); u.t.value += dt; u.hit.value = M.max(0, u.hit.value - dt * 2.6);
@@ -4794,17 +4794,35 @@ function spawnCrawl(kind, mini) {
     const c = new THREE.Mesh(SHGEO, new THREE.ShaderMaterial({ vertexShader: SHVS, fragmentShader: SHFS, uniforms: { col: { value: new THREE.Color(.25, .7, 1.4) }, hd: { value: new THREE.Vector3(0, 0, 1) }, hit: { value: 0 }, t: { value: 0 }, al: { value: 0 } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     c.renderOrder = 7; c.frustumCulled = false; scene.add(c); B.csh = c;
   }
-  B.front = F; B.z = -FIELD.hz - (F + 10) * FIELD.k; B.zEnd = -FIELD.hz * .36; B.v = mini ? 8.5 : 7.5; // 0.13.0: was 3.6, long quiet slide-ins (Jacob: "sitting right now not touching a control")
+  B.front = F; B.z = -FIELD.hz - (F + 10) * FIELD.k; B.zEnd = -FIELD.hz * .36; if (kind === 'tank') { B.fA = -17; B.fB = 17 } else if (kind === 'titan') { B.fA = -14; B.fB = 60 } B.v = mini ? 8.5 : 7.5; // 0.13.0: was 3.6, long quiet slide-ins (Jacob: "sitting right now not touching a control")
   B.hpMax = B.parts.reduce((a, p) => a + p.hpMax, 0) + B.core.hpMax; metaBossSpawn(B, root);
   G.boss = B; G.bossDue = false; $('boss').style.display = 'block'; $('bossN').textContent = B.name;
 }
 // the end-of-mission giant on normal missions (was a heavy gunship): a Sea Titan where there's water ahead, a Behemoth on land
-function midBoss() {
-  let wet = 0, n = 0; for (let x = -8; x <= 8; x += 4) for (let z = 10; z <= 60; z += 10) { n++; if (isWater(x, W.s + z)) wet++ }
-  const kind = wet / n > .6 && !W.B.lava ? 'titan' : 'tank', nm = kind === 'titan' ? ['Sea Titan', 'River Titan', 'Ice Titan', 'Ocean Titan', 'River Titan', 'Ash Titan'][G.sec] : G.sec === 2 ? 'Frost Behemoth' : 'Behemoth';
-  G.bossDue = true; msg('WARNING', nm, 3); sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3);
-  MUS.play(bossMus(1)); setTimeoutG(() => spawnCrawl(kind, 1), 3);
+// 0.21.1 (Jacob: "giant tank drives over water and land effortlessly. Use enemies on the right terrain"): the giant is
+// picked from the ground it will actually sit on through the fight, not a short look ahead. Solid land gets the Behemoth,
+// open water the Sea Titan; a coast that is both waits a moment for a clean stretch, then sends the Heavy Gunship (it flies).
+// Its footprint (ground units, along the hull) is checked against the water map; crawlOff gives the share on the wrong ground.
+function crawlOff(B, ahead, kind = B.kind, gz = gZ(B.z), gx = gX(B.x), s = W.s) {
+  const sea = kind === 'titan', fA = sea ? -14 : -17, fB = sea ? 60 : 17; let bad = 0, n = 0;
+  for (let lz = fA; lz <= fB; lz += 4) for (const dx of sea ? [-3, 0, 3] : [-7, 0, 7]) { n++; const w = isWater(gx + dx, s + ahead - (gz + lz)); if (sea ? !w : w) bad++ }
+  return bad / n;
 }
+function midBoss(tries = 0) {
+  if (G.ending || !G.on) return; G.bossDue = true; // holds the mission open (and brings escorts) while it waits for clean ground;
+  // where it will sit: the end of its slide-in (a quarter up the screen), from when it arrives to well into the fight
+  // it arrives about 30-60 units of travel from now; after that the land stops under it rather than carry it onto the
+  // wrong ground (crawlMove), so the Behemoth halts at the water's edge and a Titan at the shore. It may sit off centre.
+  const gz = gZ(-FIELD.hz * .36), off = (k, gx) => { let w = 0; for (let a = 30; a <= 60; a += 5) w = M.max(w, crawlOff(null, a, k, gz, gx)); return w };
+  let kind = null, gx = 0;
+  for (const x of [0, -4, 4, -8, 8, -12, 12, -16, 16]) { for (const k of W.B.lava ? ['tank'] : G.mis.obj.k === 'boats' ? ['titan', 'tank'] : ['tank', 'titan']) if (off(k, x) === 0) { kind = k; gx = x; break } if (kind) break }
+  if (!kind) { if (tries < 10) return setTimeoutG(() => midBoss(tries + 1), 1.5); G.bossDue = false; G.finT = 0; return heavyGunship() }
+  const nm = kind === 'titan' ? ['Sea Titan', 'River Titan', 'Ice Titan', 'Ocean Titan', 'River Titan', 'Ash Titan'][G.sec] : G.sec === 2 ? 'Frost Behemoth' : 'Behemoth';
+  G.bossDue = true; msg('WARNING', nm, 3); sfx('alarm', .7); $('warn').style.opacity = 1; setTimeoutG(() => $('warn').style.opacity = 0, 3);
+  MUS.play(bossMus(1)); setTimeoutG(() => { spawnCrawl(kind, 1); if (G.boss) G.boss.bx = gx * FIELD.k }, 3);
+}
+function heavyGunship() { setTimeoutG(() => { const e = spawnAir('heavy', 0, -FIELD.hz - 8, 'hover', { x0: 0, stay: 999, stop: -FIELD.hz * .45, amp: 6, hpK: (1 + G.sec * .4) * (1 + 3 * (G.kit || 0)), sc: 1.8 }); e.mini = true; msg('HEAVY GUNSHIP', 'Bring It Down', 2); MUS.play('destiny') }, 2) }
+
 // Void Ace's capital-ship death, scaled to this game: explosions march down the hull, then a flash, a ring of fire that
 // clears every small ship on screen, and the wreck breaks up and sinks (or burns where it stands)
 // 0.17.0 Void Ace polish: a dying warship breaks its back. The hull is copied into a bow half and a stern half, each cut
