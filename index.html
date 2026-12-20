@@ -643,7 +643,9 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
 #hgR .stat{margin:1px 0}#hgR .sec{margin:4px 2px 3px!important}
 #hgR .upg{display:grid;grid-template-columns:1fr 1fr;gap:5px}#hgR .upg .up{margin:0!important;gap:6px}
 #hgR .upg .up .t b{font-size:13px}#hgR .upg .up .ic{font-size:15px!important}
-#hgR .stats2{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}#hgR .stats2 .stat{min-width:0}
+#hgR .stats2{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+/* 0.21.0 Full Width on computers: the hangar's side panel is narrow, so ship stats stack in one column (two overflowed) */
+body.wide #hgR .stats2{grid-template-columns:1fr}#hgR .stats2 .stat{min-width:0}
 #hgR .upg .up{min-width:0;overflow:hidden}#hgR .upg .up .t{min-width:0;flex:1}#hgR .upg .up .btn,#hgR .upg .up button{flex:none;padding:5px 8px!important}
 @media (max-width:440px){#hgR .upg .up{padding:5px 6px!important;gap:4px}#hgR .upg .up .ic{display:none}#hgR .upg .up .t b{font-size:12px}}
 
@@ -837,6 +839,7 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
+  <div><b>What's New In 0.21.0:</b> On a computer, the game now fills the whole browser window in landscape. Settings, Display has Screen (Wide or Column) and Full Screen.</div>
   <div><b>What's New In 0.20.5:</b> Full controller play: RT fires, Y fires Obliterate, B resumes from Pause, sliders move with the stick, the right stick turns your ship in the Hangar, and Settings now lists every control. 0.20.1 made the game lighter on iPads and phones.</div>
   <div><b>0.19.1:</b> A new Hive line at the start of Gauntlet, in Jacob's words: "They think they can beat you. Show them what they are up against." Gauntlet now opens with one of two Hive lines.</div>
   <div><b>0.17.1:</b> Every ship has its own Nova Storm: Ion Storm (Talon), Hive Fire (Hornet), Verdant Surge (Mantis), Forge Wave (Rhino), Neon Rush (Viper), Ghost Tide (Wraith), Gilded Storm (Corsair) and Red Dawn (Juggernaut), each in its own colours.</div>
@@ -896,7 +899,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.20.5', VERSION_TAG = 'Beta';
+const VERSION = '0.21.0', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -1014,12 +1017,16 @@ const gX = sx => sx / FIELD.k, gZ = sz => FIELD.cz + (sz - FIELD.cz) / FIELD.k;
 // in the column and the sides are shaded, so there are no black bars and the play area is unchanged.
 const COL_A = .62;
 function VW() { return document.body.classList.contains('col') ? document.body.clientWidth : window.innerWidth }
+const IS_PC = () => !IS_TOUCH || matchMedia('(pointer: fine)').matches; // a computer (mouse or trackpad), touch laptops included
 function portraitMode() {
   const land = window.innerWidth > window.innerHeight * .9;
   const sc = /showcase/.test(location.hash);   /* the showcase plays the demo in whatever way the phone is held */
   // 0.9.4: tablets held sideways (iPad) play in the Wide Stage column too; only phones still get the turn-upright card
   const tab = IS_TOUCH && Math.min(screen.width, screen.height) >= 600, turn = land && IS_TOUCH && !sc && !tab;
-  document.body.classList.toggle('col', land && !turn);
+  // 0.21.0 Full Width: a computer in a landscape window plays across the whole window (Settings > Display > Screen: Column brings back the old column)
+  const pc = !sc && IS_PC(); let wide = pc; try { wide = pc && S.set.wide !== 0 } catch (e) { }
+  document.body.classList.toggle('col', land && !turn && !wide);
+  document.body.classList.toggle('wide', land && wide);
   document.body.classList.toggle('turn', turn);
   if (turn) { try { if (G.on && !G.paused && SCREEN === 'hud') pauseGame(true) } catch (e) { } }
 }
@@ -5248,15 +5255,18 @@ const CTL_HELP = [['Fly', 'Left Stick or D-Pad', 'WASD or Arrows'], ['Fire', 'RT
   ['Nova Storm', 'B or LB', 'B or X'], ['Obliterate', 'Y', 'F or E'], ['Pause', 'Start', 'Esc or P'], ['Menus', 'Stick, A Pick, B Back', 'Arrows, Enter, Esc'],
   ['Turn Hangar Ship', 'Right Stick', 'Drag'], ['Sliders', 'Left and Right', 'Left and Right']];
 function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
+// browser full screen (computers): Settings > Display > Full Screen; Esc or the browser's own exit also leaves it
+function setFull(on) { try { if (on && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => { }) } catch (e) { } }
+document.addEventListener('fullscreenchange', () => { const g = document.querySelector('#setBox .seg[data-k="fs"]'); if (g) for (const c of g.children) c.classList.toggle('on', +c.dataset.v === (document.fullscreenElement ? 1 : 0)) });
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
-  const s = S.set; if (s.lock === undefined) s.lock = 1; if (s.story === undefined) s.story = 1; if (s.voice === undefined) s.voice = 1; if (s.arc === undefined) s.arc = 0; if (s.hand === undefined) s.hand = 'r'; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<div class="grp">Sound</div><span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Radio Voices</span>${seg('voice', [[1, 'On'], [0, 'Off']])}<div class="grp">Controls</div><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<div class="grp">Gameplay</div><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Arcade Mode</span>${seg('arc', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<div class="grp">Display</div><span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<div class="grp">How To Fly</div>${CTL_HELP.map(([a, pad, kb]) => `<span>${a}</span><span class="ckey"><b>${pad}</b><i>${kb}</i></span>`).join('')}<div class="grp">Pilot</div><span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  const s = S.set; if (s.lock === undefined) s.lock = 1; if (s.story === undefined) s.story = 1; if (s.voice === undefined) s.voice = 1; if (s.arc === undefined) s.arc = 0; if (s.hand === undefined) s.hand = 'r'; if (s.wide === undefined) s.wide = 1; s.fs = document.fullscreenElement ? 1 : 0; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  $('setBox').innerHTML = `<div class="grp">Sound</div><span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Radio Voices</span>${seg('voice', [[1, 'On'], [0, 'Off']])}<div class="grp">Controls</div><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<div class="grp">Gameplay</div><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Arcade Mode</span>${seg('arc', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<div class="grp">Display</div><span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}${IS_PC() ? `<span>Screen</span>${seg('wide', [[1, 'Wide'], [0, 'Column']])}` : ''}${IS_PC() && document.fullscreenEnabled ? `<span>Full Screen</span>${seg('fs', [[1, 'On'], [0, 'Off']])}` : ''}<div class="grp">How To Fly</div>${CTL_HELP.map(([a, pad, kb]) => `<span>${a}</span><span class="ckey"><b>${pad}</b><i>${kb}</i></span>`).join('')}<div class="grp">Pilot</div><span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
 $('setBox').addEventListener('click', e => {
-  const b = e.target.closest('.seg button'); if (b) { const k = b.parentNode.dataset.k, v = b.dataset.v; S.set[k] = isNaN(+v) ? v : +v; for (const c of b.parentNode.children) c.classList.toggle('on', c === b); save(); if (k === 'q') applyQuality(); if (k === 'hand') applyHand(); if (k === 'rmo') applyMotion(); sfx('click', .3) }
+  const b = e.target.closest('.seg button'); if (b) { const k = b.parentNode.dataset.k, v = b.dataset.v; S.set[k] = isNaN(+v) ? v : +v; for (const c of b.parentNode.children) c.classList.toggle('on', c === b); save(); if (k === 'q') applyQuality(); if (k === 'hand') applyHand(); if (k === 'rmo') applyMotion(); if (k === 'wide') resize(true); if (k === 'fs') setFull(S.set.fs); sfx('click', .3) }
   if (e.target.id === 'wipe') { if (e.target.dataset.sure) { const set = S.set; S = DEF_SAVE(); S.set = set; save(); toast('Progress Reset'); $('settings').classList.remove('on'); $('namer').classList.add('on') } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap Again'; e.target.style.background = '#a3302a' } }
 });
 $('setDone').addEventListener('click', () => { $('settings').classList.remove('on'); refreshTop() });

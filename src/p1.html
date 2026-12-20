@@ -637,7 +637,9 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
 #hgR .stat{margin:1px 0}#hgR .sec{margin:4px 2px 3px!important}
 #hgR .upg{display:grid;grid-template-columns:1fr 1fr;gap:5px}#hgR .upg .up{margin:0!important;gap:6px}
 #hgR .upg .up .t b{font-size:13px}#hgR .upg .up .ic{font-size:15px!important}
-#hgR .stats2{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}#hgR .stats2 .stat{min-width:0}
+#hgR .stats2{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+/* 0.21.0 Full Width on computers: the hangar's side panel is narrow, so ship stats stack in one column (two overflowed) */
+body.wide #hgR .stats2{grid-template-columns:1fr}#hgR .stats2 .stat{min-width:0}
 #hgR .upg .up{min-width:0;overflow:hidden}#hgR .upg .up .t{min-width:0;flex:1}#hgR .upg .up .btn,#hgR .upg .up button{flex:none;padding:5px 8px!important}
 @media (max-width:440px){#hgR .upg .up{padding:5px 6px!important;gap:4px}#hgR .upg .up .ic{display:none}#hgR .upg .up .t b{font-size:12px}}
 
@@ -831,6 +833,7 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
+  <div><b>What's New In 0.21.0:</b> On a computer, the game now fills the whole browser window in landscape. Settings, Display has Screen (Wide or Column) and Full Screen.</div>
   <div><b>What's New In 0.20.5:</b> Full controller play: RT fires, Y fires Obliterate, B resumes from Pause, sliders move with the stick, the right stick turns your ship in the Hangar, and Settings now lists every control. 0.20.1 made the game lighter on iPads and phones.</div>
   <div><b>0.19.1:</b> A new Hive line at the start of Gauntlet, in Jacob's words: "They think they can beat you. Show them what they are up against." Gauntlet now opens with one of two Hive lines.</div>
   <div><b>0.17.1:</b> Every ship has its own Nova Storm: Ion Storm (Talon), Hive Fire (Hornet), Verdant Surge (Mantis), Forge Wave (Rhino), Neon Rush (Viper), Ghost Tide (Wraith), Gilded Storm (Corsair) and Red Dawn (Juggernaut), each in its own colours.</div>

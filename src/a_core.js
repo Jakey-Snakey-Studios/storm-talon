@@ -34,7 +34,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.20.5', VERSION_TAG = 'Beta';
+const VERSION = '0.21.0', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -152,12 +152,16 @@ const gX = sx => sx / FIELD.k, gZ = sz => FIELD.cz + (sz - FIELD.cz) / FIELD.k;
 // in the column and the sides are shaded, so there are no black bars and the play area is unchanged.
 const COL_A = .62;
 function VW() { return document.body.classList.contains('col') ? document.body.clientWidth : window.innerWidth }
+const IS_PC = () => !IS_TOUCH || matchMedia('(pointer: fine)').matches; // a computer (mouse or trackpad), touch laptops included
 function portraitMode() {
   const land = window.innerWidth > window.innerHeight * .9;
   const sc = /showcase/.test(location.hash);   /* the showcase plays the demo in whatever way the phone is held */
   // 0.9.4: tablets held sideways (iPad) play in the Wide Stage column too; only phones still get the turn-upright card
   const tab = IS_TOUCH && Math.min(screen.width, screen.height) >= 600, turn = land && IS_TOUCH && !sc && !tab;
-  document.body.classList.toggle('col', land && !turn);
+  // 0.21.0 Full Width: a computer in a landscape window plays across the whole window (Settings > Display > Screen: Column brings back the old column)
+  const pc = !sc && IS_PC(); let wide = pc; try { wide = pc && S.set.wide !== 0 } catch (e) { }
+  document.body.classList.toggle('col', land && !turn && !wide);
+  document.body.classList.toggle('wide', land && wide);
   document.body.classList.toggle('turn', turn);
   if (turn) { try { if (G.on && !G.paused && SCREEN === 'hud') pauseGame(true) } catch (e) { } }
 }

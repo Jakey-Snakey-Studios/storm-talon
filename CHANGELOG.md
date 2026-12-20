@@ -2,6 +2,14 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.21.0 — 2026-12-20 · Full Width On Computers
+Jacob: "Make Storm Talon landscape mode so it's full screen on the browser."
+- **The game fills the whole browser window on a computer.** Missions, the title, Operations and the Hangar use the full width instead of the portrait column in the middle; more sky shows on each side.
+- **Settings, Display, Screen: Wide or Column.** Wide is the default; Column brings back the old centred column.
+- **Settings, Display, Full Screen: On or Off** hides the browser's tabs and address bar (Esc leaves it).
+- Fixed: the Hangar's ship stats ran off the panel at wide sizes; they now stack in one column with their bars.
+- Phones and iPads are unchanged: phones play upright, iPads held sideways keep the column.
+
 ## 0.20.5 — 2026-12-20 · Controller Pass
 Jacob: "Confirm that all games have controller support and are fully mapped." Storm Talon already flew on a controller; this closes the gaps.
 - **RT fires.** Fire is now RT, LT or X (triggers respond to a light squeeze). Obliterate moved to Y alone, so RT no longer fires it.
