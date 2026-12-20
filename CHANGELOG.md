@@ -2,6 +2,15 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.21.2 — 2026-12-20 · Giants On The Right Ground
+Jacob: "Mission 2: giant tank appears and drives over water and land terrain effortlessly. Use enemies on the right terrain."
+- **The end-of-mission giant is picked from the ground it will sit on.** The old check looked at a small patch just ahead, so on mixed coastlines (Harbour Raid, Island Hop, Ice Breakers) it sent the Behemoth tank over open water.
+- **Behemoth only on solid land, Sea Titans only on open water.** Either can sit off to one side of the screen where the ground fits.
+- **During the fight, the land stops under a giant before it can roll onto the wrong ground**, so the Behemoth halts at the water's edge instead of driving across the sea.
+- **Where the coast is too mixed for either, the Heavy Gunship comes instead** (it flies, so it fits anywhere). Harbour Raid now ends with the gunship.
+- Small enemies already kept to the right ground (tanks and trucks on land, boats on water, aircraft anywhere); every spawn rule was checked.
+- (The code went out with the other session's 0.21.1 build by mistake, without these notes; 0.21.2 labels it.)
+
 ## 0.21.1 — 2026-12-20 · Hidden Pointer
 Mouse pointer hides once a controller or light gun is used; moving the mouse brings it back.
 

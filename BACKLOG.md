@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.21.0
+Stage: Beta   Current version: 0.21.2
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -9,6 +9,7 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [ ] Offline check: play a mission with the network off after saving it in the Showcase's Offline Mode, then reload and confirm the pilot is kept — Dec 11, release gate
 
 ## P2 (Jacob Asked)
+- [x] "Mission 2: giant tank drives over water and land. Use enemies on the right terrain" (Dec 20): giants picked from the ground they sit on, land halts before a giant reaches the wrong ground, Heavy Gunship on mixed coast (0.21.2). Not yet checked on Jacob's device
 - [x] "Make Storm Talon landscape mode so it's full screen on the browser" (Dec 20): computers play across the whole window, Screen Wide/Column and Full Screen in Settings (0.21.0). Not yet checked on Jacob's computer
 - [x] "Confirm that all games have controller support and are fully mapped" (Dec 20): RT fires, Obliterate on Y, B resumes from Pause, pad moves Settings sliders, right stick turns the Hangar ship, How To Fly list in Settings, boon-pick and menu-press fixes (0.20.5). Not yet checked with a real controller
 - [ ] Controller: the Call Sign box can't be typed on a pad (Start Flying with the default name works); an on-screen letter picker would close it
