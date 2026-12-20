@@ -839,6 +839,7 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
+  <div><b>What's New In 0.21.1:</b> Mouse pointer hides once a controller or light gun is used; moving the mouse brings it back.</div>
   <div><b>What's New In 0.21.0:</b> On a computer, the game now fills the whole browser window in landscape. Settings, Display has Screen (Wide or Column) and Full Screen.</div>
   <div><b>What's New In 0.20.5:</b> Full controller play: RT fires, Y fires Obliterate, B resumes from Pause, sliders move with the stick, the right stick turns your ship in the Hangar, and Settings now lists every control. 0.20.1 made the game lighter on iPads and phones.</div>
   <div><b>0.19.1:</b> A new Hive line at the start of Gauntlet, in Jacob's words: "They think they can beat you. Show them what they are up against." Gauntlet now opens with one of two Hive lines.</div>
@@ -899,7 +900,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.21.0', VERSION_TAG = 'Beta';
+const VERSION = '0.21.1', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -6354,5 +6355,6 @@ function benchCard(fr, peak) {
 })();
 </script>
 <!-- /JSS-SHELL -->
+<script src="jss-cursor.js"></script>
 </body>
 </html>

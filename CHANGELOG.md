@@ -2,6 +2,9 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.21.1 — 2026-12-20 · Hidden Pointer
+Mouse pointer hides once a controller or light gun is used; moving the mouse brings it back.
+
 ## 0.21.0 — 2026-12-20 · Full Width On Computers
 Jacob: "Make Storm Talon landscape mode so it's full screen on the browser."
 - **The game fills the whole browser window on a computer.** Missions, the title, Operations and the Hangar use the full width instead of the portrait column in the middle; more sky shows on each side.
