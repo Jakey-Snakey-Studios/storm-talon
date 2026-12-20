@@ -57,13 +57,21 @@ window.addEventListener('keydown', e => {
 });
 const gpNav = { t: 0, dir: '', held: {} };
 setInterval(() => {
-  if (G.on && !G.paused || document.hidden || !navigator.getGamepads) return; let p = null; for (const g of navigator.getGamepads()) if (g) { p = g; break } if (!p) return;
+  if (document.hidden || !navigator.getGamepads || /showcase/.test(location.hash)) return; let p = null; /* Showcase demo frames never react to the gallery's pad */ for (const g of navigator.getGamepads()) if (g) { p = g; break } if (!p) return;
   const b = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+  // in flight the menus sleep, but keep track of A and B so a button still held as the pause screen opens isn't a fresh press
+  if (G.on && !G.paused) { gpNav.held[0] = b(0); gpNav.held[1] = b(1); return }
   const dir = b(14) || ax < -.55 ? 'l' : b(15) || ax > .55 ? 'r' : b(12) || ay < -.55 ? 'u' : b(13) || ay > .55 ? 'd' : '', now = performance.now();
-  if (dir && (dir !== gpNav.dir || now > gpNav.t)) { gpNav.t = now + (dir !== gpNav.dir ? 340 : 130); navMove(dir === 'l' ? -1 : dir === 'r' ? 1 : 0, dir === 'u' ? -1 : dir === 'd' ? 1 : 0) } gpNav.dir = dir;
+  if (dir && (dir !== gpNav.dir || now > gpNav.t)) {
+    gpNav.t = now + (dir !== gpNav.dir ? 340 : 130); const L = navLayer(), a = document.activeElement;
+    // a focused slider (Settings: Music, Effects, Touch Speed): left and right nudge it one step instead of leaving it
+    if ((dir === 'l' || dir === 'r') && L && a && a.type === 'range' && L.contains(a)) { dir === 'l' ? a.stepDown() : a.stepUp(); a.dispatchEvent(new Event('input', { bubbles: true })); sfx('click', .1, 1.9, .05) }
+    else navMove(dir === 'l' ? -1 : dir === 'r' ? 1 : 0, dir === 'u' ? -1 : dir === 'd' ? 1 : 0)
+  } gpNav.dir = dir;
   const edge = i => { const v = b(i), was = gpNav.held[i]; gpNav.held[i] = v; return v && !was };
   if (edge(0)) { const L = navLayer(), a = document.activeElement; if (L && a && L.contains(a) && a.click) a.click(); else navMove(0, 1) }
-  if (edge(1) && !G.on) navBack();
+  // B backs out of menus, and in a mission's pause screen it resumes (or closes Settings opened from it)
+  if (edge(1) && (!G.on || G.paused)) navBack();
 }, 50);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (b) { const g = b.dataset.go; if (g === 'settings') openSettings(); else if (g === 'credits') $('credits').classList.add('on'); else if (g === 'back') show(prevScreen === 'ops' ? 'ops' : 'title'); else show(g) }
@@ -346,11 +354,15 @@ function hangarScene(on) { hgOn = on }
 function wearLook(cat, k) { const o = S.look[S.jet] || (S.look[S.jet] = {}); o[cat] = k; if (cat === 'livery') Object.assign(o, lookItem('livery', k).set); hgLookTry = null; save(); renderHangar() }
 
 // ================= settings =================
+// the controls list in Settings: action, controller, keyboard (touch: drag to fly and fire, double tap to roll, buttons on screen)
+const CTL_HELP = [['Fly', 'Left Stick or D-Pad', 'WASD or Arrows'], ['Fire', 'RT, LT or X', 'Z, J or Enter'], ['Roll', 'A or RB', 'Space or Shift'],
+  ['Nova Storm', 'B or LB', 'B or X'], ['Obliterate', 'Y', 'F or E'], ['Pause', 'Start', 'Esc or P'], ['Menus', 'Stick, A Pick, B Back', 'Arrows, Enter, Esc'],
+  ['Turn Hangar Ship', 'Right Stick', 'Drag'], ['Sliders', 'Left and Right', 'Left and Right']];
 function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
   const s = S.set; if (s.lock === undefined) s.lock = 1; if (s.story === undefined) s.story = 1; if (s.voice === undefined) s.voice = 1; if (s.arc === undefined) s.arc = 0; if (s.hand === undefined) s.hand = 'r'; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<div class="grp">Sound</div><span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Radio Voices</span>${seg('voice', [[1, 'On'], [0, 'Off']])}<div class="grp">Controls</div><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<div class="grp">Gameplay</div><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Arcade Mode</span>${seg('arc', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<div class="grp">Display</div><span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<div class="grp">Pilot</div><span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  $('setBox').innerHTML = `<div class="grp">Sound</div><span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Radio Voices</span>${seg('voice', [[1, 'On'], [0, 'Off']])}<div class="grp">Controls</div><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<div class="grp">Gameplay</div><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Arcade Mode</span>${seg('arc', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<div class="grp">Display</div><span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<div class="grp">How To Fly</div>${CTL_HELP.map(([a, pad, kb]) => `<span>${a}</span><span class="ckey"><b>${pad}</b><i>${kb}</i></span>`).join('')}<div class="grp">Pilot</div><span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
@@ -363,8 +375,11 @@ $('nameOk').addEventListener('click', () => { S.name = $('nameIn').value.trim().
 
 // ================= pause and results =================
 function pauseGame(on) {
-  if (!G.on || G.ending && on) return; G.paused = on; $('pause').classList.toggle('on', on);
-  if (on) { $('pInfo').textContent = G.mis.n + ' · ' + fmt(G.cr) + ' Credits Earned'; MUS.duck(true) } else { MUS.duck(false); lastT = performance.now() }
+  if (!G.on || G.ending && on) return;
+  // the boon pick holds the game paused on its own: Start or Esc there must not unpause behind the open panel
+  if ($('boons').classList.contains('on')) return;
+  G.paused = on; $('pause').classList.toggle('on', on);
+  if (on) { $('pInfo').textContent = G.mis.n + ' · ' + fmt(G.cr) + ' Credits Earned'; MUS.duck(true) } else { MUS.duck(false); lastT = performance.now(); gpSync(); $('settings').classList.remove('on') } // Start from Settings-over-Pause resumes cleanly
 }
 $('pauseB').addEventListener('click', () => pauseGame(true));
 $('pRes').addEventListener('click', () => pauseGame(false));

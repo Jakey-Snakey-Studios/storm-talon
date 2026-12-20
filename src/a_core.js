@@ -34,7 +34,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.20.4', VERSION_TAG = 'Beta';
+const VERSION = '0.20.5', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -371,7 +371,8 @@ const gpPrev = {};
 function pollInput() {
   IN.kx = (KEY.ArrowRight || KEY.KeyD ? 1 : 0) - (KEY.ArrowLeft || KEY.KeyA ? 1 : 0);
   IN.kz = (KEY.ArrowDown || KEY.KeyS ? 1 : 0) - (KEY.ArrowUp || KEY.KeyW ? 1 : 0);
-  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  // the Showcase gallery's attract demo (#showcase) is bot-flown: it never reads the pad the gallery itself is using
+  const pads = navigator.getGamepads && !/showcase/.test(location.hash) ? navigator.getGamepads() : [];
   for (const p of pads) {
     if (!p) continue; IN.gp = true;
     const ax = p.axes[0] || 0, az = p.axes[1] || 0;
@@ -379,11 +380,20 @@ function pollInput() {
     if (p.buttons[14] && p.buttons[14].pressed) IN.kx = -1; if (p.buttons[15] && p.buttons[15].pressed) IN.kx = 1;
     if (p.buttons[12] && p.buttons[12].pressed) IN.kz = -1; if (p.buttons[13] && p.buttons[13].pressed) IN.kz = 1;
     const b = i => p.buttons[i] && p.buttons[i].pressed, edge = i => { const v = b(i), was = gpPrev[i]; gpPrev[i] = v; return v && !was };
-    IN.gpFire = b(2) || b(6) || (p.buttons[6] && p.buttons[6].value > .3);
-    if (edge(0) || edge(5)) IN.roll = true; if (edge(1) || edge(4)) IN.bomb = true; if (edge(3) || edge(7)) IN.od = true; if (edge(9)) IN.pause = true;
+    // fire: X, RT or LT (triggers analog past a light squeeze); Obliterate moved to Y alone so RT can fire (1.17.x controller pass)
+    const trig = i => b(i) || (p.buttons[i] && p.buttons[i].value > .3);
+    IN.gpFire = b(2) || trig(7) || trig(6);
+    // buttons only count while a mission is actually running: the pad's A/B also drive the pause and boon menus,
+    // and a press that picks Resume must not leave a roll or a Nova Storm queued for the moment play restarts
+    const live = G.on && !G.paused && !G.hold;
+    const ro = edge(0) | edge(5), bo = edge(1) | edge(4), od = edge(3), pa = edge(9);
+    if (live) { if (ro) IN.roll = true; if (bo) IN.bomb = true; if (od) IN.od = true }
+    if (pa) IN.pause = true;
     break;
   }
 }
+// called when play (re)starts from a menu: buttons already held (the A that picked Resume or Next) are not new presses
+function gpSync() { const pads = navigator.getGamepads && !/showcase/.test(location.hash) ? navigator.getGamepads() : []; for (const p of pads) { if (!p) continue; p.buttons.forEach((x, i) => gpPrev[i] = !!(x && x.pressed)); break } }
 
 // ================= small UI helpers =================
 let toastT = null;

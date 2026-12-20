@@ -1,6 +1,6 @@
 # Storm Talon Backlog
 
-Stage: Beta   Current version: 0.19.2
+Stage: Beta   Current version: 0.20.5
 Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at version 1.0").
 
 ## P1 (Before 1.0)
@@ -9,6 +9,8 @@ Goal: version 1.0 (Jacob, Dec 11, 2026: "I want the games to be finished, and at
 - [ ] Offline check: play a mission with the network off after saving it in the Showcase's Offline Mode, then reload and confirm the pilot is kept — Dec 11, release gate
 
 ## P2 (Jacob Asked)
+- [x] "Confirm that all games have controller support and are fully mapped" (Dec 20): RT fires, Obliterate on Y, B resumes from Pause, pad moves Settings sliders, right stick turns the Hangar ship, How To Fly list in Settings, boon-pick and menu-press fixes (0.20.5). Not yet checked with a real controller
+- [ ] Controller: the Call Sign box can't be typed on a pad (Start Flying with the default name works); an on-screen letter picker would close it
 - [x] iPad mini Device Bench: ~490 MB of graphics memory in every mission, budget 250 MB (Jacob, Dec 15): screen buffer, draw size, tablet pictures and shadow map trimmed (0.20.1). Needs Jacob's check on the real iPad
 - [x] Realistic ground buildings (Jacob, Dec 14: "buildings only"): every town and ground structure replaced with real-world models per land, intact/damaged/ruined (0.20.0). Not yet checked on a real device
 - [x] "couldn't you make them better in blender" / "Yes, do all 7" (Dec 13): the 8 enemy jets in play remade in Blender: missiles, markings, baked shading (0.18.0)

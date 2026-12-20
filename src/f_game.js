@@ -21,11 +21,12 @@ function startMission(sec, idx, mode = 'mission') {
   // screen isn't carrying the whole mission's bases at once (it ran slow at the start and smoothed out as they scrolled away)
   POPQ.length = 0; for (const ch of [...W.chunks].sort((a, b) => a.t0 - b.t0)) if (ch.t0 < W.s - gZ(-FIELD.hz) + 14) populate(ch.t0); else POPQ.push(ch.t0);
   spawnPlayer();
-  G.on = true; G.paused = false; metaStart();
+  G.on = true; G.paused = false; gpSync(); metaStart();
   MUS.play(idx % 2 ? 'retribution' : 'assault');
   msg(m.n.toUpperCase(), (mode === 'gauntlet' ? 'Endless' : SECTORS[sec].name + ' · Mission ' + (idx + 1)), 2.4);
   commsReset(); G.midSaid = 0; setTimeoutG(() => storyBeat('s'), 2.8);
   if (!S.tut && IS_TOUCH) setTimeoutG(() => hint('Drag to Fly · Double Tap to Roll'), 6.5);
+  else if (!S.tut && IN.gp && !SHOWCASE) setTimeoutG(() => hint('RT or X Fire · A Roll · B Nova Storm · Y Obliterate'), 6.5);
   tutStart(!SHOWCASE && mode === 'mission' && sec === 0 && idx === 0 && (!S.tutB || /[?&]tut\b/.test(location.search)));
   $('obj').textContent = m.obj.t;
 }

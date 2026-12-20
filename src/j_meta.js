@@ -134,7 +134,7 @@ function boonCheck() {
   $('boons').classList.add('on'); comms('HIVE', pick(['Choose your gift.', 'Evolve. Quickly.', 'Take what you need.']), 1);
 }
 function takeBoon(k) {
-  G.boon[k] = 1; $('boons').classList.remove('on'); G.paused = false; MUS.duck(false); lastT = performance.now(); P.st = calcStats(); sfx('boost', .5, 1.2); buzz(2);
+  G.boon[k] = 1; $('boons').classList.remove('on'); G.paused = false; MUS.duck(false); lastT = performance.now(); gpSync(); P.st = calcStats(); sfx('boost', .5, 1.2); buzz(2);
   shockwave(P.x, AIR, P.z, 16, .8, .5, 1); hint(BOONS.find(b => b.k === k).n);
   if (k === 'wing') callWingmen(9999); if (k === 'aegis') P.wardT = 0;
 }

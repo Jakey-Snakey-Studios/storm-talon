@@ -2,6 +2,18 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.20.5 — 2026-12-20 · Controller Pass
+Jacob: "Confirm that all games have controller support and are fully mapped." Storm Talon already flew on a controller; this closes the gaps.
+- **RT fires.** Fire is now RT, LT or X (triggers respond to a light squeeze). Obliterate moved to Y alone, so RT no longer fires it.
+- **B resumes from Pause** (and closes Settings when you opened it from Pause). It used to do nothing there.
+- **Settings sliders move with a controller**: highlight Music, Effects or Touch Speed and push left or right.
+- **The right stick turns your ship in the Hangar**, like dragging it.
+- **Settings has a How To Fly list** with every action on controller and keyboard.
+- A new pilot on a controller gets a one-time button hint early in their first mission, like the touch hint.
+- Fixed: pressing Start while choosing a boon unpaused the game behind the open boon panel. Start now does nothing until you pick.
+- Fixed: the A or B press that picked Resume (or Next) in a menu could also fire a roll or a Nova Storm the moment play restarted. Buttons pressed in menus no longer reach the jet.
+- In the Showcase gallery's demo, the game ignores the controller, so the gallery's own pad never steers the demo.
+
 ## 0.20.4 — 2026-12-18 · iPad Screen Fit
 - On the iPad played from the Home Screen, the game no longer runs past the bottom of the screen. The Home Screen fix from Dec 16 (stretch to the full screen height, made for the iPhone's black strip) now runs on phones only; on the iPad it pushed the bottom controls off the screen and made the HUD jump. Same fix as Crumple Zone 0.9.19, which Jacob confirmed on the iPad.
 

@@ -234,7 +234,12 @@ function hangarTick(dt) {
 }
 function renderHangar3D(dt) {
   const H0 = buildHangar(); if (!H0.S.environment) { H0.S.environment = scene.environment; H0.S.background = new THREE.Color(0x05080d) }
-  hangarTick(dt); renderer.render(H0.S, H0.C);
+  hgPadTurn(dt); hangarTick(dt); renderer.render(H0.S, H0.C);
+}
+// controller: the right stick turns the ship on the pad, like dragging it
+function hgPadTurn(dt) {
+  if (!HG || !navigator.getGamepads || /showcase/.test(location.hash)) return;
+  for (const p of navigator.getGamepads()) { if (!p) continue; const ax = p.axes[2] || 0; if (M.abs(ax) > .18) HG.yaw += ax * dt * 3; break }
 }
 { let dx = null; const v = $('hgView'); v.addEventListener('pointerdown', e => { dx = e.clientX; v.setPointerCapture(e.pointerId) }); v.addEventListener('pointermove', e => { if (dx === null || !HG) return; HG.yaw += (e.clientX - dx) * .012; dx = e.clientX }); const up = () => dx = null; v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up) }
 

@@ -617,6 +617,8 @@ body.col{box-shadow:none;overflow:visible;width:min(100vw,max(62vh,380px))}
 #title .tstat i{font-style:normal;color:#ffffff30}
 #setBox .grp{grid-column:1/-1;font:600 13px 'Rajdhani';letter-spacing:.22em;text-transform:uppercase;color:var(--am);margin:10px 0 0;padding-bottom:4px;border-bottom:1px solid #ffb00033;display:flex;align-items:center;gap:8px}
 #setBox .grp:first-child{margin-top:0}
+#setBox .ckey{display:flex;flex-direction:column;align-items:flex-end;text-align:right;line-height:1.15}
+#setBox .ckey b{font-weight:600;color:#fff}#setBox .ckey i{font-style:normal;font-size:.85em;color:var(--mu)}
 #setBox .grp::before{content:'';width:6px;height:6px;background:var(--am);transform:rotate(45deg)}
 @media (max-height:520px){#title .btn .sub{display:none}#title .tstat{display:none}}
 #hgView .nm{padding:18px 0 2px;background:linear-gradient(180deg,#0000,#070b10cc 70%)}
@@ -835,7 +837,7 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
-  <div><b>What's New In 0.20.1:</b> Lighter on iPads and phones: the game now uses about half the graphics memory on an iPad mini, so Safari is far less likely to reload it mid-mission. Realistic buildings in every land arrived in 0.20.0.</div>
+  <div><b>What's New In 0.20.5:</b> Full controller play: RT fires, Y fires Obliterate, B resumes from Pause, sliders move with the stick, the right stick turns your ship in the Hangar, and Settings now lists every control. 0.20.1 made the game lighter on iPads and phones.</div>
   <div><b>0.19.1:</b> A new Hive line at the start of Gauntlet, in Jacob's words: "They think they can beat you. Show them what they are up against." Gauntlet now opens with one of two Hive lines.</div>
   <div><b>0.17.1:</b> Every ship has its own Nova Storm: Ion Storm (Talon), Hive Fire (Hornet), Verdant Surge (Mantis), Forge Wave (Rhino), Neon Rush (Viper), Ghost Tide (Wraith), Gilded Storm (Corsair) and Red Dawn (Juggernaut), each in its own colours.</div>
   <div><b>0.17.0:</b> Battle trains roll across the map on rail lines, armoured cars with laser turrets. Destroyers patrol open water. Fortress bases: walls, a heavy gun on every corner, a bunker, mechs and a garrison. Squads of tiny soldiers run across the ground. The Leviathan breaks in two when it goes down, throwing hull plates onto the sea.</div>
@@ -894,7 +896,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.20.4', VERSION_TAG = 'Beta';
+const VERSION = '0.20.5', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -1231,7 +1233,8 @@ const gpPrev = {};
 function pollInput() {
   IN.kx = (KEY.ArrowRight || KEY.KeyD ? 1 : 0) - (KEY.ArrowLeft || KEY.KeyA ? 1 : 0);
   IN.kz = (KEY.ArrowDown || KEY.KeyS ? 1 : 0) - (KEY.ArrowUp || KEY.KeyW ? 1 : 0);
-  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  // the Showcase gallery's attract demo (#showcase) is bot-flown: it never reads the pad the gallery itself is using
+  const pads = navigator.getGamepads && !/showcase/.test(location.hash) ? navigator.getGamepads() : [];
   for (const p of pads) {
     if (!p) continue; IN.gp = true;
     const ax = p.axes[0] || 0, az = p.axes[1] || 0;
@@ -1239,11 +1242,20 @@ function pollInput() {
     if (p.buttons[14] && p.buttons[14].pressed) IN.kx = -1; if (p.buttons[15] && p.buttons[15].pressed) IN.kx = 1;
     if (p.buttons[12] && p.buttons[12].pressed) IN.kz = -1; if (p.buttons[13] && p.buttons[13].pressed) IN.kz = 1;
     const b = i => p.buttons[i] && p.buttons[i].pressed, edge = i => { const v = b(i), was = gpPrev[i]; gpPrev[i] = v; return v && !was };
-    IN.gpFire = b(2) || b(6) || (p.buttons[6] && p.buttons[6].value > .3);
-    if (edge(0) || edge(5)) IN.roll = true; if (edge(1) || edge(4)) IN.bomb = true; if (edge(3) || edge(7)) IN.od = true; if (edge(9)) IN.pause = true;
+    // fire: X, RT or LT (triggers analog past a light squeeze); Obliterate moved to Y alone so RT can fire (1.17.x controller pass)
+    const trig = i => b(i) || (p.buttons[i] && p.buttons[i].value > .3);
+    IN.gpFire = b(2) || trig(7) || trig(6);
+    // buttons only count while a mission is actually running: the pad's A/B also drive the pause and boon menus,
+    // and a press that picks Resume must not leave a roll or a Nova Storm queued for the moment play restarts
+    const live = G.on && !G.paused && !G.hold;
+    const ro = edge(0) | edge(5), bo = edge(1) | edge(4), od = edge(3), pa = edge(9);
+    if (live) { if (ro) IN.roll = true; if (bo) IN.bomb = true; if (od) IN.od = true }
+    if (pa) IN.pause = true;
     break;
   }
 }
+// called when play (re)starts from a menu: buttons already held (the A that picked Resume or Next) are not new presses
+function gpSync() { const pads = navigator.getGamepads && !/showcase/.test(location.hash) ? navigator.getGamepads() : []; for (const p of pads) { if (!p) continue; p.buttons.forEach((x, i) => gpPrev[i] = !!(x && x.pressed)); break } }
 
 // ================= small UI helpers =================
 let toastT = null;
@@ -4147,11 +4159,12 @@ function startMission(sec, idx, mode = 'mission') {
   // screen isn't carrying the whole mission's bases at once (it ran slow at the start and smoothed out as they scrolled away)
   POPQ.length = 0; for (const ch of [...W.chunks].sort((a, b) => a.t0 - b.t0)) if (ch.t0 < W.s - gZ(-FIELD.hz) + 14) populate(ch.t0); else POPQ.push(ch.t0);
   spawnPlayer();
-  G.on = true; G.paused = false; metaStart();
+  G.on = true; G.paused = false; gpSync(); metaStart();
   MUS.play(idx % 2 ? 'retribution' : 'assault');
   msg(m.n.toUpperCase(), (mode === 'gauntlet' ? 'Endless' : SECTORS[sec].name + ' · Mission ' + (idx + 1)), 2.4);
   commsReset(); G.midSaid = 0; setTimeoutG(() => storyBeat('s'), 2.8);
   if (!S.tut && IS_TOUCH) setTimeoutG(() => hint('Drag to Fly · Double Tap to Roll'), 6.5);
+  else if (!S.tut && IN.gp && !SHOWCASE) setTimeoutG(() => hint('RT or X Fire · A Roll · B Nova Storm · Y Obliterate'), 6.5);
   tutStart(!SHOWCASE && mode === 'mission' && sec === 0 && idx === 0 && (!S.tutB || /[?&]tut\b/.test(location.search)));
   $('obj').textContent = m.obj.t;
 }
@@ -4933,13 +4946,21 @@ window.addEventListener('keydown', e => {
 });
 const gpNav = { t: 0, dir: '', held: {} };
 setInterval(() => {
-  if (G.on && !G.paused || document.hidden || !navigator.getGamepads) return; let p = null; for (const g of navigator.getGamepads()) if (g) { p = g; break } if (!p) return;
+  if (document.hidden || !navigator.getGamepads || /showcase/.test(location.hash)) return; let p = null; /* Showcase demo frames never react to the gallery's pad */ for (const g of navigator.getGamepads()) if (g) { p = g; break } if (!p) return;
   const b = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+  // in flight the menus sleep, but keep track of A and B so a button still held as the pause screen opens isn't a fresh press
+  if (G.on && !G.paused) { gpNav.held[0] = b(0); gpNav.held[1] = b(1); return }
   const dir = b(14) || ax < -.55 ? 'l' : b(15) || ax > .55 ? 'r' : b(12) || ay < -.55 ? 'u' : b(13) || ay > .55 ? 'd' : '', now = performance.now();
-  if (dir && (dir !== gpNav.dir || now > gpNav.t)) { gpNav.t = now + (dir !== gpNav.dir ? 340 : 130); navMove(dir === 'l' ? -1 : dir === 'r' ? 1 : 0, dir === 'u' ? -1 : dir === 'd' ? 1 : 0) } gpNav.dir = dir;
+  if (dir && (dir !== gpNav.dir || now > gpNav.t)) {
+    gpNav.t = now + (dir !== gpNav.dir ? 340 : 130); const L = navLayer(), a = document.activeElement;
+    // a focused slider (Settings: Music, Effects, Touch Speed): left and right nudge it one step instead of leaving it
+    if ((dir === 'l' || dir === 'r') && L && a && a.type === 'range' && L.contains(a)) { dir === 'l' ? a.stepDown() : a.stepUp(); a.dispatchEvent(new Event('input', { bubbles: true })); sfx('click', .1, 1.9, .05) }
+    else navMove(dir === 'l' ? -1 : dir === 'r' ? 1 : 0, dir === 'u' ? -1 : dir === 'd' ? 1 : 0)
+  } gpNav.dir = dir;
   const edge = i => { const v = b(i), was = gpNav.held[i]; gpNav.held[i] = v; return v && !was };
   if (edge(0)) { const L = navLayer(), a = document.activeElement; if (L && a && L.contains(a) && a.click) a.click(); else navMove(0, 1) }
-  if (edge(1) && !G.on) navBack();
+  // B backs out of menus, and in a mission's pause screen it resumes (or closes Settings opened from it)
+  if (edge(1) && (!G.on || G.paused)) navBack();
 }, 50);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (b) { const g = b.dataset.go; if (g === 'settings') openSettings(); else if (g === 'credits') $('credits').classList.add('on'); else if (g === 'back') show(prevScreen === 'ops' ? 'ops' : 'title'); else show(g) }
@@ -5222,11 +5243,15 @@ function hangarScene(on) { hgOn = on }
 function wearLook(cat, k) { const o = S.look[S.jet] || (S.look[S.jet] = {}); o[cat] = k; if (cat === 'livery') Object.assign(o, lookItem('livery', k).set); hgLookTry = null; save(); renderHangar() }
 
 // ================= settings =================
+// the controls list in Settings: action, controller, keyboard (touch: drag to fly and fire, double tap to roll, buttons on screen)
+const CTL_HELP = [['Fly', 'Left Stick or D-Pad', 'WASD or Arrows'], ['Fire', 'RT, LT or X', 'Z, J or Enter'], ['Roll', 'A or RB', 'Space or Shift'],
+  ['Nova Storm', 'B or LB', 'B or X'], ['Obliterate', 'Y', 'F or E'], ['Pause', 'Start', 'Esc or P'], ['Menus', 'Stick, A Pick, B Back', 'Arrows, Enter, Esc'],
+  ['Turn Hangar Ship', 'Right Stick', 'Drag'], ['Sliders', 'Left and Right', 'Left and Right']];
 function applyMotion() { document.body.classList.toggle('rmo', !!S.set.rmo) }
 function applyHand() { $('hud').classList.toggle('lefty', S.set.hand === 'l') }
 function openSettings() {
   const s = S.set; if (s.lock === undefined) s.lock = 1; if (s.story === undefined) s.story = 1; if (s.voice === undefined) s.voice = 1; if (s.arc === undefined) s.arc = 0; if (s.hand === undefined) s.hand = 'r'; const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${s[k] == v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('setBox').innerHTML = `<div class="grp">Sound</div><span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Radio Voices</span>${seg('voice', [[1, 'On'], [0, 'Off']])}<div class="grp">Controls</div><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<div class="grp">Gameplay</div><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Arcade Mode</span>${seg('arc', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<div class="grp">Display</div><span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<div class="grp">Pilot</div><span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
+  $('setBox').innerHTML = `<div class="grp">Sound</div><span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.mus}" data-r="mus"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"><span>Radio Voices</span>${seg('voice', [[1, 'On'], [0, 'Off']])}<div class="grp">Controls</div><span>Touch Speed</span><input type="range" min=".6" max="1.6" step=".05" value="${s.sens}" data-r="sens"><span>Lock-On</span>${seg('lock', [[1, 'On'], [0, 'Off']])}<span>Vibration</span>${seg('hap', [[1, 'On'], [0, 'Off']])}<span>Button Side</span>${seg('hand', [['r', 'Right'], ['l', 'Left']])}<div class="grp">Gameplay</div><span>Difficulty</span>${seg('diff', [[1, 'Easy'], [2, 'Normal'], [3, 'Hard']])}<span>Arcade Mode</span>${seg('arc', [[1, 'On'], [0, 'Off']])}<span>Story</span>${seg('story', [[1, 'On'], [0, 'Off']])}<div class="grp">Display</div><span>Quality</span>${seg('q', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']])}<span>Screen Shake</span>${seg('shake', [[1, 'On'], [0, 'Off']])}<span>Reduce Motion</span>${seg('rmo', [[1, 'On'], [0, 'Off']])}<div class="grp">How To Fly</div>${CTL_HELP.map(([a, pad, kb]) => `<span>${a}</span><span class="ckey"><b>${pad}</b><i>${kb}</i></span>`).join('')}<div class="grp">Pilot</div><span>Reset Progress</span><button class="btn sm" id="wipe">Reset</button>`;
   $('settings').classList.add('on');
 }
 $('setBox').addEventListener('input', e => { const k = e.target.dataset.r; if (!k) return; S.set[k] = +e.target.value; if (k === 'mus') MUS.vol(); save() });
@@ -5239,8 +5264,11 @@ $('nameOk').addEventListener('click', () => { S.name = $('nameIn').value.trim().
 
 // ================= pause and results =================
 function pauseGame(on) {
-  if (!G.on || G.ending && on) return; G.paused = on; $('pause').classList.toggle('on', on);
-  if (on) { $('pInfo').textContent = G.mis.n + ' · ' + fmt(G.cr) + ' Credits Earned'; MUS.duck(true) } else { MUS.duck(false); lastT = performance.now() }
+  if (!G.on || G.ending && on) return;
+  // the boon pick holds the game paused on its own: Start or Esc there must not unpause behind the open panel
+  if ($('boons').classList.contains('on')) return;
+  G.paused = on; $('pause').classList.toggle('on', on);
+  if (on) { $('pInfo').textContent = G.mis.n + ' · ' + fmt(G.cr) + ' Credits Earned'; MUS.duck(true) } else { MUS.duck(false); lastT = performance.now(); gpSync(); $('settings').classList.remove('on') } // Start from Settings-over-Pause resumes cleanly
 }
 $('pauseB').addEventListener('click', () => pauseGame(true));
 $('pRes').addEventListener('click', () => pauseGame(false));
@@ -5598,7 +5626,12 @@ function hangarTick(dt) {
 }
 function renderHangar3D(dt) {
   const H0 = buildHangar(); if (!H0.S.environment) { H0.S.environment = scene.environment; H0.S.background = new THREE.Color(0x05080d) }
-  hangarTick(dt); renderer.render(H0.S, H0.C);
+  hgPadTurn(dt); hangarTick(dt); renderer.render(H0.S, H0.C);
+}
+// controller: the right stick turns the ship on the pad, like dragging it
+function hgPadTurn(dt) {
+  if (!HG || !navigator.getGamepads || /showcase/.test(location.hash)) return;
+  for (const p of navigator.getGamepads()) { if (!p) continue; const ax = p.axes[2] || 0; if (M.abs(ax) > .18) HG.yaw += ax * dt * 3; break }
 }
 { let dx = null; const v = $('hgView'); v.addEventListener('pointerdown', e => { dx = e.clientX; v.setPointerCapture(e.pointerId) }); v.addEventListener('pointermove', e => { if (dx === null || !HG) return; HG.yaw += (e.clientX - dx) * .012; dx = e.clientX }); const up = () => dx = null; v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up) }
 
@@ -5750,7 +5783,7 @@ function boonCheck() {
   $('boons').classList.add('on'); comms('HIVE', pick(['Choose your gift.', 'Evolve. Quickly.', 'Take what you need.']), 1);
 }
 function takeBoon(k) {
-  G.boon[k] = 1; $('boons').classList.remove('on'); G.paused = false; MUS.duck(false); lastT = performance.now(); P.st = calcStats(); sfx('boost', .5, 1.2); buzz(2);
+  G.boon[k] = 1; $('boons').classList.remove('on'); G.paused = false; MUS.duck(false); lastT = performance.now(); gpSync(); P.st = calcStats(); sfx('boost', .5, 1.2); buzz(2);
   shockwave(P.x, AIR, P.z, 16, .8, .5, 1); hint(BOONS.find(b => b.k === k).n);
   if (k === 'wing') callWingmen(9999); if (k === 'aegis') P.wardT = 0;
 }
