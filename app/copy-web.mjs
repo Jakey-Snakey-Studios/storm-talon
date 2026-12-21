@@ -6,7 +6,7 @@
 import {cpSync,rmSync,mkdirSync,writeFileSync,readdirSync,statSync} from 'node:fs';
 import {join} from 'node:path';
 const SRC=process.argv[2]||'..';
-const SKIP=new Set(['app','src','tools','store','.tmpview','.claude','.git','.github','.gitignore','.nojekyll','node_modules','codemagic.yaml','jss-dev.js','sw.js']);
+const SKIP=new Set(['beta','app','src','tools','store','.tmpview','.claude','.git','.github','.gitignore','.nojekyll','node_modules','codemagic.yaml','jss-dev.js','sw.js']);
 const keep=n=>!SKIP.has(n)&&!n.endsWith('.md');
 rmSync('www',{recursive:true,force:true});mkdirSync('www');
 for(const n of readdirSync(SRC))if(keep(n))cpSync(join(SRC,n),join('www',n),{recursive:true,filter:s=>keep(s.replace(/\\/g,'/').split('/').pop())});
