@@ -2,6 +2,10 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.21.4 — 2026-12-21 · Pointer Rule (test page only, /beta/)
+Jacob: "When you hide the cursor, don't hide it on the menu, hide it once gameplay starts and the controls are identified."
+- Pointer stays visible on menus; hides only in play once a controller or light gun is used (Jacob, 21 Dec). Carried on the beta page (on top of its 0.21.3 Speed Pass) with the shared studio block jss-cursor2.js; the live game is unchanged.
+
 ## 0.21.2 — 2026-12-20 · Giants On The Right Ground
 Jacob: "Mission 2: giant tank appears and drives over water and land terrain effortlessly. Use enemies on the right terrain."
 - **The end-of-mission giant is picked from the ground it will sit on.** The old check looked at a small patch just ahead, so on mixed coastlines (Harbour Raid, Island Hop, Ice Breakers) it sent the Behemoth tank over open water.
