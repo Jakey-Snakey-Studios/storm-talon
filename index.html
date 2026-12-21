@@ -839,6 +839,7 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
+  <div><b>What's New In 0.21.5:</b> The mouse pointer now stays visible on every menu. It hides only during a mission once a controller or light gun is used.</div>
   <div><b>What's New In 0.21.2:</b> The end-of-mission giant now fits the ground: the Behemoth only rolls on land and stops at the water's edge, Titans stay on open water, and mixed coastlines send the Heavy Gunship.</div>
   <div><b>What's New In 0.21.1:</b> Mouse pointer hides once a controller or light gun is used; moving the mouse brings it back.</div>
   <div><b>What's New In 0.21.0:</b> On a computer, the game now fills the whole browser window in landscape. Settings, Display has Screen (Wide or Column) and Full Screen.</div>
@@ -901,7 +902,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.21.2', VERSION_TAG = 'Beta';
+const VERSION = '0.21.5', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -6165,10 +6166,12 @@ function slowMo(k, d) { if (S.set.rmo) return; TS.k = k; TS.t = M.max(TS.t, d) }
 // Spaced out so a chain of kills doesn't stutter; off with Reduce Motion.
 const HS = { t: 0, last: -9 };
 function hitStop(d) { if (S.set.rmo || G.t - HS.last < .4) return; HS.t = M.max(HS.t, d); HS.last = G.t }
+let jcpOn = false;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = M.min(.05, M.max(0, (now - lastT) / 1000)); lastT = now;
   pollInput();
+  { const jcp = !!(G.on && !G.paused && !G.hold && SCREEN === 'hud' && !hgOn); if (jcp !== jcpOn) { jcpOn = jcp; window.jssCursor && jssCursor.play(jcp) } }
   if (IN.pause) { IN.pause = false; if (G.on && SCREEN === 'hud') pauseGame(!G.paused) }
   if (hgOn) { renderHangar3D(dt); return }
   if (SCREEN === 'ops' && !G.on) { if (opsDrawn++ > 2) return } else opsDrawn = 0; // menu covers the world: stop drawing it
@@ -6374,6 +6377,6 @@ function benchCard(fr, peak) {
 })();
 </script>
 <!-- /JSS-SHELL -->
-<script src="jss-cursor.js"></script>
+<script src="jss-cursor2.js"></script>
 </body>
 </html>

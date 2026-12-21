@@ -159,10 +159,12 @@ function slowMo(k, d) { if (S.set.rmo) return; TS.k = k; TS.t = M.max(TS.t, d) }
 // Spaced out so a chain of kills doesn't stutter; off with Reduce Motion.
 const HS = { t: 0, last: -9 };
 function hitStop(d) { if (S.set.rmo || G.t - HS.last < .4) return; HS.t = M.max(HS.t, d); HS.last = G.t }
+let jcpOn = false;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = M.min(.05, M.max(0, (now - lastT) / 1000)); lastT = now;
   pollInput();
+  { const jcp = !!(G.on && !G.paused && !G.hold && SCREEN === 'hud' && !hgOn); if (jcp !== jcpOn) { jcpOn = jcp; window.jssCursor && jssCursor.play(jcp) } }
   if (IN.pause) { IN.pause = false; if (G.on && SCREEN === 'hud') pauseGame(!G.paused) }
   if (hgOn) { renderHangar3D(dt); return }
   if (SCREEN === 'ops' && !G.on) { if (opsDrawn++ > 2) return } else opsDrawn = 0; // menu covers the world: stop drawing it
