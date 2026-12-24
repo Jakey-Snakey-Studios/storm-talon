@@ -10,6 +10,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { createParts } from './lib/jss-look.js';
 
 // ================= pictures on the GPU =================
 // 0.9.1: every picture is checked once as it is handed to the GPU. Copies of the same picture (model files each carry their
@@ -34,7 +35,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.21.5', VERSION_TAG = 'Beta';
+const VERSION = '0.22.0', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -91,16 +92,23 @@ function fitShadow() { // shadow box covers the visible field plus room for thin
   c.left = -hw - 12; c.right = hw + 12; c.top = hh + 12; c.bottom = -hh - 12; c.near = 20; c.far = 260; c.updateProjectionMatrix();
 }
 // post: bloom on hot things only, then ACES, then the grade and vignette from the style guide
-const composer = new EffectComposer(renderer);
+/* 0.22.0: the shared studio look (lib/jss-look.js, the same specs as Steel Badge and Hollis Street): contact shadows, worn paint and grime, sharpening.
+   Computers only, not on Low. This game keeps its own glow, tone curve, grade and grain. ?look=0 draws the old picture. */
+const LOOK = createParts({ cam: camera, lite: AA0 || !!(window.JSS_DEV && (JSS_DEV.phone || JSS_DEV.tab)) || matchMedia('(pointer: coarse)').matches,
+  mood: { scale: 1.5, ao: { radius: 0.9, power: 1.8, strength: 0.9, far: 200 }, wear: { photos: true, rough: 0.4, dirt: 0.5, size: 1.2 }, sharpen: 0.25 } });
+let sceneRT; if (LOOK.on) { sceneRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); sceneRT.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }
+const composer = new EffectComposer(renderer, sceneRT);
 composer.addPass(new RenderPass(scene, camera));
+if (LOOK.contact) composer.addPass(LOOK.contact);
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .7, .5, 1.35); composer.addPass(bloom);
 composer.addPass(new OutputPass());
-const GRADE = { tDiffuse: { value: null }, uCon: { value: 1.12 }, uSat: { value: .94 }, uVig: { value: .3 }, uWarm: { value: new THREE.Color(1.04, 1.0, .93) }, uCool: { value: new THREE.Color(.9, .97, 1.06) }, uT: { value: 0 }, uAsp: { value: 1 } };
+const GRADE = { tDiffuse: { value: null }, uCon: { value: 1.12 }, uSat: { value: .94 }, uVig: { value: .3 }, uWarm: { value: new THREE.Color(1.04, 1.0, .93) }, uCool: { value: new THREE.Color(.9, .97, 1.06) }, uT: { value: 0 }, uAsp: { value: 1 }, jssPx: { value: new THREE.Vector2(1, 1) }, tAO: { value: LOOK.contact ? LOOK.contact.out.texture : null } };
 const gradePass = new ShaderPass({ uniforms: GRADE,
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uCon, uSat, uVig, uT, uAsp; uniform vec3 uWarm, uCool; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse, tAO; uniform vec2 jssPx; uniform float uCon, uSat, uVig, uT, uAsp; uniform vec3 uWarm, uCool; varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
-  void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
+  void main(){ vec4 c0 = texture2D(tDiffuse, vUv);${LOOK.on ? LOOK.sharpen('tDiffuse', 'vUv', 'c0') : ''} vec3 c = c0.rgb;
+    ${LOOK.contact ? 'c *= mix(pow(texture2D(tAO, vUv).r, 0.4545), 1.0, smoothstep(0.9, 1.0, max(c.r, max(c.g, c.b))));   /* fire and tracers are never darkened */' : ''}
     float l = dot(c, vec3(.2126,.7152,.0722));
     c = mix(vec3(l), c, uSat);                         // saturation
     c = (c - .5) * uCon + .5;                          // contrast
@@ -110,7 +118,9 @@ const gradePass = new ShaderPass({ uniforms: GRADE,
     gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` });
 composer.addPass(gradePass);
 let POST = true;
-function renderMain() { instFill(); packFill(); if (POST) { GRADE.uT.value = (GRADE.uT.value + .37) % 100; composer.render() } else renderer.render(scene, camera) }
+/* 0.21.3 speed pass: the sun's shadow is redrawn every other frame (Steel Badge's trick); still shadows stay exact, moving ones lag one frame */
+renderer.shadowMap.autoUpdate = false; let shF = 0;
+function renderMain() { renderer.shadowMap.needsUpdate = !(shF++ & 1); instFill(); packFill(); if (POST) { GRADE.uT.value = (GRADE.uT.value + .37) % 100; composer.render() } else renderer.render(scene, camera) }
 const SUN_OFF = { x: .9, z: .55 }; // where air units' shadows fall on the ground (from sun direction)
 
 // play field: fixed width; height comes from the screen shape
@@ -195,7 +205,7 @@ function resize(snap) {
   if (key === RZ_KEY && snap !== true) return;
   RZ_KEY = key;
   renderer.setPixelRatio(PR); renderer.setSize(cw, h, false);
-  composer.setPixelRatio(PR); composer.setSize(cw, h); bloom.resolution.set(cw * PR / 2, h * PR / 2); GRADE.uAsp.value = ca;
+  composer.setPixelRatio(PR); composer.setSize(cw, h); bloom.resolution.set(cw * PR / 2, h * PR / 2); GRADE.jssPx.value.set(1 / (cw * PR), 1 / (h * PR)); GRADE.uAsp.value = ca;
   camera.aspect = ca; PLAY_A = a;
   const U = fieldUnit(), hz1 = M.min(U.vh, 96) / 2;
   const dW = (PW / 2 + 1) / U.hw(hz1 * .55);   // the width where the player flies fits

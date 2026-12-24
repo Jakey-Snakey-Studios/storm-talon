@@ -2,6 +2,11 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.22.0 — 2026-12-24 · Shared Studio Look (branch claude/studio-look, not tested yet)
+Jacob: "I want all of our games to share the same design specs, like an engine."
+- Contact shadows, worn paint and grime, sharpening and smoother edges on computers, from the shared look engine. Not on Low, phones or tablets.
+- Its own glow, tone curve, colour grade and grain are unchanged. Includes the 0.21.3 Speed Pass from the test page.
+
 ## 0.21.5 — 2026-12-21 · Pointer Rule
 Jacob: "When you hide the cursor, don't hide it on the menu, hide it once gameplay starts and the controls are identified."
 - Pointer stays visible on menus; hides only in play once a controller or light gun is used (Jacob, 21 Dec). Public build; the shared studio block jss-cursor2.js replaces jss-cursor.js. The beta page's 0.21.3 Speed Pass is not included.
@@ -9,6 +14,12 @@ Jacob: "When you hide the cursor, don't hide it on the menu, hide it once gamepl
 ## 0.21.4 — 2026-12-21 · Pointer Rule (test page only, /beta/)
 Jacob: "When you hide the cursor, don't hide it on the menu, hide it once gameplay starts and the controls are identified."
 - Pointer stays visible on menus; hides only in play once a controller or light gun is used (Jacob, 21 Dec). Carried on the beta page (on top of its 0.21.3 Speed Pass) with the shared studio block jss-cursor2.js; the live game is unchanged.
+## 0.21.3 (In Progress, Branch speed-pass) Speed Pass
+Jacob, Dec 21: every game should run as smoothly as Steel Badge and Dead Man's Hand, 100+ fps. Storm Talon already had no frame cap.
+- The sun's shadow is redrawn every other frame (Steel Badge's trick): still shadows unchanged, moving ones trail one frame. Same 2048 soft shadow.
+- Computers draw at up to 1.25x sharpness on Auto (was 1.6x); High still allows 2x. A 1080p laptop at 100 to 125 % scaling looks exactly as before.
+- Measured (headless Chrome on the RTX 4060, 1920x1080, the #bench autopilot, other sessions on the GPU): frame cost median 6.8 to 7.5 ms (0.21.2: 7.6 to 8.1), slowest 5 % 10.1 to 10.9 ms (0.21.2: 10.2 to 13.0). About 135 to 145 fps on average. What each part costs: bloom and grade about 1.6 ms, the sun shadow about 1.8 ms (now about half that).
+- Kept: bloom and the colour grade, which are the game's look.
 
 ## 0.21.2 — 2026-12-20 · Giants On The Right Ground
 Jacob: "Mission 2: giant tank appears and drives over water and land terrain effortlessly. Use enemies on the right terrain."

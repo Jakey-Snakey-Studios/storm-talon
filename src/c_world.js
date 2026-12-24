@@ -114,6 +114,7 @@ function colAt(h) {
 // terrain: ambientCG ground photos (from Jacob's Game Assets) blended per vertex, tinted by the biome palette
 const TERR = { tA: { value: null }, tB: { value: null }, tC: { value: null }, nA: { value: null }, nB: { value: null }, nC: { value: null }, aA: { value: new THREE.Vector3(1, 1, 1) }, aB: { value: new THREE.Vector3(1, 1, 1) }, aC: { value: new THREE.Vector3(1, 1, 1) }, uCl: { value: 0 }, uClAmt: { value: .3 } };
 const terrMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .96, metalness: 0, envMapIntensity: .25 });
+terrMat.defines.JSS_RAW = ""; /* the ground scrolls past in tiles: wear would show their joins */
 terrMat.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, TERR);
   sh.vertexShader = 'attribute vec4 aW; attribute vec2 aT; varying vec4 vW; varying vec2 vT; varying float vY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = aW; vT = aT; vY = position.y;');
