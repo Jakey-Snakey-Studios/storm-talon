@@ -2,6 +2,10 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## Controller Feel — 2026-12-24 (test page only, /beta/)
+Jacob, 24 Dec: "Remap the controls and optimise. Trigger shoot, bumpers do whatever." The right trigger already shoots here, so this is feel only.
+- Flying uses a round dead zone with no jump at its edge. The game reads the controller in use, not the first one listed. The controller rumbles on hits.
+
 ## 0.21.5 — 2026-12-21 · Pointer Rule
 Jacob: "When you hide the cursor, don't hide it on the menu, hide it once gameplay starts and the controls are identified."
 - Pointer stays visible on menus; hides only in play once a controller or light gun is used (Jacob, 21 Dec). Public build; the shared studio block jss-cursor2.js replaces jss-cursor.js. The beta page's 0.21.3 Speed Pass is not included.

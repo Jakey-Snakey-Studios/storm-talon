@@ -1205,7 +1205,7 @@ window.APP_NATIVE = (() => { try { return !!(window.Capacitor && Capacitor.isNat
 if (window.APP_NATIVE) document.documentElement.classList.add('native');
 function buzz(n = 1) {
   if (!S.set.hap) return; const t = performance.now(); if (t - hapT < (n > 1 ? 90 : 45)) return; hapT = t;
-  try { if (window.APP_NATIVE) { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) { H.impact({ style: n > 2 ? 'HEAVY' : n > 1 ? 'MEDIUM' : 'LIGHT' }); return } } if (navigator.vibrate && IS_TOUCH) navigator.vibrate(n > 2 ? [30, 40, 30] : n > 1 ? 22 : 9) } catch (e) { }
+  try { if (window.APP_NATIVE) { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) { H.impact({ style: n > 2 ? 'HEAVY' : n > 1 ? 'MEDIUM' : 'LIGHT' }); return } } if (IN.gp && !IS_TOUCH && navigator.getGamepads) { const g = bestPad(navigator.getGamepads()), v = g && performance.now() - g.timestamp < 20000 && g.vibrationActuator; if (v && v.playEffect) v.playEffect('dual-rumble', { duration: n > 2 ? 280 : n > 1 ? 140 : 70, strongMagnitude: n > 2 ? .9 : n > 1 ? .5 : .2, weakMagnitude: .4 }).catch(() => {}); return } if (navigator.vibrate && IS_TOUCH) navigator.vibrate(n > 2 ? [30, 40, 30] : n > 1 ? 22 : 9) } catch (e) { }
 }
 
 // ================= input =================
@@ -1248,10 +1248,10 @@ function pollInput() {
   IN.kz = (KEY.ArrowDown || KEY.KeyS ? 1 : 0) - (KEY.ArrowUp || KEY.KeyW ? 1 : 0);
   // the Showcase gallery's attract demo (#showcase) is bot-flown: it never reads the pad the gallery itself is using
   const pads = navigator.getGamepads && !/showcase/.test(location.hash) ? navigator.getGamepads() : [];
-  for (const p of pads) {
+  for (const p of [bestPad(pads)]) {
     if (!p) continue; IN.gp = true;
     const ax = p.axes[0] || 0, az = p.axes[1] || 0;
-    if (M.abs(ax) > .18) IN.kx = ax; if (M.abs(az) > .18) IN.kz = az;
+    const sl = M.hypot(ax, az); if (sl > .16) { const n = M.min(1, (sl - .16) / .8), k = (n * .6 + n * n * .4) / sl; IN.kx = ax * k; IN.kz = az * k } /* round dead zone, no jump at its edge */
     if (p.buttons[14] && p.buttons[14].pressed) IN.kx = -1; if (p.buttons[15] && p.buttons[15].pressed) IN.kx = 1;
     if (p.buttons[12] && p.buttons[12].pressed) IN.kz = -1; if (p.buttons[13] && p.buttons[13].pressed) IN.kz = 1;
     const b = i => p.buttons[i] && p.buttons[i].pressed, edge = i => { const v = b(i), was = gpPrev[i]; gpPrev[i] = v; return v && !was };
@@ -1268,7 +1268,9 @@ function pollInput() {
   }
 }
 // called when play (re)starts from a menu: buttons already held (the A that picked Resume or Next) are not new presses
-function gpSync() { const pads = navigator.getGamepads && !/showcase/.test(location.hash) ? navigator.getGamepads() : []; for (const p of pads) { if (!p) continue; p.buttons.forEach((x, i) => gpPrev[i] = !!(x && x.pressed)); break } }
+/* the pad in use, not the first one listed */
+function bestPad(pads) { let g = null; for (const p of pads) if (p && p.connected && (!g || (p.mapping === 'standard') > (g.mapping === 'standard') || p.mapping === g.mapping && p.timestamp > g.timestamp)) g = p; return g }
+function gpSync() { const pads = navigator.getGamepads && !/showcase/.test(location.hash) ? navigator.getGamepads() : []; for (const p of [bestPad(pads)]) { if (!p) continue; p.buttons.forEach((x, i) => gpPrev[i] = !!(x && x.pressed)); break } }
 
 // ================= small UI helpers =================
 let toastT = null;
