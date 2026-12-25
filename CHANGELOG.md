@@ -2,7 +2,8 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
-## 0.22.0 — 2026-12-24 · Shared Studio Look (test page only, /beta/)
+## 0.22.0 — 2026-12-25 · Shared Studio Look (live)
+Jacob, 25 Dec: "all live."
 Jacob: "I want all of our games to share the same design specs, like an engine."
 - Contact shadows, worn paint and grime, sharpening and smoother edges on computers, from the shared look engine. Not on Low, phones or tablets.
 - The film grain now moves. It had been frozen on the screen like dirt.
