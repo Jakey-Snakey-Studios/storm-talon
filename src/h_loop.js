@@ -3,7 +3,7 @@ let perfAvg = 16, perfN = 0;
 function applyQuality() {
   const dpr = window.devicePixelRatio || 1, q = S.set.q;
   // phones and iPads have 2-3x screens: rendering at 1.25x looks the same in motion and roughly halves the pixel work
-  PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : window.JSS_DEV && JSS_DEV.lock ? M.min(JSS_DEV.dpr, 1.4) : M.min(dpr, IS_TOUCH ? 1.25 : 1.6);   // family devices: fixed for the session
+  PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : window.JSS_DEV && JSS_DEV.lock ? M.min(JSS_DEV.dpr, 1.4) : M.min(dpr, 1.25);   /* 0.21.6 speed pass: computers 1.25x too (was 1.6x); High still allows 2x */   // family devices: fixed for the session
   // 0.20.1: phones and tablets draw at most ~1.8 million pixels, whatever the setting (High on an iPad mini drew 3.4 million,
   // and each screen-size buffer of the post stack grew with it, nearly 500 MB in all on the Device Bench)
   if (IS_TOUCH) PR_CAP = M.min(PR_CAP, M.max(1, M.sqrt(1.8e6 / M.max(1, window.innerWidth * window.innerHeight))));

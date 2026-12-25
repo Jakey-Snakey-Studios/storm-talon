@@ -2,6 +2,11 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
+## 0.21.6 — 2026-12-24 · Speed Pass And Smoother Controller (live)
+Jacob, 24 Dec: "yes" to the beta going live.
+- Faster on computers: the sun shadow is drawn every other frame, and Auto graphics render at 1.25x sharpness (High still allows 2x).
+- Controller: round dead zone with no jump at its edge, reads the controller in use, and rumbles on hits.
+
 ## Controller Feel — 2026-12-24 (test page only, /beta/)
 Jacob, 24 Dec: "Remap the controls and optimise. Trigger shoot, bumpers do whatever." The right trigger already shoots here, so this is feel only.
 - Flying uses a round dead zone with no jump at its edge. The game reads the controller in use, not the first one listed. The controller rumbles on hits.

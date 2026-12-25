@@ -839,6 +839,7 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Button icons:</b> game-icons.net by Lorc, Delapouite, Felbrigg, John Colburn, Skoll and Guard13007, CC BY 3.0.</div>
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
+  <div><b>What's New In 0.21.6:</b> Runs faster on computers. Controller flying is smoother, and the controller rumbles on hits.</div>
   <div><b>What's New In 0.21.5:</b> The mouse pointer now stays visible on every menu. It hides only during a mission once a controller or light gun is used.</div>
   <div><b>What's New In 0.21.2:</b> The end-of-mission giant now fits the ground: the Behemoth only rolls on land and stops at the water's edge, Titans stay on open water, and mixed coastlines send the Heavy Gunship.</div>
   <div><b>What's New In 0.21.1:</b> Mouse pointer hides once a controller or light gun is used; moving the mouse brings it back.</div>
@@ -902,7 +903,7 @@ const PIC = { kept: 0, shared: 0, shrunk: 0 };
 
 // ================= version =================
 // The one place the version lives (studio MAJOR.MINOR.PATCH, see CHANGELOG.md): shown on the title and in Credits.
-const VERSION = '0.21.5', VERSION_TAG = 'Beta';
+const VERSION = '0.21.6', VERSION_TAG = 'Beta';
 for (const [id, pre] of [['tVer', 'v'], ['cVer', '']]) { const e = document.getElementById(id); if (e) e.textContent = pre + VERSION + ' ' + VERSION_TAG }
 
 // ================= utils =================
@@ -978,7 +979,9 @@ const gradePass = new ShaderPass({ uniforms: GRADE,
     gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` });
 composer.addPass(gradePass);
 let POST = true;
-function renderMain() { instFill(); packFill(); if (POST) { GRADE.uT.value = (GRADE.uT.value + .37) % 100; composer.render() } else renderer.render(scene, camera) }
+/* 0.21.6 speed pass: the sun's shadow is redrawn every other frame; still shadows stay exact, moving ones lag one frame */
+renderer.shadowMap.autoUpdate = false; let shF = 0;
+function renderMain() { renderer.shadowMap.needsUpdate = !(shF++ & 1); instFill(); packFill(); if (POST) { GRADE.uT.value = (GRADE.uT.value + .37) % 100; composer.render() } else renderer.render(scene, camera) }
 const SUN_OFF = { x: .9, z: .55 }; // where air units' shadows fall on the ground (from sun direction)
 
 // play field: fixed width; height comes from the screen shape
@@ -1202,7 +1205,7 @@ window.APP_NATIVE = (() => { try { return !!(window.Capacitor && Capacitor.isNat
 if (window.APP_NATIVE) document.documentElement.classList.add('native');
 function buzz(n = 1) {
   if (!S.set.hap) return; const t = performance.now(); if (t - hapT < (n > 1 ? 90 : 45)) return; hapT = t;
-  try { if (window.APP_NATIVE) { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) { H.impact({ style: n > 2 ? 'HEAVY' : n > 1 ? 'MEDIUM' : 'LIGHT' }); return } } if (navigator.vibrate && IS_TOUCH) navigator.vibrate(n > 2 ? [30, 40, 30] : n > 1 ? 22 : 9) } catch (e) { }
+  try { if (window.APP_NATIVE) { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) { H.impact({ style: n > 2 ? 'HEAVY' : n > 1 ? 'MEDIUM' : 'LIGHT' }); return } } if (IN.gp && !IS_TOUCH && navigator.getGamepads) { const g = bestPad(navigator.getGamepads()), v = g && performance.now() - g.timestamp < 20000 && g.vibrationActuator; if (v && v.playEffect) v.playEffect('dual-rumble', { duration: n > 2 ? 280 : n > 1 ? 140 : 70, strongMagnitude: n > 2 ? .9 : n > 1 ? .5 : .2, weakMagnitude: .4 }).catch(() => {}); return } if (navigator.vibrate && IS_TOUCH) navigator.vibrate(n > 2 ? [30, 40, 30] : n > 1 ? 22 : 9) } catch (e) { }
 }
 
 // ================= input =================
@@ -1245,10 +1248,10 @@ function pollInput() {
   IN.kz = (KEY.ArrowDown || KEY.KeyS ? 1 : 0) - (KEY.ArrowUp || KEY.KeyW ? 1 : 0);
   // the Showcase gallery's attract demo (#showcase) is bot-flown: it never reads the pad the gallery itself is using
   const pads = navigator.getGamepads && !/showcase/.test(location.hash) ? navigator.getGamepads() : [];
-  for (const p of pads) {
+  for (const p of [bestPad(pads)]) {
     if (!p) continue; IN.gp = true;
     const ax = p.axes[0] || 0, az = p.axes[1] || 0;
-    if (M.abs(ax) > .18) IN.kx = ax; if (M.abs(az) > .18) IN.kz = az;
+    const sl = M.hypot(ax, az); if (sl > .16) { const n = M.min(1, (sl - .16) / .8), k = (n * .6 + n * n * .4) / sl; IN.kx = ax * k; IN.kz = az * k } /* round dead zone, no jump at its edge */
     if (p.buttons[14] && p.buttons[14].pressed) IN.kx = -1; if (p.buttons[15] && p.buttons[15].pressed) IN.kx = 1;
     if (p.buttons[12] && p.buttons[12].pressed) IN.kz = -1; if (p.buttons[13] && p.buttons[13].pressed) IN.kz = 1;
     const b = i => p.buttons[i] && p.buttons[i].pressed, edge = i => { const v = b(i), was = gpPrev[i]; gpPrev[i] = v; return v && !was };
@@ -1265,7 +1268,9 @@ function pollInput() {
   }
 }
 // called when play (re)starts from a menu: buttons already held (the A that picked Resume or Next) are not new presses
-function gpSync() { const pads = navigator.getGamepads && !/showcase/.test(location.hash) ? navigator.getGamepads() : []; for (const p of pads) { if (!p) continue; p.buttons.forEach((x, i) => gpPrev[i] = !!(x && x.pressed)); break } }
+/* the pad in use, not the first one listed */
+function bestPad(pads) { let g = null; for (const p of pads) if (p && p.connected && (!g || (p.mapping === 'standard') > (g.mapping === 'standard') || p.mapping === g.mapping && p.timestamp > g.timestamp)) g = p; return g }
+function gpSync() { const pads = navigator.getGamepads && !/showcase/.test(location.hash) ? navigator.getGamepads() : []; for (const p of [bestPad(pads)]) { if (!p) continue; p.buttons.forEach((x, i) => gpPrev[i] = !!(x && x.pressed)); break } }
 
 // ================= small UI helpers =================
 let toastT = null;
@@ -6010,7 +6015,7 @@ let perfAvg = 16, perfN = 0;
 function applyQuality() {
   const dpr = window.devicePixelRatio || 1, q = S.set.q;
   // phones and iPads have 2-3x screens: rendering at 1.25x looks the same in motion and roughly halves the pixel work
-  PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : window.JSS_DEV && JSS_DEV.lock ? M.min(JSS_DEV.dpr, 1.4) : M.min(dpr, IS_TOUCH ? 1.25 : 1.6);   // family devices: fixed for the session
+  PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : window.JSS_DEV && JSS_DEV.lock ? M.min(JSS_DEV.dpr, 1.4) : M.min(dpr, 1.25);   /* 0.21.6 speed pass: computers 1.25x too (was 1.6x); High still allows 2x */   // family devices: fixed for the session
   // 0.20.1: phones and tablets draw at most ~1.8 million pixels, whatever the setting (High on an iPad mini drew 3.4 million,
   // and each screen-size buffer of the post stack grew with it, nearly 500 MB in all on the Device Bench)
   if (IS_TOUCH) PR_CAP = M.min(PR_CAP, M.max(1, M.sqrt(1.8e6 / M.max(1, window.innerWidth * window.innerHeight))));
