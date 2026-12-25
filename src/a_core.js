@@ -117,6 +117,9 @@ const gradePass = new ShaderPass({ uniforms: GRADE,
     c += (h(vUv * 911. + uT) - .5) * .018;             // light film grain
     gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` });
 composer.addPass(gradePass);
+/* ShaderPass works on its own copy of GRADE, and a copy drops the shadow layer (which made the whole picture black) and never sees later changes: share these three.
+   uAsp stays unshared on purpose: its vignette has always been drawn with 1, and that is the look Jacob knows */
+for (const k of ['jssPx', 'tAO', 'uT']) gradePass.uniforms[k] = gradePass.material.uniforms[k] = GRADE[k];
 let POST = true;
 /* 0.21.3 speed pass: the sun's shadow is redrawn every other frame (Steel Badge's trick); still shadows stay exact, moving ones lag one frame */
 renderer.shadowMap.autoUpdate = false; let shF = 0;

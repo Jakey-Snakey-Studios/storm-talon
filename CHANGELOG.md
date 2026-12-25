@@ -5,6 +5,7 @@ Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished
 ## 0.22.0 — 2026-12-24 · Shared Studio Look (branch claude/studio-look, not tested yet)
 Jacob: "I want all of our games to share the same design specs, like an engine."
 - Contact shadows, worn paint and grime, sharpening and smoother edges on computers, from the shared look engine. Not on Low, phones or tablets.
+- The film grain now moves. It had been frozen on the screen like dirt.
 - Its own glow, tone curve, colour grade and grain are unchanged. Includes the 0.21.3 Speed Pass from the test page.
 
 ## 0.21.5 — 2026-12-21 · Pointer Rule
