@@ -22,8 +22,8 @@ try {
       const got = await pg.evaluate(async t => { window.__raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = () => 0; await new Promise(r => setTimeout(r, 60));
         for (let i = 0; i < 5000 && __st.G.t < t; i++) __st.sim(1);
         const R = __st.renderer, g = R.getContext(), px = new Uint8Array(4), one = () => { __dbg.renderMain(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px) }, T = [];
-        for (let i = 0; i < 12; i++) one();
-        for (let n = 0; n < 12; n++) { const a = performance.now(); for (let i = 0; i < 8; i++) one(); T.push((performance.now() - a) / 8); await new Promise(r => setTimeout(r, 90)) }
+        for (let i = 0; i < 6; i++) one();
+        for (let n = 0; n < 7; n++) { const a = performance.now(); for (let i = 0; i < 6; i++) one(); T.push((performance.now() - a) / 6); await new Promise(r => setTimeout(r, 400)) }
         return { T, t: +__st.G.t.toFixed(1), foes: __st.ENEMIES.length, post: __dbg.post } }, t);
       await pg.evaluate(() => new Promise(r => window.__raf(() => { __dbg.renderMain(); window.__raf(r) }))); await pg.evaluate(() => document.getElementById('namer')?.classList.remove('on')); await pg.screenshot({ path: `${OUT}/z${sec}_${mode}.jpg`, type: 'jpeg', quality: 90 });
       const lum = await pg.evaluate(() => { const R = __st.renderer, g = R.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(4); __dbg.renderMain(); let s = 0, n = 0; for (let y = 1; y < 12; y++) for (let x = 1; x < 20; x++) { g.readPixels(w * x / 20 | 0, h * y / 12 | 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); s += px[0] + px[1] + px[2]; n++ } return Math.round(s / n / 3) }); if (lum < 15) errs.push(`${mode} zone ${sec}: PICTURE IS BLACK`);
