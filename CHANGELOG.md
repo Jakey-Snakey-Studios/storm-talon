@@ -2,11 +2,20 @@
 
 Versions follow the studio's numbering: 0.9 is the beta, and 1.0 is the finished game after Jacob's device check. The old "v1.3" on the title screen was a placeholder.
 
-## 0.22.0 — 2026-12-24 · Shared Studio Look (branch claude/studio-look, not tested yet)
+## 0.22.0 — 2026-12-24 · Shared Studio Look (test page only, /beta/)
 Jacob: "I want all of our games to share the same design specs, like an engine."
 - Contact shadows, worn paint and grime, sharpening and smoother edges on computers, from the shared look engine. Not on Low, phones or tablets.
 - The film grain now moves. It had been frozen on the screen like dirt.
-- Its own glow, tone curve, colour grade and grain are unchanged. Includes the 0.21.3 Speed Pass from the test page.
+- Its own glow, tone curve, colour grade and grain are unchanged. Includes everything in 0.21.6.
+
+## 0.21.6 — 2026-12-24 · Speed Pass And Smoother Controller (live)
+Jacob, 24 Dec: "yes" to the beta going live.
+- Faster on computers: the sun shadow is drawn every other frame, and Auto graphics render at 1.25x sharpness (High still allows 2x).
+- Controller: round dead zone with no jump at its edge, reads the controller in use, and rumbles on hits.
+
+## Controller Feel — 2026-12-24 (test page only, /beta/)
+Jacob, 24 Dec: "Remap the controls and optimise. Trigger shoot, bumpers do whatever." The right trigger already shoots here, so this is feel only.
+- Flying uses a round dead zone with no jump at its edge. The game reads the controller in use, not the first one listed. The controller rumbles on hits.
 
 ## 0.21.5 — 2026-12-21 · Pointer Rule
 Jacob: "When you hide the cursor, don't hide it on the menu, hide it once gameplay starts and the controls are identified."

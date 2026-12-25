@@ -840,8 +840,8 @@ body.lowhp #hpI{background:linear-gradient(90deg,#ff3a2a,#ff9a4a);animation:hpLo
   <div><b>Radio voices:</b> performed with Resemble AI's Chatterbox (MIT), from voices made with Kokoro (Apache 2.0).</div>
   <div><b>Code:</b> three.js (MIT). Fonts: Audiowide and Rajdhani (SIL OFL).</div>
   <div><b>What's New In 0.22.0:</b> New look on computers: contact shadows where things meet the ground, worn paint and grime, and a sharper picture with smoother edges.</div>
+  <div><b>What's New In 0.21.6:</b> Runs faster on computers. Controller flying is smoother, and the controller rumbles on hits.</div>
   <div><b>What's New In 0.21.5:</b> The mouse pointer now stays visible on every menu. It hides only during a mission once a controller or light gun is used.</div>
-  <div><b>What's New In 0.21.3:</b> Speed pass: the sun's shadow is drawn every other frame and computers render at 1.25x sharpness on Auto, so the game runs well over 100 fps on a gaming PC.</div>
   <div><b>What's New In 0.21.2:</b> The end-of-mission giant now fits the ground: the Behemoth only rolls on land and stops at the water's edge, Titans stay on open water, and mixed coastlines send the Heavy Gunship.</div>
   <div><b>What's New In 0.21.1:</b> Mouse pointer hides once a controller or light gun is used; moving the mouse brings it back.</div>
   <div><b>What's New In 0.21.0:</b> On a computer, the game now fills the whole browser window in landscape. Settings, Display has Screen (Wide or Column) and Full Screen.</div>
@@ -970,6 +970,9 @@ let sceneRT; if (LOOK.on) { sceneRT = new THREE.WebGLRenderTarget(4, 4, { type: 
 const composer = new EffectComposer(renderer, sceneRT);
 composer.addPass(new RenderPass(scene, camera));
 if (LOOK.contact) composer.addPass(LOOK.contact);
+/* one broken pixel (a zero-length normal, an endless glint) is blurred by the glow into a black square: clean the picture just before it. isnan first, then a plain cap, because some drivers drop one or the other */
+if (LOOK.on) composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0); gl_FragColor = vec4(min(max(c, vec3(0.0)), vec3(40.0)), 1.0); }' }));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .7, .5, 1.35); composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const GRADE = { tDiffuse: { value: null }, uCon: { value: 1.12 }, uSat: { value: .94 }, uVig: { value: .3 }, uWarm: { value: new THREE.Color(1.04, 1.0, .93) }, uCool: { value: new THREE.Color(.9, .97, 1.06) }, uT: { value: 0 }, uAsp: { value: 1 }, jssPx: { value: new THREE.Vector2(1, 1) }, tAO: { value: LOOK.contact ? LOOK.contact.out.texture : null } };
@@ -987,8 +990,11 @@ const gradePass = new ShaderPass({ uniforms: GRADE,
     c += (h(vUv * 911. + uT) - .5) * .018;             // light film grain
     gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` });
 composer.addPass(gradePass);
+/* ShaderPass works on its own copy of GRADE, and a copy drops the shadow layer (which made the whole picture black) and never sees later changes: share these three.
+   uAsp stays unshared on purpose: its vignette has always been drawn with 1, and that is the look Jacob knows */
+for (const k of ['jssPx', 'tAO', 'uT']) gradePass.uniforms[k] = gradePass.material.uniforms[k] = GRADE[k];
 let POST = true;
-/* 0.21.3 speed pass: the sun's shadow is redrawn every other frame (Steel Badge's trick); still shadows stay exact, moving ones lag one frame */
+/* 0.21.6 speed pass: the sun's shadow is redrawn every other frame; still shadows stay exact, moving ones lag one frame */
 renderer.shadowMap.autoUpdate = false; let shF = 0;
 function renderMain() { renderer.shadowMap.needsUpdate = !(shF++ & 1); instFill(); packFill(); if (POST) { GRADE.uT.value = (GRADE.uT.value + .37) % 100; composer.render() } else renderer.render(scene, camera) }
 const SUN_OFF = { x: .9, z: .55 }; // where air units' shadows fall on the ground (from sun direction)
@@ -1214,7 +1220,7 @@ window.APP_NATIVE = (() => { try { return !!(window.Capacitor && Capacitor.isNat
 if (window.APP_NATIVE) document.documentElement.classList.add('native');
 function buzz(n = 1) {
   if (!S.set.hap) return; const t = performance.now(); if (t - hapT < (n > 1 ? 90 : 45)) return; hapT = t;
-  try { if (window.APP_NATIVE) { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) { H.impact({ style: n > 2 ? 'HEAVY' : n > 1 ? 'MEDIUM' : 'LIGHT' }); return } } if (navigator.vibrate && IS_TOUCH) navigator.vibrate(n > 2 ? [30, 40, 30] : n > 1 ? 22 : 9) } catch (e) { }
+  try { if (window.APP_NATIVE) { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) { H.impact({ style: n > 2 ? 'HEAVY' : n > 1 ? 'MEDIUM' : 'LIGHT' }); return } } if (IN.gp && !IS_TOUCH && navigator.getGamepads) { const g = bestPad(navigator.getGamepads()), v = g && performance.now() - g.timestamp < 20000 && g.vibrationActuator; if (v && v.playEffect) v.playEffect('dual-rumble', { duration: n > 2 ? 280 : n > 1 ? 140 : 70, strongMagnitude: n > 2 ? .9 : n > 1 ? .5 : .2, weakMagnitude: .4 }).catch(() => {}); return } if (navigator.vibrate && IS_TOUCH) navigator.vibrate(n > 2 ? [30, 40, 30] : n > 1 ? 22 : 9) } catch (e) { }
 }
 
 // ================= input =================
@@ -1257,10 +1263,10 @@ function pollInput() {
   IN.kz = (KEY.ArrowDown || KEY.KeyS ? 1 : 0) - (KEY.ArrowUp || KEY.KeyW ? 1 : 0);
   // the Showcase gallery's attract demo (#showcase) is bot-flown: it never reads the pad the gallery itself is using
   const pads = navigator.getGamepads && !/showcase/.test(location.hash) ? navigator.getGamepads() : [];
-  for (const p of pads) {
+  for (const p of [bestPad(pads)]) {
     if (!p) continue; IN.gp = true;
     const ax = p.axes[0] || 0, az = p.axes[1] || 0;
-    if (M.abs(ax) > .18) IN.kx = ax; if (M.abs(az) > .18) IN.kz = az;
+    const sl = M.hypot(ax, az); if (sl > .16) { const n = M.min(1, (sl - .16) / .8), k = (n * .6 + n * n * .4) / sl; IN.kx = ax * k; IN.kz = az * k } /* round dead zone, no jump at its edge */
     if (p.buttons[14] && p.buttons[14].pressed) IN.kx = -1; if (p.buttons[15] && p.buttons[15].pressed) IN.kx = 1;
     if (p.buttons[12] && p.buttons[12].pressed) IN.kz = -1; if (p.buttons[13] && p.buttons[13].pressed) IN.kz = 1;
     const b = i => p.buttons[i] && p.buttons[i].pressed, edge = i => { const v = b(i), was = gpPrev[i]; gpPrev[i] = v; return v && !was };
@@ -1277,7 +1283,9 @@ function pollInput() {
   }
 }
 // called when play (re)starts from a menu: buttons already held (the A that picked Resume or Next) are not new presses
-function gpSync() { const pads = navigator.getGamepads && !/showcase/.test(location.hash) ? navigator.getGamepads() : []; for (const p of pads) { if (!p) continue; p.buttons.forEach((x, i) => gpPrev[i] = !!(x && x.pressed)); break } }
+/* the pad in use, not the first one listed */
+function bestPad(pads) { let g = null; for (const p of pads) if (p && p.connected && (!g || (p.mapping === 'standard') > (g.mapping === 'standard') || p.mapping === g.mapping && p.timestamp > g.timestamp)) g = p; return g }
+function gpSync() { const pads = navigator.getGamepads && !/showcase/.test(location.hash) ? navigator.getGamepads() : []; for (const p of [bestPad(pads)]) { if (!p) continue; p.buttons.forEach((x, i) => gpPrev[i] = !!(x && x.pressed)); break } }
 
 // ================= small UI helpers =================
 let toastT = null;
@@ -1762,6 +1770,7 @@ const REAL = { cache: {} }, RU = { uSz: { value: new THREE.Vector3(75, 1000, 40)
 // one material per ground piece: they share one shader, each with its own sharp 40-unit picture of the map
 function realMatMake() {
   const m = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0, envMapIntensity: .25 }), U = m.userData.U = { tR: { value: null }, uSeg: { value: 0 } };
+  m.defines.JSS_RAW = ""; /* like terrMat: wear shows the joins, and blotches the sea floor under the water */
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, TERR, RU, U);
     sh.vertexShader = 'attribute vec2 aT; varying vec2 vT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = aT;');
@@ -6023,7 +6032,7 @@ let perfAvg = 16, perfN = 0;
 function applyQuality() {
   const dpr = window.devicePixelRatio || 1, q = S.set.q;
   // phones and iPads have 2-3x screens: rendering at 1.25x looks the same in motion and roughly halves the pixel work
-  PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : window.JSS_DEV && JSS_DEV.lock ? M.min(JSS_DEV.dpr, 1.4) : M.min(dpr, 1.25);   /* 0.21.3 speed pass: computers 1.25x too (was 1.6x); High still allows 2x */ // family devices: fixed for the session
+  PR_CAP = q === 'high' ? M.min(dpr, 2) : q === 'low' ? M.min(dpr, 1) : window.JSS_DEV && JSS_DEV.lock ? M.min(JSS_DEV.dpr, 1.4) : M.min(dpr, 1.25);   /* 0.21.6 speed pass: computers 1.25x too (was 1.6x); High still allows 2x */   // family devices: fixed for the session
   // 0.20.1: phones and tablets draw at most ~1.8 million pixels, whatever the setting (High on an iPad mini drew 3.4 million,
   // and each screen-size buffer of the post stack grew with it, nearly 500 MB in all on the Device Bench)
   if (IS_TOUCH) PR_CAP = M.min(PR_CAP, M.max(1, M.sqrt(1.8e6 / M.max(1, window.innerWidth * window.innerHeight))));

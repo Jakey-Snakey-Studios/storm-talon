@@ -151,6 +151,7 @@ const REAL = { cache: {} }, RU = { uSz: { value: new THREE.Vector3(75, 1000, 40)
 // one material per ground piece: they share one shader, each with its own sharp 40-unit picture of the map
 function realMatMake() {
   const m = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0, envMapIntensity: .25 }), U = m.userData.U = { tR: { value: null }, uSeg: { value: 0 } };
+  m.defines.JSS_RAW = ""; /* like terrMat: wear shows the joins, and blotches the sea floor under the water */
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, TERR, RU, U);
     sh.vertexShader = 'attribute vec2 aT; varying vec2 vT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = aT;');
