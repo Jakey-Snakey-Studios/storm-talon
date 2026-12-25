@@ -100,6 +100,9 @@ let sceneRT; if (LOOK.on) { sceneRT = new THREE.WebGLRenderTarget(4, 4, { type: 
 const composer = new EffectComposer(renderer, sceneRT);
 composer.addPass(new RenderPass(scene, camera));
 if (LOOK.contact) composer.addPass(LOOK.contact);
+/* one broken pixel (a zero-length normal, an endless glint) is blurred by the glow into a black square: clean the picture just before it. isnan first, then a plain cap, because some drivers drop one or the other */
+if (LOOK.on) composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0); gl_FragColor = vec4(min(max(c, vec3(0.0)), vec3(40.0)), 1.0); }' }));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .7, .5, 1.35); composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const GRADE = { tDiffuse: { value: null }, uCon: { value: 1.12 }, uSat: { value: .94 }, uVig: { value: .3 }, uWarm: { value: new THREE.Color(1.04, 1.0, .93) }, uCool: { value: new THREE.Color(.9, .97, 1.06) }, uT: { value: 0 }, uAsp: { value: 1 }, jssPx: { value: new THREE.Vector2(1, 1) }, tAO: { value: LOOK.contact ? LOOK.contact.out.texture : null } };
